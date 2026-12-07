@@ -44,7 +44,7 @@ Conservar las claves, rutas y logros históricos. Verificar el catálogo, acceso
 | Aprende | 13, 14 | 15, 16, 17, 18 | [Bolsa, instrumentos, fondos y economía](../src/curriculum/aprende.ts) |
 | Practica | 19, 20 | 21, 22, 23, 24 | [Empresa, sesgos, carteras y proyecto final](../src/curriculum/practica.ts) |
 
-Los 24 módulos están implementados y se pueden cursar en la versión de revisión. Cada uno tiene tres microlecciones y un reto con variantes. Los 16 incorporados esperan aprobación editorial y financiera independiente. La distribución habitual mantiene ocho módulos cursables. El catálogo muestra el estado de publicación y calcula el progreso a partir de las mismas claves que los ejercicios. [Catálogo y claves locales](../src/curriculum/catalog.ts)
+El candidato de aplicación `a1d1171` reúne las cuatro entregas. Los 24 módulos están implementados y se pueden cursar en la versión de revisión. Cada uno tiene tres microlecciones y un reto con variantes. Los 16 incorporados esperan aprobación editorial y financiera independiente. La distribución habitual mantiene ocho módulos cursables. El catálogo muestra el estado de publicación y calcula el progreso a partir de las mismas claves que los ejercicios. [Catálogo y claves locales](../src/curriculum/catalog.ts)
 
 En el módulo 2 se añadió la distinción entre un gasto fijo y uno variable. El 19 se encuentra en Practica y su enlace histórico sigue funcionando. En la revisión sus expedientes añaden una segunda interpretación para contrastar con los documentos. El 22 enlaza las voces ficticias de El Enjambre con las fuentes de El Pulso. El 23 distingue la pérdida bajo un choque del efectivo disponible a tiempo y permite explorar los pesos en el Radar.
 
