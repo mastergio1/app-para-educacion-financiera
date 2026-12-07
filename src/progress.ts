@@ -1,3 +1,4 @@
+import { newMilestones } from "./curriculum/catalog.ts";
 export const progressKey = "rubicon:comisiones:v1:";
 export const feeDiagnosticKey = progressKey + "diagnostic";
 export const bankMasteryKey = "rubicon:banco:v1:mastered";
@@ -48,6 +49,7 @@ export const decisionLessonKeys = lessonMarkers.map(
 export const decisionMasteryKey = decisionPrefix + "mastered";
 export const decisionDiagnosticKey = decisionPrefix + "diagnostic";
 export const milestoneKeys = [
+  ...newMilestones,
   ...lessonMarkers.map((marker) => progressKey + marker),
   progressKey + "mastered",
   feeDiagnosticKey,

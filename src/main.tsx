@@ -1,3 +1,4 @@
+import { useCaseEvidence, evidenceChecks } from "./curriculum/CaseEvidence";
 import { useEffect, useRef, useState } from "react";
 import type { FormEvent } from "react";
 import { createRoot } from "react-dom/client";
@@ -51,7 +52,19 @@ import { PulsePage, pulseRoute } from "./PulsePage";
 import { RadarLab } from "./RadarLab";
 import { BankLab } from "./BankLab";
 
+import { LegacyLesson } from "./curriculum/LegacyLesson";
+import {
+  Curriculum,
+  CourseRoute,
+  AdditionalProgress,
+  CourseSummary,
+  RelatedLabs,
+  reviewMode,
+} from "./curriculum/Curriculum";
+
 type Screen =
+  | "curriculum"
+  | "curriculumModule"
   | "home"
   | "lesson"
   | "challenge"
@@ -123,6 +136,9 @@ function SavingsLink() {
   );
 }
 function hashScreen(): Screen {
+  if (location.hash === "#pensum") return "curriculum";
+  if (location.hash.startsWith("#curso/") || location.hash === "#el-enjambre")
+    return "curriculumModule";
   if (location.hash === practiceRoutes.fees) return "feePractice";
   if (location.hash === practiceRoutes.news) return "newsPractice";
   if (location.hash === "#progreso") return "progress";
@@ -229,6 +245,11 @@ function App() {
   const pendingWrites = useRef(new Map<string, string>());
   const [lesson, setLesson] = useState(0);
   const [variant, setVariant] = useState(0);
+  const feeEvidence = useCaseEvidence(
+    evidenceChecks.fees,
+    variant,
+    screen === "challenge",
+  );
   const [answer, setAnswer] = useState("");
   const [result, setResult] = useState<"invalid" | "wrong" | "right" | null>(
     null,
@@ -296,6 +317,7 @@ function App() {
     index: number,
     target: "challenge" | "diagnostic" = "challenge",
   ) {
+    feeEvidence.reset();
     setVariant(index % challenges.length);
     setAnswer("");
     setResult(null);
@@ -312,11 +334,11 @@ function App() {
   function submit(event: FormEvent) {
     event.preventDefault();
     const cents = parseCents(answer);
-    if (cents === null) {
+    if (cents === null || feeEvidence.missing) {
       setResult("invalid");
       return;
     }
-    const correct = cents === net;
+    const correct = cents === net && feeEvidence.correct;
     if (isDiagnostic) save(feeDiagnosticKey, correct ? "right" : "wrong");
     else if (correct) save(progressKey + "mastered");
     setResult(correct ? "right" : "wrong");
@@ -370,12 +392,15 @@ function App() {
         {screen === "home" ? (
           <>
             <div className="crumb">
-              Mi aula <span>/</span> Aprende
+              Mi aula <span>/</span>{" "}
+              <a href="#pensum" className="curriculum-jump">
+                Pensum completo
+              </a>
             </div>
             <section className="hero">
               <div className="intro">
                 <p className="eyebrow">
-                  <i /> APRENDE · MÓDULO 06
+                  <i /> APRENDE · MÓDULO 14
                 </p>
                 <h1 {...titleProps}>
                   Lo que ganas
@@ -467,7 +492,7 @@ function App() {
               <CommitmentsLink />
             </section>
             <section className="bank-invite">
-              <p className="eyebrow">AHORRA · MÓDULO 03</p>
+              <p className="eyebrow">AHORRA · MÓDULO 07</p>
               <h2>Una meta que sí puedo sostener</h2>
               <p>
                 Calcula tu aporte semanal y ajusta el plazo cuando cambia tu
@@ -476,7 +501,7 @@ function App() {
               <SavingsLink />
             </section>
             <section className="bank-invite">
-              <p className="eyebrow">AHORRA · MÓDULO 04</p>
+              <p className="eyebrow">AHORRA · MÓDULO 08</p>
               <h2>Imprevistos, inflación y acceso a mi dinero</h2>
               <p>
                 Revisa cuánto cuesta una reparación y qué parte de tu reserva
@@ -485,7 +510,7 @@ function App() {
               <ReserveLink />
             </section>
             <section className="bank-invite">
-              <p className="eyebrow">APRENDE · MÓDULO 05</p>
+              <p className="eyebrow">APRENDE · MÓDULO 13</p>
               <h2>Qué estoy comprando y cómo podría perder</h2>
               <p>
                 Compara qué recibes al comprar un bono, una acción y un ETF, y
@@ -494,7 +519,7 @@ function App() {
               <InstrumentsLink />
             </section>
             <section className="bank-invite">
-              <p className="eyebrow">APRENDE · MÓDULO 07</p>
+              <p className="eyebrow">PRACTICA · MÓDULO 19</p>
               <h2>Una noticia no es una orden de compra</h2>
               <p>
                 Contrasta las fuentes de un titular e identifica la pregunta que
@@ -503,7 +528,7 @@ function App() {
               <NewsLink />
             </section>
             <section className="bank-invite">
-              <p className="eyebrow">PRACTICA · MÓDULO 08</p>
+              <p className="eyebrow">PRACTICA · MÓDULO 20</p>
               <h2>Mi primera decisión informada</h2>
               <p>
                 Revisa una oferta, pregunta por sus condiciones y decide si
@@ -545,6 +570,8 @@ function App() {
         ) : (
           <div
             className={
+              screen === "curriculum" ||
+              screen === "curriculumModule" ||
               screen === "pulse" ||
               screen === "radar" ||
               screen === "rates" ||
@@ -564,6 +591,12 @@ function App() {
             <button className="back" onClick={() => navigate("home")}>
               ← Volver al aula
             </button>
+            {screen === "curriculum" && (
+              <Curriculum marks={milestones} titleRef={titleRef} />
+            )}
+            {screen === "curriculumModule" && (
+              <CourseRoute marks={milestones} titleRef={titleRef} save={save} />
+            )}
             {(screen === "feePractice" || screen === "newsPractice") && (
               <ReasoningPractice
                 key={screen}
@@ -676,7 +709,25 @@ function App() {
             {(screen === "bank" || screen === "rates" || screen === "fx") && (
               <LabNavigation current={screen} />
             )}
-            {screen === "pulse" && <PulsePage titleRef={titleRef} />}
+            {screen === "pulse" && (
+              <>
+                <PulsePage titleRef={titleRef} />
+                <div className="course-links">
+                  <a href="#aprende-noticias">Volver al módulo de noticias</a>
+                  {reviewMode && (
+                    <a href="#curso/sesgos">
+                      Practicar sesgos con un caso ficticio
+                    </a>
+                  )}
+                </div>
+              </>
+            )}
+            {screen === "news" && <RelatedLabs number={19} />}
+            {screen === "radar" && reviewMode && (
+              <a className="curriculum-jump" href="#curso/cartera">
+                Aplicar el Radar al módulo de carteras
+              </a>
+            )}
             {screen === "radar" && (
               <RadarLab
                 titleRef={titleRef}
@@ -705,16 +756,19 @@ function App() {
               <article>
                 <p className="eyebrow">MICROLECCIÓN 0{lesson + 1} / 03</p>
                 <h1 {...titleProps}>{lessons[lesson].title}</h1>
-                <p className="dek">{lessons[lesson].body}</p>
-                <div className="calculation">
-                  <span>{lessons[lesson].topic} · Caso ficticio</span>
-                  <strong>{lessons[lesson].equation}</strong>
-                </div>
-                <p>{lessons[lesson].takeaway}</p>
-                <button className="primary" onClick={finishLesson}>
-                  {lesson === 2 ? "Resolver el reto" : "Siguiente lección"}{" "}
-                  <span aria-hidden="true">→</span>
-                </button>
+                <LegacyLesson key={lesson} code="06" index={lesson}>
+                  <p className="dek">{lessons[lesson].body}</p>
+                  <div className="calculation">
+                    <span>{lessons[lesson].topic} · Caso ficticio</span>
+                    <strong>{lessons[lesson].equation}</strong>
+                  </div>
+                  <p>{lessons[lesson].takeaway}</p>
+
+                  <button className="primary" onClick={finishLesson}>
+                    {lesson === 2 ? "Resolver el reto" : "Siguiente lección"}{" "}
+                    <span aria-hidden="true">→</span>
+                  </button>
+                </LegacyLesson>
               </article>
             )}
             {(screen === "challenge" || isDiagnostic) && (
@@ -766,15 +820,28 @@ function App() {
                         setResult(null);
                       }}
                     />
+                    {feeEvidence.field}
                     {result === "invalid" && (
                       <p id="amount-error" role="alert">
-                        Escribe un importe con un máximo de dos decimales.
+                        {feeEvidence.missing && "Elige un fundamento. "}Escribe
+                        un importe con un máximo de dos decimales.
                       </p>
                     )}
                     <button className="primary">Comprobar respuesta</button>
                   </form>
                 ) : (
                   <section className="feedback" role="status">
+                    {feeEvidence.feedback && (
+                      <p>
+                        <strong>
+                          Cálculo ·{" "}
+                          {parseCents(answer) === net
+                            ? "correcto"
+                            : "por revisar"}
+                        </strong>
+                      </p>
+                    )}
+                    {feeEvidence.feedback}
                     <h2>
                       {isDiagnostic
                         ? "Diagnóstico completado"
@@ -823,6 +890,11 @@ function App() {
               <article>
                 <p className="eyebrow">MI AULA · APRENDE</p>
                 <h1 {...titleProps}>Mi progreso</h1>
+                <CourseSummary marks={milestones} />
+                <AdditionalProgress marks={milestones} />
+                <a href="#pensum" className="curriculum-jump">
+                  Ver progreso por módulo en el pensum
+                </a>
                 <h2>{moduleTitle}</h2>
                 {progress.feeDiagnostic && (
                   <p>

@@ -1,3 +1,4 @@
+import { useCaseEvidence, evidenceChecks } from "./curriculum/CaseEvidence";
 import { useState } from "react";
 import type { FormEvent } from "react";
 import { Course } from "./Course";
@@ -264,6 +265,7 @@ function GoalCase({
   exit: () => void;
 }) {
   const [index, setIndex] = useState(0);
+  const evidence = useCaseEvidence(evidenceChecks.savings, index, !diagnostic);
   const [answer, setAnswer] = useState("");
   const [decision, setDecision] = useState("");
   const [feedback, setFeedback] = useState<
@@ -274,11 +276,12 @@ function GoalCase({
   function check(event: FormEvent) {
     event.preventDefault();
     const amount = parseCents(answer);
-    if (amount === null || amount < 0 || !decision) {
+    if (amount === null || amount < 0 || !decision || evidence.missing) {
       setFeedback("invalid");
       return;
     }
-    const correct = amount === plan.weekly && decision === plan.action;
+    const correct =
+      amount === plan.weekly && decision === plan.action && evidence.correct;
     setFeedback(correct ? "right" : "wrong");
     grade(correct);
   }
@@ -306,6 +309,17 @@ function GoalCase({
       </div>
       {feedback === "right" || feedback === "wrong" ? (
         <section className="feedback" role="status">
+          {evidence.feedback && (
+            <p>
+              <strong>
+                Cálculo ·{" "}
+                {parseCents(answer) === plan.weekly
+                  ? "correcto"
+                  : "por revisar"}
+              </strong>
+            </p>
+          )}
+          {evidence.feedback}
           <h2>
             {diagnostic
               ? feedback === "right"
@@ -370,8 +384,10 @@ function GoalCase({
               </option>
             ))}
           </select>
+          {evidence.field}
           {feedback === "invalid" && (
             <p role="alert">
+              {evidence.missing && "Elige un fundamento. "}
               Introduce un importe válido en dólares y elige una decisión.
             </p>
           )}

@@ -9,7 +9,7 @@ test("adapta la meta de US$60, guarda una simulación y acredita un caso equival
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(
     "Una meta que sí puedo sostener",
   );
-  await expect(page.getByText("AHORRA · MÓDULO 03")).toBeVisible();
+  await expect(page.getByText("AHORRA · MÓDULO 07")).toBeVisible();
   await page.getByRole("button", { name: "Empezar las lecciones" }).click();
   await page.getByRole("button", { name: "Siguiente lección" }).click();
   await page.reload();

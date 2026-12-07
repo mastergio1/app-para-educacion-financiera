@@ -1,10 +1,20 @@
 # Rubicon Educación
 
-PWA de educación financiera para adultos en Venezuela. El currículo básico incluye ocho módulos, 24 microlecciones y ocho retos con variantes. Desde Mi aula también se accede a tres escenarios del laboratorio bancario.
+PWA de educación financiera para jóvenes adultos en Venezuela. El pensum reúne **24 módulos, 72 microlecciones y 24 retos con variantes**. Organiza, Ahorra, Aprende y Practica tienen seis módulos cada uno.
+
+Para probar los 24, abre **Pensum completo** desde Mi aula en la vista editorial. Desde allí puedes ir directo a una lección, resolver un reto, cambiar un supuesto o consultar el progreso guardado en el dispositivo. El módulo 23 enlaza al Radar de Carteras. La distribución habitual ofrece los ocho módulos de la beta y muestra los 16 nuevos como pendientes de publicación.
+
+```sh
+npm ci
+npm run build:editorial
+npm run preview -- --outDir dist-editorial
+```
+
+Abre la dirección que muestre Vite y entra en `/#pensum`. Para ir al proyecto final, usa `/#curso/proyecto-final`. Para abrir el simulador desde cualquiera de las distribuciones, usa `/#radar-carteras`. [Inventario por módulo](docs/pensum.md) · [Verificación y revisión pendiente](docs/audits/pensum-completo.md)
 
 ## Aprende · Lo que ganas y lo que te queda
 
-El módulo 06 se abre en la portada. Antes de estudiar se puede resolver un diagnóstico opcional. La app guarda la primera respuesta numérica válida como punto de partida. Tres microlecciones explican el rendimiento bruto, la comisión fija y el resultado neto. El alumno demuestra la competencia al resolver un caso con importes y resultado distintos a los del ejemplo. Una respuesta incorrecta muestra el cálculo y permite practicar con otra variante.
+El módulo 14 se abre en la portada. Antes de estudiar se puede resolver un diagnóstico opcional. La app guarda la primera respuesta numérica válida como punto de partida. Tres microlecciones explican el rendimiento bruto, la comisión fija y el resultado neto. El alumno demuestra la competencia al resolver un caso con importes y resultado distintos a los del ejemplo. Una respuesta incorrecta muestra el cálculo y permite practicar con otra variante.
 
 El ejemplo usa US$15 ficticios, rendimiento del 10 % por un período y una sola comisión de US$2. El resultado neto es −US$0,50 y el saldo final es US$14,50. Los ejercicios excluyen impuestos, inflación y variaciones cambiarias. El cálculo opera en centavos y puntos básicos. Redondea el rendimiento bruto al centavo más próximo, con los empates alejándose de cero.
 
@@ -26,7 +36,7 @@ npx playwright install chromium
 npm run test:e2e
 ```
 
-El build comprueba TypeScript. Si Chromium ya está instalado, se puede indicar su ejecutable con la variable de entorno CHROMIUM_PATH. Las pruebas de navegador sirven el build en el puerto 4173 y simulan una pantalla móvil de 390 × 844.
+El build comprueba TypeScript. Si Chromium ya está instalado, se puede indicar su ejecutable con la variable de entorno CHROMIUM_PATH. Las pruebas de navegador sirven la distribución habitual en el puerto 4173 y la editorial en el 4174. Simulan una pantalla móvil de 390 × 844.
 
 ## Progreso y uso sin conexión
 
@@ -96,7 +106,7 @@ Para aprobar, el alumno debe elegir el pago necesario pendiente de fecha más te
 
 ## Ahorra · Una meta que sí puedo sostener
 
-El módulo 03 está disponible desde Mi aula, Progreso y `/#ahorra-meta`. Incluye diagnóstico inicial opcional, tres microlecciones, un simulador editable y un reto con tres variantes. Para acreditar la competencia hay que calcular el aporte semanal necesario para la fecha original y elegir una decisión compatible con el margen disponible en el mismo caso nuevo.
+El módulo 7 está disponible desde Mi aula, Progreso y `/#ahorra-meta`. Incluye diagnóstico inicial opcional, tres microlecciones, un simulador editable y un reto con tres variantes. Para acreditar la competencia hay que calcular el aporte semanal necesario para la fecha original y elegir una decisión compatible con el margen disponible en el mismo caso nuevo.
 
 El ejemplo del 7 de diciembre de 2026 parte de una meta ficticia de US$60, con US$12 ya apartados y cuatro aportes semanales previstos. Si al finalizar la primera semana solo se aportan US$6, quedan US$42 por reunir. Mantener la fecha requiere US$14 por semana. Al disponer de US$12 semanales, el plazo mínimo pasa a cuatro semanas adicionales. El último aporte sería de US$6.
 
@@ -108,7 +118,7 @@ El botón de guardado conserva la simulación en el navegador. Los resultados de
 
 ## Ahorra · Imprevistos, inflación y acceso a mi dinero
 
-El módulo 04 se abre desde Mi aula, Progreso o `/#ahorra-imprevistos`. Tres microlecciones y un simulador permiten comparar el precio anterior de una reparación con el precio actualizado y decidir qué parte de la reserva está disponible al vencer el pago. En la práctica se puede cambiar el aumento de precio y la fecha límite.
+El módulo 8 se abre desde Mi aula, Progreso o `/#ahorra-imprevistos`. Tres microlecciones y un simulador permiten comparar el precio anterior de una reparación con el precio actualizado y decidir qué parte de la reserva está disponible al vencer el pago. En la práctica se puede cambiar el aumento de precio y la fecha límite.
 
 En el ejemplo, una reparación presupuestada en Bs 1.000 en noviembre cuesta Bs 1.200 el 7 de diciembre de 2026 tras un aumento ficticio del 20 %. De la reserva familiar de Bs 1.500 solo se pueden usar Bs 900 ese día, por lo que faltan Bs 300. El 10 de diciembre se liberan Bs 600. Si el taller acepta ese plazo, después del pago quedan Bs 300.
 
@@ -120,7 +130,7 @@ El diagnóstico es opcional. Para demostrar la competencia hay que acertar en un
 
 ## Aprende · Qué estoy comprando y cómo podría perder
 
-El módulo 05 está disponible desde Mi aula, Progreso y `/#aprende-instrumentos`. Tres microlecciones explican el derecho de cobro de un bono, la participación directa en una empresa mediante una acción y la participación en las tenencias de un fondo cotizado (ETF).
+El módulo 13 está disponible desde Mi aula, Progreso y `/#aprende-instrumentos`. Tres microlecciones explican el derecho de cobro de un bono, la participación directa en una empresa mediante una acción y la participación en las tenencias de un fondo cotizado (ETF).
 
 La práctica compara tres colocaciones independientes de US$100 ficticios entre el 7 de diciembre de 2026 y el 7 de diciembre de 2027. El bono del Taller Ceiba pacta un solo pago de US$104 al vencer. Una acción de Cacao cuesta US$100 al abrir. Cada participación del ETF equivale a media acción de Cacao y media de Telar, ambas con precio inicial de US$100. Las cantidades de acciones permanecen fijas durante el ejercicio.
 
@@ -137,9 +147,9 @@ El reto exige identificar el instrumento de una ficha nueva, relacionarlo con su
 
 [Captura de la práctica en móvil](docs/instrumentos-movil.png)
 
-## Aprende · Una noticia no es una orden de compra
+## Practica · Una noticia no es una orden de compra
 
-El módulo 07 se abre desde Mi aula, Progreso o `/#aprende-noticias`. Tres microlecciones enseñan a identificar un hecho verificable, rastrear el origen de dos publicaciones y formular una pregunta que la información disponible deja abierta.
+El módulo 19 se abre desde Mi aula, Progreso o `/#aprende-noticias`. Tres microlecciones enseñan a identificar un hecho verificable, rastrear el origen de dos publicaciones y formular una pregunta que la información disponible deja abierta.
 
 La práctica usa dos fuentes históricas de Estados Unidos. El 11 de septiembre de 2024 se publicó la variación interanual del IPC urbano hasta agosto. El 18 de septiembre, la Reserva Federal anunció un recorte de medio punto porcentual en el rango objetivo de la tasa de fondos federales. El alumno puede consultar qué votó la mayoría, qué prefería la integrante disidente y clasificar tres afirmaciones con explicación inmediata. Los resúmenes son originales y las fichas enlazan a los documentos oficiales. [Informe del BLS](https://www.bls.gov/news.release/archives/cpi_09112024.htm) · [Comunicado de la Fed](https://www.federalreserve.gov/newsevents/pressreleases/monetary20240918a.htm)
 
@@ -151,7 +161,7 @@ Tras la primera carga completa, las fichas, los ejercicios y el guardado local f
 
 ## Practica · Mi primera decisión informada
 
-El módulo 08 se abre desde Mi aula, Progreso o `/#practica-decision`. Incluye diagnóstico opcional, tres microlecciones, una práctica interactiva y un reto con tres variantes. Se trabaja con expedientes ficticios, sin pedir datos financieros al alumno.
+El módulo 20 se abre desde Mi aula, Progreso o `/#practica-decision`. Incluye diagnóstico opcional, tres microlecciones, una práctica interactiva y un reto con tres variantes. Se trabaja con expedientes ficticios, sin pedir datos financieros al alumno.
 
 En la práctica, Sofía aparta US$90 para una herramienta. El primer retiro es el día 90. Si necesita comprar el día 21, el dinero llegaría 69 días tarde. Al mover la compra al día 120, puede retirar 30 días antes. La pérdida de valor sigue siendo posible. En el ejemplo, US$72 menos US$2 de comisión dejan US$70 de los US$90 iniciales.
 

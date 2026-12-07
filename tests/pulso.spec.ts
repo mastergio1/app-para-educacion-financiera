@@ -41,7 +41,7 @@ test.describe("Edición de revisión", () => {
       .getByRole("button", { name: "El volumen de crudo producido por día." })
       .click();
     await expect(page.getByText("Lectura correcta")).toBeVisible();
-    await page.getByRole("link", { name: /Ir al módulo 07/ }).click();
+    await page.getByRole("link", { name: /Ir al módulo 19/ }).click();
     await expect(page).toHaveURL(/#aprende-noticias$/);
     await page.goBack();
     await expect(page.getByText("742.000", { exact: true })).toBeVisible();

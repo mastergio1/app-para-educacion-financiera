@@ -1,3 +1,4 @@
+import { useCaseEvidence, evidenceChecks } from "./curriculum/CaseEvidence";
 import { useState } from "react";
 import type { FormEvent } from "react";
 import { bs, parseCents, usd } from "./fees";
@@ -268,6 +269,7 @@ function Assessment({
   onExit: () => void;
 }) {
   const [index, setIndex] = useState(0);
+  const evidence = useCaseEvidence(evidenceChecks.balances, index, !diagnostic);
   const [bank, setBank] = useState("");
   const [total, setTotal] = useState("");
   const [result, setResult] = useState<"right" | "wrong" | "invalid" | null>(
@@ -280,11 +282,11 @@ function Assessment({
     event.preventDefault();
     const a = parseCents(bank),
       b = parseCents(total);
-    if (a === null || b === null) {
+    if (a === null || b === null || evidence.missing) {
       setResult("invalid");
       return;
     }
-    const correct = a === end.bank && b === equivalent;
+    const correct = a === end.bank && b === equivalent && evidence.correct;
     setResult(correct ? "right" : "wrong");
     onGraded(correct);
   }
@@ -322,6 +324,18 @@ function Assessment({
       </div>
       {result === "right" || result === "wrong" ? (
         <section className="feedback" role="status">
+          {evidence.feedback && (
+            <p>
+              <strong>
+                Cálculo ·{" "}
+                {parseCents(bank) === end.bank &&
+                parseCents(total) === equivalent
+                  ? "correcto"
+                  : "por revisar"}
+              </strong>
+            </p>
+          )}
+          {evidence.feedback}
           <h2>{feedbackTitle}</h2>
           <p>
             La cuenta bancaria cierra con <strong>{bs(end.bank)}</strong> y
@@ -383,8 +397,10 @@ function Assessment({
               setResult(null);
             }}
           />
+          {evidence.field}
           {result === "invalid" && (
             <p role="alert">
+              {evidence.missing && "Elige un fundamento. "}
               Introduce los dos saldos con un máximo de dos decimales.
             </p>
           )}
