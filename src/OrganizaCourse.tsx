@@ -1,0 +1,191 @@
+import { useEffect, useState } from "react";
+import type { ReactNode, RefObject } from "react";
+import "./ledger.css";
+
+export interface CourseProgress {
+  titleRef: RefObject<HTMLHeadingElement | null>;
+  read: boolean[];
+  mastered: boolean;
+  diagnosed: boolean;
+  onDiagnostic: (correct: boolean) => void;
+  onLesson: (index: number) => void;
+  onMastered: () => void;
+}
+
+export interface CourseContent {
+  number: string;
+  title: string;
+  intro: string;
+  skill: string;
+  rubric: string;
+  caption: string;
+  lessons: readonly {
+    title: string;
+    body: string;
+    example: string;
+    note: string;
+    detail?: string;
+  }[];
+  practiceTitle: string;
+  assessmentTitle: string;
+}
+type Stage = "overview" | "lesson" | "practice" | "assessment" | "diagnostic";
+export function OrganizaCourse({
+  titleRef,
+  read,
+  mastered,
+  diagnosed,
+  onDiagnostic,
+  onLesson,
+  onMastered,
+  content,
+  cover,
+  practice,
+  assessment,
+}: CourseProgress & {
+  content: CourseContent;
+  cover: ReactNode;
+  practice: (openCase: () => void) => ReactNode;
+  assessment: (
+    diagnostic: boolean,
+    grade: (correct: boolean) => void,
+    exit: () => void,
+  ) => ReactNode;
+}) {
+  const { lessons } = content;
+  const [stage, setStage] = useState<Stage>("overview");
+  const [lesson, setLesson] = useState(0);
+  const next = read.indexOf(false);
+  const count = read.filter(Boolean).length;
+  useEffect(() => {
+    titleRef.current?.focus({ preventScroll: true });
+    window.scrollTo(0, 0);
+  }, [stage, lesson, titleRef]);
+  function start(index: number) {
+    setLesson(index);
+    setStage("lesson");
+  }
+  const titleProps = { ref: titleRef, tabIndex: -1 };
+  if (stage === "overview")
+    return (
+      <article className="ledger-module">
+        <div className="ledger-cover">
+          <div>
+            <p className="eyebrow">ORGANIZA · MÓDULO {content.number}</p>
+            <h1 {...titleProps}>{content.title}</h1>
+            <p className="dek">{content.intro}</p>
+            <button
+              className="primary"
+              onClick={() => (next === -1 ? setStage("practice") : start(next))}
+            >
+              {next === -1
+                ? "Volver a la práctica"
+                : count
+                  ? "Continuar las lecciones"
+                  : "Empezar las lecciones"}{" "}
+              <span aria-hidden="true">→</span>
+            </button>
+            {!diagnosed && !count && !mastered && (
+              <div>
+                <button
+                  className="textbtn"
+                  onClick={() => setStage("diagnostic")}
+                >
+                  Hacer diagnóstico inicial
+                </button>
+              </div>
+            )}
+            <p className="meta">3 microlecciones · Dinero ficticio</p>
+          </div>
+          {cover}
+        </div>
+        <div className="lower">
+          <section>
+            <h2>Dentro del módulo</h2>
+            {lessons.map((l, i) => (
+              <button className="row" key={l.title} onClick={() => start(i)}>
+                <span className="index">0{i + 1}</span>
+                <span>{l.title}</span>
+                <span className="end" aria-hidden="true">
+                  {read[i] ? "✓" : "→"}
+                </span>
+              </button>
+            ))}
+          </section>
+          <aside>
+            <h2>{content.skill}</h2>
+            <p>
+              {mastered
+                ? "Ya resolviste correctamente el caso práctico."
+                : content.rubric}
+            </p>
+            <button className="textbtn" onClick={() => setStage("assessment")}>
+              Ir al reto →
+            </button>
+          </aside>
+        </div>
+      </article>
+    );
+  const item = lessons[lesson];
+  return (
+    <article className="ledger-module ledger-work">
+      <p className="eyebrow">
+        ORGANIZA ·{" "}
+        {stage === "lesson"
+          ? "LECCIÓN " + (lesson + 1) + " DE 3"
+          : stage === "practice"
+            ? "PRÁCTICA GUIADA"
+            : stage === "diagnostic"
+              ? "DIAGNÓSTICO INICIAL"
+              : "RETO PRÁCTICO"}
+      </p>
+      <h1 {...titleProps}>
+        {stage === "lesson"
+          ? item.title
+          : stage === "practice"
+            ? content.practiceTitle
+            : content.assessmentTitle}
+      </h1>
+      {stage === "lesson" ? (
+        <>
+          <p className="dek">{item.body}</p>
+          <div className="calculation">
+            <span>{content.caption}</span>
+            <strong>{item.example}</strong>
+          </div>
+          <p>{item.note}</p>
+          {item.detail && <p className="meta">{item.detail}</p>}
+          <button
+            className="primary"
+            onClick={() => {
+              onLesson(lesson);
+              if (lesson < lessons.length - 1) setLesson(lesson + 1);
+              else setStage("practice");
+            }}
+          >
+            {lesson < lessons.length - 1
+              ? "Siguiente lección"
+              : "Abrir práctica"}{" "}
+            <span aria-hidden="true">→</span>
+          </button>
+        </>
+      ) : stage === "practice" ? (
+        practice(() => setStage("assessment"))
+      ) : (
+        assessment(
+          stage === "diagnostic",
+          (correct) => {
+            if (stage === "diagnostic") onDiagnostic(correct);
+            else if (correct) onMastered();
+          },
+          () => setStage("overview"),
+        )
+      )}
+      <div>
+        <button className="back" onClick={() => setStage("overview")}>
+          ← Índice del módulo
+        </button>
+      </div>
+    </article>
+  );
+}

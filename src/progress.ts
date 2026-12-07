@@ -7,6 +7,12 @@ export const ledgerLessonKeys = lessonMarkers.map(
 );
 export const ledgerMasteryKey = ledgerPrefix + "mastered";
 export const ledgerDiagnosticKey = ledgerPrefix + "diagnostic";
+const commitmentsPrefix = "rubicon:compromisos:v1:";
+export const commitmentsLessonKeys = lessonMarkers.map(
+  (marker) => commitmentsPrefix + marker,
+);
+export const commitmentsMasteryKey = commitmentsPrefix + "mastered";
+export const commitmentsDiagnosticKey = commitmentsPrefix + "diagnostic";
 export const milestoneKeys = [
   ...lessonMarkers.map((marker) => progressKey + marker),
   progressKey + "mastered",
@@ -14,17 +20,25 @@ export const milestoneKeys = [
   ...ledgerLessonKeys,
   ledgerMasteryKey,
   ledgerDiagnosticKey,
+  ...commitmentsLessonKeys,
+  commitmentsMasteryKey,
+  commitmentsDiagnosticKey,
 ];
 export function readProgress(read: (key: string) => string | null) {
   const done = (key: string) => read(key) === "1";
-  const baseline = read(ledgerDiagnosticKey);
+  const diagnostic = (key: string) => {
+    const value = read(key);
+    return value === "right" || value === "wrong" ? value : null;
+  };
   return {
     lessonsRead: lessonMarkers.map((marker) => done(progressKey + marker)),
     mastered: done(progressKey + "mastered"),
     bankMastered: done(bankMasteryKey),
     ledgerRead: ledgerLessonKeys.map(done),
-    ledgerDiagnostic:
-      baseline === "right" || baseline === "wrong" ? baseline : null,
+    ledgerDiagnostic: diagnostic(ledgerDiagnosticKey),
     ledgerMastered: done(ledgerMasteryKey),
+    commitmentsRead: commitmentsLessonKeys.map(done),
+    commitmentsMastered: done(commitmentsMasteryKey),
+    commitmentsDiagnostic: diagnostic(commitmentsDiagnosticKey),
   };
 }
