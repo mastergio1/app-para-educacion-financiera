@@ -20,6 +20,7 @@ export interface CourseContent {
   skill: string;
   rubric: string;
   caption: string;
+  contextLabel?: string;
   lessons: readonly {
     title: string;
     body: string;
@@ -98,7 +99,9 @@ export function Course({
                 </button>
               </div>
             )}
-            <p className="meta">3 microlecciones · Dinero ficticio</p>
+            <p className="meta">
+              3 microlecciones · {content.contextLabel ?? "Dinero ficticio"}
+            </p>
           </div>
           {cover}
         </div>

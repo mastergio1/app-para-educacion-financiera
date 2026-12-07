@@ -4,6 +4,9 @@ import { createRoot } from "react-dom/client";
 import { netCents, parseCents, usd } from "./fees";
 import {
   bankMasteryKey,
+  newsLessonKeys,
+  newsDiagnosticKey,
+  newsMasteryKey,
   instrumentLessonKeys,
   instrumentDiagnosticKey,
   instrumentMasteryKey,
@@ -24,6 +27,7 @@ import {
   progressKey,
   readProgress,
 } from "./progress";
+import { NewsModule } from "./NewsModule";
 import { InstrumentsModule } from "./InstrumentsModule";
 import { ReserveModule } from "./ReserveModule";
 import { SavingsModule } from "./SavingsModule";
@@ -45,13 +49,22 @@ type Screen =
   | "commitments"
   | "savings"
   | "reserve"
-  | "instruments";
+  | "instruments"
+  | "news";
 const bankRoute = "#laboratorio-bancario";
 const ledgerRoute = "#organiza-saldos";
 const commitmentsRoute = "#organiza-compromisos";
 const savingsRoute = "#ahorra-meta";
 const reserveRoute = "#ahorra-imprevistos";
 const instrumentsRoute = "#aprende-instrumentos";
+const newsRoute = "#aprende-noticias";
+function NewsLink() {
+  return (
+    <a className="bank-link" href={newsRoute}>
+      Abrir módulo de noticias
+    </a>
+  );
+}
 function InstrumentsLink() {
   return (
     <a className="bank-link" href={instrumentsRoute}>
@@ -74,6 +87,7 @@ function SavingsLink() {
   );
 }
 function hashScreen(): Screen {
+  if (location.hash === newsRoute) return "news";
   if (location.hash === instrumentsRoute) return "instruments";
   if (location.hash === reserveRoute) return "reserve";
   if (location.hash === savingsRoute) return "savings";
@@ -189,6 +203,7 @@ function App() {
           savingsDiagnosticKey,
           reserveDiagnosticKey,
           instrumentDiagnosticKey,
+          newsDiagnosticKey,
         ].includes(key)
       ) {
         const existing = localStorage.getItem(key);
@@ -393,6 +408,15 @@ function App() {
               <InstrumentsLink />
             </section>
             <section className="bank-invite">
+              <p className="eyebrow">APRENDE · MÓDULO 07</p>
+              <h2>Una noticia no es una orden de compra</h2>
+              <p>
+                Contrasta las fuentes de un titular e identifica la pregunta que
+                aún queda por responder.
+              </p>
+              <NewsLink />
+            </section>
+            <section className="bank-invite">
               <p className="eyebrow">PRACTICA</p>
               <h2>Laboratorio bancario</h2>
               <p>
@@ -410,7 +434,8 @@ function App() {
               screen === "commitments" ||
               screen === "savings" ||
               screen === "reserve" ||
-              screen === "instruments"
+              screen === "instruments" ||
+              screen === "news"
                 ? "bank-wrap"
                 : "reader"
             }
@@ -418,6 +443,19 @@ function App() {
             <button className="back" onClick={() => returnTo("home")}>
               ← Volver al aula
             </button>
+            {screen === "news" && (
+              <NewsModule
+                titleRef={titleRef}
+                read={progress.newsRead}
+                mastered={progress.newsMastered}
+                diagnosed={progress.newsDiagnostic !== null}
+                onDiagnostic={(correct) =>
+                  save(newsDiagnosticKey, correct ? "right" : "wrong")
+                }
+                onLesson={(index) => save(newsLessonKeys[index])}
+                onMastered={() => save(newsMasteryKey)}
+              />
+            )}
             {screen === "instruments" && (
               <InstrumentsModule
                 titleRef={titleRef}
@@ -713,6 +751,26 @@ function App() {
                       : "Comparación de instrumentos pendiente"}
                   </p>
                   <InstrumentsLink />
+                </section>
+                <section className="bank-invite">
+                  <h2>Una noticia no es una orden de compra</h2>
+                  {progress.newsDiagnostic && (
+                    <p>
+                      {progress.newsDiagnostic === "right"
+                        ? "Diagnóstico de noticias con los tres criterios correctos."
+                        : "Diagnóstico de noticias completado. Repasa las fuentes y sus límites."}
+                    </p>
+                  )}
+                  <p>
+                    {progress.newsRead.filter(Boolean).length} de 3 lecciones de
+                    noticias completadas
+                  </p>
+                  <p>
+                    {progress.newsMastered
+                      ? "Lectura crítica lograda"
+                      : "Lectura crítica pendiente"}
+                  </p>
+                  <NewsLink />
                 </section>
                 <section className="bank-invite">
                   <h2>Laboratorio bancario</h2>

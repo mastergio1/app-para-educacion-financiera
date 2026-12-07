@@ -31,6 +31,12 @@ export const instrumentLessonKeys = lessonMarkers.map(
 );
 export const instrumentMasteryKey = instrumentPrefix + "mastered";
 export const instrumentDiagnosticKey = instrumentPrefix + "diagnostic";
+const newsPrefix = "rubicon:noticias:v1:";
+export const newsLessonKeys = lessonMarkers.map(
+  (marker) => newsPrefix + marker,
+);
+export const newsMasteryKey = newsPrefix + "mastered";
+export const newsDiagnosticKey = newsPrefix + "diagnostic";
 export const milestoneKeys = [
   ...lessonMarkers.map((marker) => progressKey + marker),
   progressKey + "mastered",
@@ -50,6 +56,9 @@ export const milestoneKeys = [
   ...instrumentLessonKeys,
   instrumentMasteryKey,
   instrumentDiagnosticKey,
+  ...newsLessonKeys,
+  newsMasteryKey,
+  newsDiagnosticKey,
 ];
 export function readProgress(read: (key: string) => string | null) {
   const done = (key: string) => read(key) === "1";
@@ -73,6 +82,9 @@ export function readProgress(read: (key: string) => string | null) {
     instrumentRead: instrumentLessonKeys.map(done),
     instrumentMastered: done(instrumentMasteryKey),
     instrumentDiagnostic: diagnostic(instrumentDiagnosticKey),
+    newsRead: newsLessonKeys.map(done),
+    newsMastered: done(newsMasteryKey),
+    newsDiagnostic: diagnostic(newsDiagnosticKey),
     savingsRead: savingsLessonKeys.map(done),
     savingsMastered: done(savingsMasteryKey),
     savingsDiagnostic: diagnostic(savingsDiagnosticKey),
