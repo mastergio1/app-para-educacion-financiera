@@ -1,0 +1,341 @@
+import { useEffect, useRef, useState } from "react";
+import type { FormEvent } from "react";
+import { deepen } from "./deepen";
+import { courses } from "./courses";
+import { gradeCase, options } from "./model";
+import type { Question, StudyCase, Lesson, Response } from "./model";
+import { courseProgress } from "./catalog";
+import { RelatedLabs } from "./Curriculum";
+import type { CourseProps } from "./Curriculum";
+import { parseCents } from "../fees";
+
+function LessonWork({
+  lesson,
+  next,
+  complete,
+  linkText = "Completar y continuar",
+}: {
+  lesson: Lesson;
+  next: string;
+  complete?: () => void;
+  linkText?: string;
+}) {
+  const [feedback, setFeedback] = useState("");
+  const [explained, reveal] = useState(false);
+  const example = useRef<HTMLHeadingElement>(null);
+  useEffect(() => {
+    if (explained) example.current?.focus();
+  }, [explained]);
+  return (
+    <>
+      <p className="course-scene">{lesson.scene}</p>
+      <h2>{lesson.check.prompt}</h2>
+      {!explained && (
+        <>
+          <div className="reason-choices">
+            {options(lesson.check).map((choice) => (
+              <button
+                key={choice}
+                onClick={() => {
+                  if (lesson.check.correct.includes(choice)) reveal(true);
+                  else
+                    setFeedback(
+                      lesson.check.followUps?.[choice] ?? lesson.check.hint,
+                    );
+                }}
+              >
+                {choice}
+              </button>
+            ))}
+          </div>
+          <p role="status">{feedback}</p>
+          <button
+            className="textbtn"
+            onClick={() => setFeedback(lesson.check.hint)}
+          >
+            Pedir una pista
+          </button>{" "}
+          <button className="textbtn" onClick={() => reveal(true)}>
+            Ver ejemplo guiado
+          </button>
+        </>
+      )}
+      {explained && (
+        <section className="calculation">
+          <h2 ref={example} tabIndex={-1}>
+            Así se resuelve
+          </h2>
+          <p>{lesson.explanation}</p>
+          <a href={next} onClick={complete}>
+            {linkText}
+          </a>
+        </section>
+      )}
+    </>
+  );
+}
+
+function Challenge({
+  item,
+  next,
+  complete,
+}: {
+  item: StudyCase;
+  next: string;
+  complete: () => void;
+}) {
+  const [answers, setAnswers] = useState<Response>({
+    decision: "",
+    reason: "",
+    change: "",
+    number: null,
+  });
+  const [raw, setRaw] = useState("");
+  const [step, setStep] = useState<"decide" | "explain" | "result">("decide");
+  const [error, setError] = useState("");
+  const nextTitle = useRef<HTMLHeadingElement>(null);
+  useEffect(() => {
+    if (step !== "decide") nextTitle.current?.focus();
+  }, [step]);
+  function group(key: "decision" | "reason" | "change", question: Question) {
+    return (
+      <fieldset>
+        <legend>{question.prompt}</legend>
+        {options(question).map((text) => (
+          <label key={text}>
+            <input
+              type="radio"
+              name={key}
+              checked={answers[key] === text}
+              onChange={() => {
+                setError("");
+                setAnswers((a) => ({ ...a, [key]: text }));
+              }}
+            />
+            {text}
+          </label>
+        ))}
+      </fieldset>
+    );
+  }
+  function submit(event: FormEvent) {
+    event.preventDefault();
+    if (step === "decide") {
+      const value = item.numeric ? parseCents(raw) : null;
+      if (!answers.decision || (item.numeric && value === null)) {
+        setError(
+          item.numeric
+            ? "Elige una decisión y escribe una cifra con hasta dos decimales."
+            : "Elige una decisión para continuar.",
+        );
+        return;
+      }
+      setAnswers((a) => ({
+        ...a,
+        number: value === null ? null : value / 100,
+      }));
+      setError("");
+      setStep("explain");
+      return;
+    }
+    if (!answers.reason || !answers.change) {
+      setError("Elige un fundamento y responde qué cambiaría.");
+      return;
+    }
+    if (gradeCase(item, answers).passed) complete();
+    setError("");
+    setStep("result");
+  }
+  const result = gradeCase(item, answers);
+  return (
+    <>
+      <p className="course-scene">{item.brief}</p>
+      {step === "result" ? (
+        <section className="feedback">
+          <h2 ref={nextTitle} tabIndex={-1}>
+            {result.passed ? "Competencia lograda" : "Revisa el caso"}
+          </h2>
+          <ul>
+            {(["decision", "number", "reason", "change"] as const)
+              .filter((k) => k !== "number" || item.numeric)
+              .map((key) => (
+                <li key={key}>
+                  <strong>
+                    {
+                      {
+                        decision: "Decisión",
+                        number: "Cálculo",
+                        reason: "Fundamento",
+                        change: "Cambio de condiciones",
+                      }[key]
+                    }{" "}
+                    · {result[key] ? "correcto" : "por revisar"}
+                  </strong>
+                  {!result[key] && (
+                    <p>
+                      {key === "number" ? item.numeric?.hint : item[key].hint}
+                    </p>
+                  )}
+                </li>
+              ))}
+          </ul>
+          <p>{item.solution}</p>
+          <a href={next}>Resolver la otra variante</a>
+        </section>
+      ) : (
+        <form onSubmit={submit} className="case-questions">
+          {step === "decide" ? (
+            <>
+              {group("decision", item.decision)}
+              {item.numeric && (
+                <div>
+                  <label htmlFor="case-amount">{item.numeric.label}</label>
+                  <input
+                    id="case-amount"
+                    type="text"
+                    aria-describedby="case-format"
+                    autoComplete="off"
+                    value={raw}
+                    onChange={(e) => {
+                      setRaw(e.target.value);
+                      setError("");
+                    }}
+                  />
+                  <small id="case-format">
+                    Usa coma o punto. Para pérdidas o deudas netas puedes
+                    escribir el signo menos.
+                  </small>
+                </div>
+              )}
+            </>
+          ) : (
+            <>
+              <h2 ref={nextTitle} tabIndex={-1}>
+                Justifica tu decisión
+              </h2>
+              <p>
+                Elegiste «{answers.decision}»{item.numeric ? " · " + raw : ""}.
+              </p>
+              {group("reason", item.reason)}
+              {group("change", item.change)}
+            </>
+          )}
+          {error && <p role="alert">{error}</p>}
+          <button className="primary">
+            {step === "decide" ? "Confirmar decisión" : "Comprobar el caso"}
+          </button>
+        </form>
+      )}
+    </>
+  );
+}
+export function CourseRunner({
+  entry,
+  section,
+  marks,
+  save,
+  titleRef,
+}: CourseProps) {
+  const course = courses.find((m) => m.id === entry.id)!;
+  const progress = courseProgress(entry, marks);
+  const lessonNumber = /^leccion\/[1-3]$/.test(section)
+    ? Number(section.at(-1))
+    : 0;
+  const assessment = section === "reto/a" || section === "reto/b";
+  const variant = section === "reto/b" ? 1 : 0;
+  const lesson = course.lessons[lessonNumber - 1];
+  const extra = section === "profundizar" ? deepen[entry.id] : null;
+  const title = extra
+    ? "Profundizar con otro supuesto"
+    : lesson
+      ? lesson.title
+      : assessment
+        ? course.cases[variant].title
+        : section
+          ? "Página del módulo no encontrada"
+          : entry.title;
+  useEffect(() => {
+    titleRef.current?.focus({ preventScroll: true });
+    window.scrollTo(0, 0);
+  }, [titleRef]);
+  return (
+    <article className="course-work">
+      <a href="#pensum">← Pensum completo</a>
+      <p className="eyebrow">
+        {entry.pillar} · Módulo {entry.number} · Revisión
+        {section && " · Caso ficticio"}
+      </p>
+      <h1 tabIndex={-1} ref={titleRef}>
+        {title}
+      </h1>
+      {lesson ? (
+        <LessonWork
+          lesson={lesson}
+          complete={() => save(entry.prefix + "lesson-" + lessonNumber)}
+          next={
+            entry.route +
+            (lessonNumber === 3 ? "/reto/a" : "/leccion/" + (lessonNumber + 1))
+          }
+        />
+      ) : extra ? (
+        <LessonWork
+          lesson={{
+            title,
+            scene: course.objective,
+            check: extra,
+            explanation: extra.correct[0] + " " + extra.hint,
+          }}
+          next={entry.route}
+          linkText="Volver al módulo"
+        />
+      ) : assessment ? (
+        <Challenge
+          item={course.cases[variant]}
+          next={entry.route + (variant ? "/reto/a" : "/reto/b")}
+          complete={() => save(entry.prefix + "mastered")}
+        />
+      ) : !section ? (
+        <>
+          <p className="dek">{course.objective}</p>
+          <p>
+            {progress.read} de 3 lecciones ·{" "}
+            {progress.mastered ? "Competencia lograda" : "Reto pendiente"}
+          </p>
+          <h2>Microlecciones</h2>
+          <ol className="lesson-index">
+            {course.lessons.map((x, i) => (
+              <li key={x.title}>
+                <a href={entry.route + "/leccion/" + (i + 1)}>{x.title}</a>
+                {marks.get(entry.prefix + "lesson-" + (i + 1)) === "1" &&
+                  " · Completada"}
+              </li>
+            ))}
+          </ol>
+          <h2>Reto práctico</h2>
+          <p>
+            Elige una decisión, identifica el dato que la sostiene y comprueba
+            qué ocurriría si cambia una condición.
+            {course.cases[0].numeric
+              ? " En este reto también debes calcular una cifra."
+              : ""}
+          </p>
+          <div className="course-links">
+            <a href={entry.route + "/reto/a"}>Resolver el reto</a>
+            <a href={entry.route + "/reto/b"}>Probar otra variante</a>
+            <a href={entry.route + "/profundizar"}>
+              Profundizar con otro supuesto
+            </a>
+          </div>
+          <RelatedLabs number={entry.number} />
+        </>
+      ) : null}
+      {section && (
+        <p>
+          <a href={entry.route}>Índice del módulo</a>
+        </p>
+      )}
+    </article>
+  );
+}
+
+export { Swarm } from "./Swarm";

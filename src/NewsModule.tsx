@@ -1,3 +1,5 @@
+import { otherReadings, useCaseEvidence } from "./curriculum/CaseEvidence";
+import { reviewMode } from "./curriculum/Curriculum";
 import { useRef, useState } from "react";
 import type { FormEvent } from "react";
 import { Course } from "./Course";
@@ -15,7 +17,7 @@ import {
 import "./news.css";
 
 const content: CourseContent = {
-  pillar: "Aprende",
+  pillar: "Practica",
   number: "07",
   title: "Una noticia no es una orden de compra",
   intro:
@@ -188,15 +190,17 @@ function ReadingCase({
   const [outcome, setOutcome] = useState<"missing" | "right" | "wrong" | null>(
     null,
   );
+  const second = otherReadings[index];
+  const evidence = useCaseEvidence(second.check, index, !diagnostic);
   const story = diagnostic ? diagnoseStory : challengeStories[index];
   const caseTitle = useRef<HTMLHeadingElement>(null);
   function check(e: FormEvent) {
     e.preventDefault();
-    if (answers.includes(null)) {
+    if (answers.includes(null) || evidence.missing) {
       setOutcome("missing");
       return;
     }
-    const correct = gradeReading(story, answers);
+    const correct = gradeReading(story, answers) && evidence.correct;
     grade(correct);
     setOutcome(correct ? "right" : "wrong");
   }
@@ -214,6 +218,7 @@ function ReadingCase({
           {story.title}
         </h2>
         <p>{story.perspective}</p>
+        {!diagnostic && reviewMode && <p>{second.voice}</p>}
       </div>
       <div className="news-documents">
         {story.sources.map((s, i) => (
@@ -235,6 +240,7 @@ function ReadingCase({
                 ? "Lectura crítica lograda"
                 : "Revisa el contraste"}
           </h2>
+          {evidence.feedback}
           <ol className="news-review">
             {story.questions.map((q, i) => (
               <li key={questionLabels[i]}>
@@ -282,9 +288,11 @@ function ReadingCase({
               ))}
             </fieldset>
           ))}
+          {evidence.field}
           {outcome === "missing" && (
             <p role="alert">
-              Elige una respuesta en cada una de las tres preguntas.
+              {evidence.missing && "Elige un fundamento. "}Elige una respuesta
+              en cada pregunta.
             </p>
           )}
           <button className="primary">Comprobar mi lectura</button>

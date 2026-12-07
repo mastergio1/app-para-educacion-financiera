@@ -1,6 +1,8 @@
 import { useEffect, useState } from "react";
 import type { ReactNode, RefObject } from "react";
 import "./ledger.css";
+import { curriculumNumber } from "./curriculum/catalog";
+import { LegacyLesson } from "./curriculum/LegacyLesson";
 
 export interface CourseProgress {
   titleRef: RefObject<HTMLHeadingElement | null>;
@@ -76,7 +78,8 @@ export function Course({
         <div className="ledger-cover">
           <div>
             <p className="eyebrow">
-              {content.pillar.toUpperCase()} · MÓDULO {content.number}
+              {content.pillar.toUpperCase()} · MÓDULO{" "}
+              {curriculumNumber(content.number)}
             </p>
             <h1 {...titleProps}>{content.title}</h1>
             <p className="dek">{content.intro}</p>
@@ -157,26 +160,29 @@ export function Course({
       </h1>
       {stage === "lesson" ? (
         <>
-          <p className="dek">{item.body}</p>
-          <div className="calculation">
-            <span>{content.caption}</span>
-            <strong>{item.example}</strong>
-          </div>
-          <p>{item.note}</p>
-          {item.detail && <p className="meta">{item.detail}</p>}
-          <button
-            className="primary"
-            onClick={() => {
-              onLesson(lesson);
-              if (lesson < lessons.length - 1) setLesson(lesson + 1);
-              else setStage("practice");
-            }}
-          >
-            {lesson < lessons.length - 1
-              ? "Siguiente lección"
-              : "Abrir práctica"}{" "}
-            <span aria-hidden="true">→</span>
-          </button>
+          <LegacyLesson key={lesson} code={content.number} index={lesson}>
+            <p className="dek">{item.body}</p>
+            <div className="calculation">
+              <span>{content.caption}</span>
+              <strong>{item.example}</strong>
+            </div>
+            <p>{item.note}</p>
+            {item.detail && <p className="meta">{item.detail}</p>}
+
+            <button
+              className="primary"
+              onClick={() => {
+                onLesson(lesson);
+                if (lesson < lessons.length - 1) setLesson(lesson + 1);
+                else setStage("practice");
+              }}
+            >
+              {lesson < lessons.length - 1
+                ? "Siguiente lección"
+                : "Abrir práctica"}{" "}
+              <span aria-hidden="true">→</span>
+            </button>
+          </LegacyLesson>
         </>
       ) : stage === "practice" ? (
         practice(() => setStage("assessment"))

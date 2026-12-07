@@ -1,3 +1,4 @@
+import { useCaseEvidence, evidenceChecks } from "./curriculum/CaseEvidence";
 import { useState } from "react";
 import type { FormEvent } from "react";
 import { Course } from "./Course";
@@ -220,6 +221,7 @@ function Assessment({
   exit: () => void;
 }) {
   const [index, setIndex] = useState(0);
+  const evidence = useCaseEvidence(evidenceChecks.reserve, index, !diagnostic);
   const [cost, setCost] = useState("");
   const [gap, setGap] = useState("");
   const [action, setAction] = useState("");
@@ -237,7 +239,8 @@ function Assessment({
       missing === null ||
       price < 0 ||
       missing < 0 ||
-      !action
+      !action ||
+      evidence.missing
     ) {
       setFeedback("invalid");
       return;
@@ -245,7 +248,8 @@ function Assessment({
     const correct =
       price === result.cost &&
       missing === result.gap &&
-      action === result.action;
+      action === result.action &&
+      evidence.correct;
     setFeedback(correct ? "right" : "wrong");
     grade(correct);
   }
@@ -261,6 +265,18 @@ function Assessment({
       <CaseDetails scenario={scenario} />
       {feedback === "right" || feedback === "wrong" ? (
         <section className="feedback" role="status">
+          {evidence.feedback && (
+            <p>
+              <strong>
+                Cálculo ·{" "}
+                {parseCents(cost) === result.cost &&
+                parseCents(gap) === result.gap
+                  ? "correcto"
+                  : "por revisar"}
+              </strong>
+            </p>
+          )}
+          {evidence.feedback}
           <h2>
             {diagnostic
               ? "Diagnóstico completado"
@@ -350,8 +366,10 @@ function Assessment({
               </label>
             ))}
           </fieldset>
+          {evidence.field}
           {feedback === "invalid" && (
             <p role="alert">
+              {evidence.missing && "Elige un fundamento. "}
               Escribe ambos importes en bolívares con hasta dos decimales, sin
               separadores de miles ni valores negativos, y elige una decisión.
             </p>

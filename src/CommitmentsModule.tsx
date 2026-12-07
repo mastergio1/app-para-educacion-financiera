@@ -1,3 +1,4 @@
+import { useCaseEvidence, evidenceChecks } from "./curriculum/CaseEvidence";
 import { useState } from "react";
 import type { FormEvent } from "react";
 import { parseCents, usd } from "./fees";
@@ -42,7 +43,7 @@ const content: CourseContent = {
     },
     {
       title: "Ordena los vencimientos",
-      body: "En esta familia, el mercado, el transporte y el alquiler son necesarios. Separa los pagos pendientes que vencen hasta el domingo 13. Si hubiera uno atrasado, también entraría. Atiende el de vencimiento más próximo entre esos pagos.",
+      body: "En esta familia, el alquiler es fijo: se pactaron US$55. El mercado es variable: su monto cambia con la compra. Ambos son necesarios, igual que el transporte. Separa los pagos pendientes que vencen hasta el domingo 13. Si hubiera uno atrasado, también entraría. Atiende el de vencimiento más próximo entre esos pagos.",
       example: "Mercado US$32 + transporte US$18 + alquiler US$55 = US$105",
       note: "El mercado vence el martes 8, antes que los otros dos. La salida al cine es aplazable, el gas ya está pagado e internet vence la semana siguiente. Esos tres importes quedan fuera de la reserva de esta semana.",
     },
@@ -216,6 +217,7 @@ function PlanAssessment({
   onExit: () => void;
 }) {
   const [index, setIndex] = useState(0);
+  const evidence = useCaseEvidence(evidenceChecks.payments, index, !diagnostic);
   const [payment, setPayment] = useState("");
   const [margin, setMargin] = useState("");
   const [result, setResult] = useState<null | "right" | "wrong" | "invalid">(
@@ -226,11 +228,12 @@ function PlanAssessment({
   function grade(event: FormEvent) {
     event.preventDefault();
     const cents = parseCents(margin);
-    if (!payment || cents === null) {
+    if (!payment || cents === null || evidence.missing) {
       setResult("invalid");
       return;
     }
-    const correct = plan.first.includes(payment) && cents === plan.margin;
+    const correct =
+      plan.first.includes(payment) && cents === plan.margin && evidence.correct;
     setResult(correct ? "right" : "wrong");
     onGraded(correct);
   }
@@ -259,6 +262,17 @@ function PlanAssessment({
       </div>
       {result === "right" || result === "wrong" ? (
         <section className="feedback" role="status">
+          {evidence.feedback && (
+            <p>
+              <strong>
+                Cálculo ·{" "}
+                {parseCents(margin) === plan.margin
+                  ? "correcto"
+                  : "por revisar"}
+              </strong>
+            </p>
+          )}
+          {evidence.feedback}
           <h2>
             {diagnostic
               ? result === "right"
@@ -330,8 +344,10 @@ function PlanAssessment({
           <p id="margin-hint" className="meta">
             Usa el signo menos si falta dinero. Si alcanza justo, escribe 0.
           </p>
+          {evidence.field}
           {result === "invalid" && (
             <p role="alert">
+              {evidence.missing && "Elige un fundamento. "}
               Elige un pago e introduce un margen con un máximo de dos
               decimales.
             </p>

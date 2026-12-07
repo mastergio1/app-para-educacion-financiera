@@ -1,3 +1,4 @@
+import { curriculumNumber } from "./curriculum/catalog";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import type { RefObject } from "react";
 import { selectableIssues } from "./pulsePolicy";
@@ -132,7 +133,8 @@ function IssueReader({
       </section>
       <Exercise key={issue.id} issue={issue} />
       <a className="bank-link" href={courseLinks[issue.course][1]}>
-        Ir al módulo {issue.course} · {courseLinks[issue.course][0]}
+        Ir al módulo {curriculumNumber(issue.course)} ·{" "}
+        {courseLinks[issue.course][0]}
       </a>
     </article>
   );
