@@ -6,6 +6,7 @@ import {
   bankMasteryKey,
   ratesMasteryKey,
   fxMasteryKey,
+  radarMasteryKey,
   decisionLessonKeys,
   decisionDiagnosticKey,
   decisionMasteryKey,
@@ -44,6 +45,7 @@ import "@fontsource-variable/dm-sans/wght.css";
 import "@fontsource/ibm-plex-mono/latin-500.css";
 import "./style.css";
 import { RatesLab, FxLab, LabNavigation, labRoutes } from "./MarketScenarios";
+import { RadarLab } from "./RadarLab";
 import { BankLab } from "./BankLab";
 
 type Screen =
@@ -51,6 +53,7 @@ type Screen =
   | "lesson"
   | "challenge"
   | "progress"
+  | "radar"
   | "rates"
   | "fx"
   | "bank"
@@ -69,6 +72,14 @@ const reserveRoute = "#ahorra-imprevistos";
 const instrumentsRoute = "#aprende-instrumentos";
 const newsRoute = "#aprende-noticias";
 const decisionRoute = "#practica-decision";
+const radarRoute = "#radar-carteras";
+function RadarLink() {
+  return (
+    <a className="bank-link" href={radarRoute}>
+      Abrir Radar de Carteras
+    </a>
+  );
+}
 function DecisionLink() {
   return (
     <a className="bank-link" href={decisionRoute}>
@@ -105,6 +116,7 @@ function SavingsLink() {
   );
 }
 function hashScreen(): Screen {
+  if (location.hash === radarRoute) return "radar";
   if (location.hash === labRoutes.rates) return "rates";
   if (location.hash === labRoutes.fx) return "fx";
   if (location.hash === decisionRoute) return "decision";
@@ -457,10 +469,20 @@ function App() {
               </p>
               <BankLink />
             </section>
+            <section className="bank-invite">
+              <p className="eyebrow">PRACTICA</p>
+              <h2>Radar de Carteras</h2>
+              <p>
+                Reparte US$100 ficticios entre cuatro activos y mide la pérdida
+                cuando uno de ellos cae.
+              </p>
+              <RadarLink />
+            </section>
           </>
         ) : (
           <div
             className={
+              screen === "radar" ||
               screen === "rates" ||
               screen === "fx" ||
               screen === "bank" ||
@@ -571,6 +593,12 @@ function App() {
             )}
             {(screen === "bank" || screen === "rates" || screen === "fx") && (
               <LabNavigation current={screen} />
+            )}
+            {screen === "radar" && (
+              <RadarLab
+                titleRef={titleRef}
+                onMastered={() => save(radarMasteryKey)}
+              />
             )}
             {screen === "rates" && (
               <RatesLab
@@ -881,6 +909,15 @@ function App() {
                       Abrir escenario de devaluación
                     </a>
                   </div>
+                </section>
+                <section className="bank-invite">
+                  <h2>Radar de Carteras</h2>
+                  <p>
+                    {progress.radarMastered
+                      ? "Análisis de cartera logrado"
+                      : "Análisis de cartera pendiente"}
+                  </p>
+                  <RadarLink />
                 </section>
               </article>
             )}

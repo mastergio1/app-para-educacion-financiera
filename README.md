@@ -152,3 +152,13 @@ El diagnóstico plantea una comisión sin documentar. Los retos presentan una of
 La app guarda por separado diagnóstico, lectura y competencia en el dispositivo. Tras una primera carga completa, las fichas y la evaluación pueden usarse sin conexión. La guía externa sobre alertas requiere Internet. [Guía educativa de Investor.gov](https://www.investor.gov/protect-your-investments/fraud/how-avoid-fraud/red-flags-investment-fraud-checklist)
 
 [Captura de la práctica en móvil](docs/decision-movil.png)
+
+## Practica · Radar de Carteras
+
+Disponible en Mi aula, Progreso y `/#radar-carteras`. En el caso ficticio R01, el alumno reparte US$100 entre cuatro activos, cambia las variaciones de precio del escenario y observa cómo cambian la concentración y el saldo final. Los pesos se pueden editar con hasta dos decimales. Si la suma difiere del 100 % o falta un peso, la app indica qué debe completarse antes de valorar la cartera.
+
+Con pesos del 25 % el índice de concentración HHI es 0,25. Si solo Cacao cae un 40 %, la cartera pierde US$10. Con un 70 % en Cacao y un 10 % en cada uno de los otros tres activos, el HHI alcanza 0,52 y la pérdida bajo el mismo escenario llega a US$28. Los cálculos utilizan los pesos iniciales y agregan las variaciones antes de redondear el cambio total al centavo.
+
+Un segundo ejercicio permite explorar la mayor caída desde un máximo previo. Se incluye la apertura como primera observación. El recorrido US$100 → US$80 → US$88 conserva una caída máxima del 20 %. Si falta un cierre se indica que el resultado se desconoce. Los recorridos mensuales son independientes del shock instantáneo.
+
+El reto ofrece tres casos. Para acreditar la competencia en el dispositivo hay que acertar en el mismo caso la comparación de concentración, la pérdida en dólares y la caída máxima en porcentaje. Los controles vuelven a R01 al salir. Los ejercicios funcionan sin conexión tras la primera carga completa. [Captura en móvil](docs/radar-carteras-movil.png)
