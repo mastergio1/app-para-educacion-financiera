@@ -11,8 +11,8 @@ import {
   totalUsdCents,
 } from "./ledger";
 import type { Account, Balances, BolivarAccount, Entry, Rate } from "./ledger";
-import { OrganizaCourse } from "./OrganizaCourse";
-import type { CourseProgress } from "./OrganizaCourse";
+import { Course } from "./Course";
+import type { CourseProgress } from "./Course";
 
 const names = {
   bank: "Cuenta bancaria",
@@ -399,6 +399,7 @@ function Assessment({
 }
 
 const content = {
+  pillar: "Organiza" as const,
   number: "01",
   title: "¿Dónde está mi plata?",
   intro:
@@ -414,7 +415,7 @@ const content = {
 
 export function LedgerModule(props: CourseProgress) {
   return (
-    <OrganizaCourse
+    <Course
       {...props}
       content={content}
       cover={

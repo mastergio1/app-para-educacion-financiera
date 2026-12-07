@@ -4,6 +4,9 @@ import { createRoot } from "react-dom/client";
 import { netCents, parseCents, usd } from "./fees";
 import {
   bankMasteryKey,
+  savingsLessonKeys,
+  savingsMasteryKey,
+  savingsDiagnosticKey,
   commitmentsLessonKeys,
   commitmentsMasteryKey,
   commitmentsDiagnosticKey,
@@ -15,6 +18,7 @@ import {
   progressKey,
   readProgress,
 } from "./progress";
+import { SavingsModule } from "./SavingsModule";
 import { CommitmentsModule } from "./CommitmentsModule";
 import { LedgerModule } from "./LedgerModule";
 import { challenges, lessons } from "./content";
@@ -30,11 +34,21 @@ type Screen =
   | "progress"
   | "bank"
   | "ledger"
-  | "commitments";
+  | "commitments"
+  | "savings";
 const bankRoute = "#laboratorio-bancario";
 const ledgerRoute = "#organiza-saldos";
 const commitmentsRoute = "#organiza-compromisos";
+const savingsRoute = "#ahorra-meta";
+function SavingsLink() {
+  return (
+    <a className="bank-link" href={savingsRoute}>
+      Abrir módulo de metas
+    </a>
+  );
+}
 function hashScreen(): Screen {
+  if (location.hash === savingsRoute) return "savings";
   if (location.hash === commitmentsRoute) return "commitments";
   if (location.hash === ledgerRoute) return "ledger";
   return location.hash === bankRoute ? "bank" : "home";
@@ -140,7 +154,13 @@ function App() {
   function save(key: string, value = "1") {
     let storedValue = value;
     try {
-      if (key === ledgerDiagnosticKey || key === commitmentsDiagnosticKey) {
+      if (
+        [
+          ledgerDiagnosticKey,
+          commitmentsDiagnosticKey,
+          savingsDiagnosticKey,
+        ].includes(key)
+      ) {
         const existing = localStorage.getItem(key);
         if (existing === "right" || existing === "wrong")
           storedValue = existing;
@@ -316,6 +336,15 @@ function App() {
               <CommitmentsLink />
             </section>
             <section className="bank-invite">
+              <p className="eyebrow">AHORRA · MÓDULO 03</p>
+              <h2>Una meta que sí puedo sostener</h2>
+              <p>
+                Calcula tu aporte semanal y ajusta el plazo cuando cambia tu
+                margen.
+              </p>
+              <SavingsLink />
+            </section>
+            <section className="bank-invite">
               <p className="eyebrow">PRACTICA</p>
               <h2>Laboratorio bancario</h2>
               <p>
@@ -330,7 +359,8 @@ function App() {
             className={
               screen === "bank" ||
               screen === "ledger" ||
-              screen === "commitments"
+              screen === "commitments" ||
+              screen === "savings"
                 ? "bank-wrap"
                 : "reader"
             }
@@ -338,6 +368,19 @@ function App() {
             <button className="back" onClick={() => returnTo("home")}>
               ← Volver al aula
             </button>
+            {screen === "savings" && (
+              <SavingsModule
+                titleRef={titleRef}
+                read={progress.savingsRead}
+                mastered={progress.savingsMastered}
+                diagnosed={progress.savingsDiagnostic !== null}
+                onDiagnostic={(correct) =>
+                  save(savingsDiagnosticKey, correct ? "right" : "wrong")
+                }
+                onLesson={(index) => save(savingsLessonKeys[index])}
+                onMastered={() => save(savingsMasteryKey)}
+              />
+            )}
             {screen === "commitments" && (
               <CommitmentsModule
                 titleRef={titleRef}
@@ -534,6 +577,26 @@ function App() {
                       : "Priorización de pagos pendiente"}
                   </p>
                   <CommitmentsLink />
+                </section>
+                <section className="bank-invite">
+                  <h2>Una meta que sí puedo sostener</h2>
+                  {progress.savingsDiagnostic && (
+                    <p>
+                      {progress.savingsDiagnostic === "right"
+                        ? "Diagnóstico de ahorro: ambos criterios correctos."
+                        : "Diagnóstico de ahorro: conviene practicar."}
+                    </p>
+                  )}
+                  <p>
+                    {progress.savingsRead.filter(Boolean).length} de 3 lecciones
+                    de ahorro completadas
+                  </p>
+                  <p>
+                    {progress.savingsMastered
+                      ? "Plan de ahorro logrado"
+                      : "Plan de ahorro pendiente"}
+                  </p>
+                  <SavingsLink />
                 </section>
                 <section className="bank-invite">
                   <h2>Laboratorio bancario</h2>

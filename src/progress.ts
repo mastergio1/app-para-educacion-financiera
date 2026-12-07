@@ -13,6 +13,12 @@ export const commitmentsLessonKeys = lessonMarkers.map(
 );
 export const commitmentsMasteryKey = commitmentsPrefix + "mastered";
 export const commitmentsDiagnosticKey = commitmentsPrefix + "diagnostic";
+const savingsPrefix = "rubicon:ahorro:v1:";
+export const savingsLessonKeys = lessonMarkers.map(
+  (marker) => savingsPrefix + marker,
+);
+export const savingsMasteryKey = savingsPrefix + "mastered";
+export const savingsDiagnosticKey = savingsPrefix + "diagnostic";
 export const milestoneKeys = [
   ...lessonMarkers.map((marker) => progressKey + marker),
   progressKey + "mastered",
@@ -23,6 +29,9 @@ export const milestoneKeys = [
   ...commitmentsLessonKeys,
   commitmentsMasteryKey,
   commitmentsDiagnosticKey,
+  ...savingsLessonKeys,
+  savingsMasteryKey,
+  savingsDiagnosticKey,
 ];
 export function readProgress(read: (key: string) => string | null) {
   const done = (key: string) => read(key) === "1";
@@ -40,5 +49,8 @@ export function readProgress(read: (key: string) => string | null) {
     commitmentsRead: commitmentsLessonKeys.map(done),
     commitmentsMastered: done(commitmentsMasteryKey),
     commitmentsDiagnostic: diagnostic(commitmentsDiagnosticKey),
+    savingsRead: savingsLessonKeys.map(done),
+    savingsMastered: done(savingsMasteryKey),
+    savingsDiagnostic: diagnostic(savingsDiagnosticKey),
   };
 }
