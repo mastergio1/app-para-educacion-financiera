@@ -13,6 +13,7 @@ export interface CourseProgress {
 }
 
 export interface CourseContent {
+  pillar: "Organiza" | "Ahorra";
   number: string;
   title: string;
   intro: string;
@@ -30,7 +31,7 @@ export interface CourseContent {
   assessmentTitle: string;
 }
 type Stage = "overview" | "lesson" | "practice" | "assessment" | "diagnostic";
-export function OrganizaCourse({
+export function Course({
   titleRef,
   read,
   mastered,
@@ -71,7 +72,9 @@ export function OrganizaCourse({
       <article className="ledger-module">
         <div className="ledger-cover">
           <div>
-            <p className="eyebrow">ORGANIZA · MÓDULO {content.number}</p>
+            <p className="eyebrow">
+              {content.pillar.toUpperCase()} · MÓDULO {content.number}
+            </p>
             <h1 {...titleProps}>{content.title}</h1>
             <p className="dek">{content.intro}</p>
             <button
@@ -130,7 +133,7 @@ export function OrganizaCourse({
   return (
     <article className="ledger-module ledger-work">
       <p className="eyebrow">
-        ORGANIZA ·{" "}
+        {content.pillar.toUpperCase()} ·{" "}
         {stage === "lesson"
           ? "LECCIÓN " + (lesson + 1) + " DE 3"
           : stage === "practice"

@@ -8,8 +8,8 @@ import {
   practiceWeek,
 } from "./commitments";
 import type { Week } from "./commitments";
-import { OrganizaCourse } from "./OrganizaCourse";
-import type { CourseContent, CourseProgress } from "./OrganizaCourse";
+import { Course } from "./Course";
+import type { CourseContent, CourseProgress } from "./Course";
 import "./commitments.css";
 
 const briefDate = new Intl.DateTimeFormat("es-VE", {
@@ -22,6 +22,7 @@ function day(iso: string) {
 }
 
 const content: CourseContent = {
+  pillar: "Organiza" as const,
   number: "02",
   title: "¿Qué plata no debo comprometer?",
   intro:
@@ -345,7 +346,7 @@ function PlanAssessment({
 export function CommitmentsModule(props: CourseProgress) {
   return (
     <div className="payments-course">
-      <OrganizaCourse
+      <Course
         {...props}
         content={content}
         cover={<WeekCover />}

@@ -67,3 +67,15 @@ Cada caso especifica qué pagos considera necesarios la familia. El cálculo inc
 Para aprobar, el alumno debe elegir el pago necesario pendiente de fecha más temprana y calcular el margen con su signo en el mismo caso. Ante dos vencimientos prioritarios iguales, cualquiera de los dos cumple ese criterio. La práctica compara escenarios y vuelve al caso base al salir.
 
 [Captura del módulo de compromisos en móvil](docs/compromisos-movil.png)
+
+## Ahorra · Una meta que sí puedo sostener
+
+El módulo 03 está disponible desde Mi aula, Progreso y `/#ahorra-meta`. Incluye diagnóstico inicial opcional, tres microlecciones, un simulador editable y un reto con tres variantes. Para acreditar la competencia hay que calcular el aporte semanal necesario para la fecha original y elegir una decisión compatible con el margen disponible en el mismo caso nuevo.
+
+El ejemplo del 7 de diciembre de 2026 parte de una meta ficticia de US$60, con US$12 ya apartados y cuatro aportes semanales previstos. Si al finalizar la primera semana solo se aportan US$6, quedan US$42 por reunir. Mantener la fecha requiere US$14 por semana. Al disponer de US$12 semanales, el plazo mínimo pasa a cuatro semanas adicionales. El último aporte sería de US$6.
+
+La simulación permite modificar meta, ahorro inicial, plazo (1 a 52 semanas), primer aporte realizado y margen semanal posterior a los gastos necesarios. El cálculo usa centavos enteros, precio fijo, aportes al cierre de cada semana y una única moneda. Redondea hacia arriba el aporte requerido. Distingue plazo agotado, meta alcanzada y pausa cuando el margen es cero. Los importes admitidos van de cero a un millón de dólares ficticios, con una meta estrictamente positiva.
+
+El botón de guardado conserva la simulación en el navegador. Los resultados del diagnóstico y la evaluación tienen claves locales separadas. La referencia de prueba para el simulador se encuentra en `tests/savings.test.ts` y los recorridos del módulo en `tests/meta.spec.ts`.
+
+[Captura de la meta de ahorro en móvil](docs/meta-movil.png)
