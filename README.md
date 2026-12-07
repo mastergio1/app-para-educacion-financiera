@@ -55,3 +55,15 @@ El cálculo usa unidades monetarias menores enteras. Se suman primero los bolív
 La competencia requiere acertar el saldo bancario y el total equivalente en el mismo caso nuevo. El navegador guarda el diagnóstico, las lecciones completadas y la competencia del módulo en claves versionadas. La práctica manual es temporal. Se conserva el progreso previo de comisiones y del laboratorio bancario.
 
 [Captura del módulo de saldos en móvil](docs/saldos-movil.png)
+
+## Organiza · ¿Qué plata no debo comprometer?
+
+El módulo 02 está disponible desde Mi aula, Progreso o `/#organiza-compromisos`. Incluye un diagnóstico opcional, tres microlecciones, una práctica comparativa y un reto con tres variantes. El diagnóstico y las lecciones completadas se guardan localmente por separado de la competencia final.
+
+El hogar ficticio planifica del 7 al 13 de diciembre de 2026. Tiene US$95 antes del cobro por su trabajo y US$105 de pagos necesarios pendientes. Si el cobro se retrasa, faltan US$10. Si llegan US$25, quedan US$15 libres para esa semana. Si llegan los US$60 previstos, quedan US$50 libres.
+
+Cada caso especifica qué pagos considera necesarios la familia. El cálculo incluye los pendientes que vencen hasta el cierre inclusive, también los atrasados. Los importes pagados ya se descontaron del saldo de partida. El margen es la suma del saldo inicial y el importe recibido menos lo necesario. Un margen negativo mide el déficit. La reserva se limita al dinero efectivamente disponible. Las cantidades se calculan en centavos enteros de dólar.
+
+Para aprobar, el alumno debe elegir el pago necesario pendiente de fecha más temprana y calcular el margen con su signo en el mismo caso. Ante dos vencimientos prioritarios iguales, cualquiera de los dos cumple ese criterio. La práctica compara escenarios y vuelve al caso base al salir.
+
+[Captura del módulo de compromisos en móvil](docs/compromisos-movil.png)

@@ -1,5 +1,5 @@
-import { useEffect, useState } from "react";
-import type { FormEvent, RefObject } from "react";
+import { useState } from "react";
+import type { FormEvent } from "react";
 import { parseCents, usd } from "./fees";
 import {
   applyEntry,
@@ -11,7 +11,8 @@ import {
   totalUsdCents,
 } from "./ledger";
 import type { Account, Balances, BolivarAccount, Entry, Rate } from "./ledger";
-import "./ledger.css";
+import { OrganizaCourse } from "./OrganizaCourse";
+import type { CourseProgress } from "./OrganizaCourse";
 
 const names = {
   bank: "Cuenta bancaria",
@@ -113,6 +114,7 @@ const lessons = [
   },
   {
     title: "Expresa el total en una moneda",
+    detail: "Tasa ficticia: " + rateLine(practiceRate) + ".",
     body: "Suma primero los bolívares. Para expresarlos en dólares, divide ese subtotal por la cantidad de bolívares que equivale a un dólar en la fecha del ejercicio. Luego suma tus dólares.",
     example: "Bs 900,00 ÷ 50 = US$18,00",
     note: "Con los US$10,00 que ya tenías, el total equivalente es US$28,00. La conversión sirve para leer el saldo conjunto; las cuentas conservan sus monedas.",
@@ -396,171 +398,45 @@ function Assessment({
   );
 }
 
-type Stage = "overview" | "lesson" | "practice" | "assessment" | "diagnostic";
-export function LedgerModule({
-  titleRef,
-  read,
-  mastered,
-  diagnosed,
-  onDiagnostic,
-  onLesson,
-  onMastered,
-}: {
-  titleRef: RefObject<HTMLHeadingElement | null>;
-  read: boolean[];
-  mastered: boolean;
-  diagnosed: boolean;
-  onDiagnostic: (correct: boolean) => void;
-  onLesson: (index: number) => void;
-  onMastered: () => void;
-}) {
-  const [stage, setStage] = useState<Stage>("overview");
-  const [lesson, setLesson] = useState(0);
-  const next = read.indexOf(false);
-  const count = read.filter(Boolean).length;
-  useEffect(() => {
-    titleRef.current?.focus({ preventScroll: true });
-    window.scrollTo(0, 0);
-  }, [stage, lesson, titleRef]);
-  function start(index: number) {
-    setLesson(index);
-    setStage("lesson");
-  }
-  const titleProps = { ref: titleRef, tabIndex: -1 };
-  if (stage === "overview")
-    return (
-      <article className="ledger-module">
-        <div className="ledger-cover">
-          <div>
-            <p className="eyebrow">ORGANIZA · MÓDULO 01</p>
-            <h1 {...titleProps}>¿Dónde está mi plata?</h1>
-            <p className="dek">
-              Sigue tu dinero del banco a la cartera y descubre cuánto tienes en
-              total cuando usas dos monedas.
-            </p>
-            <button
-              className="primary"
-              onClick={() => (next === -1 ? setStage("practice") : start(next))}
-            >
-              {next === -1
-                ? "Volver a la práctica"
-                : count
-                  ? "Continuar las lecciones"
-                  : "Empezar las lecciones"}{" "}
-              <span aria-hidden="true">→</span>
-            </button>
-            {!diagnosed && !count && !mastered && (
-              <div>
-                <button
-                  className="textbtn"
-                  onClick={() => setStage("diagnostic")}
-                >
-                  Hacer diagnóstico inicial
-                </button>
-              </div>
-            )}
-            <p className="meta">3 microlecciones · Dinero ficticio</p>
-          </div>
-          <Statement
-            title="Tu cuaderno de ejemplo"
-            balances={practiceOpening}
-            rate={practiceRate}
-          />
-        </div>
-        <div className="lower">
-          <section>
-            <h2>Dentro del módulo</h2>
-            {lessons.map((l, i) => (
-              <button className="row" key={l.title} onClick={() => start(i)}>
-                <span className="index">0{i + 1}</span>
-                <span>{l.title}</span>
-                <span className="end" aria-hidden="true">
-                  {read[i] ? "✓" : "→"}
-                </span>
-              </button>
-            ))}
-          </section>
-          <aside>
-            <h2>Reconstruir un saldo</h2>
-            <p>
-              {mastered
-                ? "Ya resolviste correctamente el caso práctico."
-                : "Calcula el saldo de una cuenta y el valor conjunto de tus tres cuentas en un caso nuevo."}
-            </p>
-            <button className="textbtn" onClick={() => setStage("assessment")}>
-              Ir al reto →
-            </button>
-          </aside>
-        </div>
-      </article>
-    );
-  const item = lessons[lesson];
+const content = {
+  number: "01",
+  title: "¿Dónde está mi plata?",
+  intro:
+    "Sigue tu dinero del banco a la cartera y descubre cuánto tienes en total cuando usas dos monedas.",
+  skill: "Reconstruir un saldo",
+  rubric:
+    "Calcula el saldo de una cuenta y el valor conjunto de tus tres cuentas en un caso nuevo.",
+  caption: "Cuaderno ficticio · 7 de diciembre de 2026",
+  lessons,
+  practiceTitle: "Prueba tus movimientos",
+  assessmentTitle: "¿Cuánto queda al cierre?",
+};
+
+export function LedgerModule(props: CourseProgress) {
   return (
-    <article className="ledger-module ledger-work">
-      <p className="eyebrow">
-        ORGANIZA ·{" "}
-        {stage === "lesson"
-          ? "LECCIÓN " + (lesson + 1) + " DE 3"
-          : stage === "practice"
-            ? "PRÁCTICA GUIADA"
-            : stage === "diagnostic"
-              ? "DIAGNÓSTICO INICIAL"
-              : "RETO PRÁCTICO"}
-      </p>
-      <h1 {...titleProps}>
-        {stage === "lesson"
-          ? item.title
-          : stage === "practice"
-            ? "Prueba tus movimientos"
-            : "¿Cuánto queda al cierre?"}
-      </h1>
-      {stage === "lesson" ? (
-        <>
-          <p className="dek">{item.body}</p>
-          <div className="calculation">
-            <span>Cuaderno ficticio · 7 de diciembre de 2026</span>
-            <strong>{item.example}</strong>
-          </div>
-          <p>{item.note}</p>
-          {lesson === 2 && (
-            <p className="meta">Tasa ficticia: {rateLine(practiceRate)}.</p>
-          )}
-          <button
-            className="primary"
-            onClick={() => {
-              onLesson(lesson);
-              if (lesson < 2) setLesson(lesson + 1);
-              else setStage("practice");
-            }}
-          >
-            {lesson < 2 ? "Siguiente lección" : "Abrir práctica"}{" "}
-            <span aria-hidden="true">→</span>
-          </button>
-        </>
-      ) : stage === "practice" ? (
+    <OrganizaCourse
+      {...props}
+      content={content}
+      cover={
+        <Statement
+          title="Tu cuaderno de ejemplo"
+          balances={practiceOpening}
+          rate={practiceRate}
+        />
+      }
+      practice={(openCase) => (
         <>
           <p>
             Empieza con los saldos de apertura. Registra un gasto de Bs 100 en
             efectivo y luego mueve Bs 250 del banco a la cartera. Observa qué
             cambia en el total.
           </p>
-          <Practice onChallenge={() => setStage("assessment")} />
+          <Practice onChallenge={openCase} />
         </>
-      ) : (
-        <Assessment
-          diagnostic={stage === "diagnostic"}
-          onGraded={(correct) => {
-            if (stage === "diagnostic") onDiagnostic(correct);
-            else if (correct) onMastered();
-          }}
-          onExit={() => setStage("overview")}
-        />
       )}
-      <div>
-        <button className="back" onClick={() => setStage("overview")}>
-          ← Índice del módulo
-        </button>
-      </div>
-    </article>
+      assessment={(diagnostic, grade, exit) => (
+        <Assessment diagnostic={diagnostic} onGraded={grade} onExit={exit} />
+      )}
+    />
   );
 }

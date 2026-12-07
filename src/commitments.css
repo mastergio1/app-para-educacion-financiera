@@ -1,0 +1,132 @@
+.payments-course .ledger-cover {
+  background: #e9eee0;
+  border-color: #c8d2bd;
+}
+.payments-course .ledger-cover h1 {
+  max-width: 15ch;
+}
+.week-card,
+.payment-list {
+  border: 1px solid #c1cdb6;
+  border-radius: 10px;
+  background: #fafbf5;
+  padding: clamp(18px, 2.5vw, 30px);
+  min-width: 0;
+}
+.week-card {
+  background: #234835;
+  color: #f6f7e9;
+  border-color: #234835;
+}
+.week-card h2,
+.payment-list h2 {
+  font-size: 24px;
+  margin: 0 0 12px;
+}
+.week-card ol,
+.payment-list ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.week-card li,
+.payment-list li {
+  display: grid;
+  grid-template-columns: 4.2em minmax(0, 1fr) auto;
+  align-items: baseline;
+  gap: 8px;
+  border-bottom: 1px solid #80957466;
+  padding: 11px 0;
+}
+.week-card li time,
+.payment-list time,
+.week-date {
+  font: 500 12px/1.5 var(--mono);
+}
+.week-card .week-date {
+  letter-spacing: 0.08em;
+  margin: 0 0 10px;
+  color: #d7e7ba;
+}
+.week-card li strong,
+.payment-list li strong,
+.payment-funds dd,
+.week-total strong {
+  font-variant-numeric: tabular-nums;
+}
+.week-total,
+.payment-funds div {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.week-total {
+  padding-top: 16px;
+}
+.payment-funds {
+  margin: 14px 0;
+}
+.payment-funds div {
+  border-bottom: 1px solid #80957466;
+  padding: 8px 0;
+}
+.payment-funds dd {
+  margin: 0;
+  font-weight: 650;
+}
+.week-card p:last-child {
+  margin-bottom: 0;
+}
+.payment-list small {
+  display: block;
+  color: #4a5c4b;
+}
+.payment-switch {
+  display: flex;
+  gap: 8px;
+  margin: 20px 0;
+  padding: 0;
+  border: 0;
+  flex-wrap: wrap;
+}
+.payment-switch legend {
+  font-weight: 650;
+  margin-bottom: 7px;
+}
+.payment-switch label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 14px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  cursor: pointer;
+  background: #f7f7ee;
+}
+.payment-switch label:has(:checked) {
+  background: #e1eacf;
+  border-color: #607951;
+}
+.payment-switch input[type="radio"] {
+  width: 18px;
+  height: 18px;
+  margin: 0;
+  padding: 0;
+  accent-color: var(--ink);
+}
+.payment-switch strong {
+  display: block;
+}
+@media (max-width: 440px) {
+  .week-card li,
+  .payment-list li {
+    grid-template-columns: 3.7em minmax(0, 1fr) auto;
+    gap: 5px;
+  }
+}
+@media (max-width: 380px) {
+  .payments-course .ledger-cover h1 {
+    font-size: 36px;
+  }
+}

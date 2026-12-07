@@ -4,6 +4,9 @@ import { createRoot } from "react-dom/client";
 import { netCents, parseCents, usd } from "./fees";
 import {
   bankMasteryKey,
+  commitmentsLessonKeys,
+  commitmentsMasteryKey,
+  commitmentsDiagnosticKey,
   lessonMarkers,
   ledgerLessonKeys,
   ledgerMasteryKey,
@@ -12,6 +15,7 @@ import {
   progressKey,
   readProgress,
 } from "./progress";
+import { CommitmentsModule } from "./CommitmentsModule";
 import { LedgerModule } from "./LedgerModule";
 import { challenges, lessons } from "./content";
 import "@fontsource-variable/dm-sans/wght.css";
@@ -19,12 +23,28 @@ import "@fontsource/ibm-plex-mono/latin-500.css";
 import "./style.css";
 import { BankLab } from "./BankLab";
 
-type Screen = "home" | "lesson" | "challenge" | "progress" | "bank" | "ledger";
+type Screen =
+  | "home"
+  | "lesson"
+  | "challenge"
+  | "progress"
+  | "bank"
+  | "ledger"
+  | "commitments";
 const bankRoute = "#laboratorio-bancario";
 const ledgerRoute = "#organiza-saldos";
+const commitmentsRoute = "#organiza-compromisos";
 function hashScreen(): Screen {
+  if (location.hash === commitmentsRoute) return "commitments";
   if (location.hash === ledgerRoute) return "ledger";
   return location.hash === bankRoute ? "bank" : "home";
+}
+function CommitmentsLink() {
+  return (
+    <a className="bank-link" href={commitmentsRoute}>
+      Abrir módulo de compromisos
+    </a>
+  );
 }
 function LedgerLink() {
   return (
@@ -82,7 +102,7 @@ function App() {
     return () => window.removeEventListener("hashchange", route);
   }, []);
   function returnTo(next: "home" | "progress") {
-    if (location.hash === bankRoute || location.hash === ledgerRoute)
+    if (hashScreen() !== "home")
       history.pushState(null, "", location.pathname + location.search);
     setScreen(next);
   }
@@ -120,7 +140,7 @@ function App() {
   function save(key: string, value = "1") {
     let storedValue = value;
     try {
-      if (key === ledgerDiagnosticKey) {
+      if (key === ledgerDiagnosticKey || key === commitmentsDiagnosticKey) {
         const existing = localStorage.getItem(key);
         if (existing === "right" || existing === "wrong")
           storedValue = existing;
@@ -287,6 +307,15 @@ function App() {
               <LedgerLink />
             </section>
             <section className="bank-invite">
+              <p className="eyebrow">ORGANIZA · MÓDULO 02</p>
+              <h2>¿Qué plata no debo comprometer?</h2>
+              <p>
+                Ordena los pagos de la semana y calcula cuánto queda libre
+                cuando cambia el ingreso.
+              </p>
+              <CommitmentsLink />
+            </section>
+            <section className="bank-invite">
               <p className="eyebrow">PRACTICA</p>
               <h2>Laboratorio bancario</h2>
               <p>
@@ -299,12 +328,29 @@ function App() {
         ) : (
           <div
             className={
-              screen === "bank" || screen === "ledger" ? "bank-wrap" : "reader"
+              screen === "bank" ||
+              screen === "ledger" ||
+              screen === "commitments"
+                ? "bank-wrap"
+                : "reader"
             }
           >
             <button className="back" onClick={() => returnTo("home")}>
               ← Volver al aula
             </button>
+            {screen === "commitments" && (
+              <CommitmentsModule
+                titleRef={titleRef}
+                read={progress.commitmentsRead}
+                mastered={progress.commitmentsMastered}
+                diagnosed={progress.commitmentsDiagnostic !== null}
+                onDiagnostic={(correct) =>
+                  save(commitmentsDiagnosticKey, correct ? "right" : "wrong")
+                }
+                onLesson={(index) => save(commitmentsLessonKeys[index])}
+                onMastered={() => save(commitmentsMasteryKey)}
+              />
+            )}
             {screen === "ledger" && (
               <LedgerModule
                 titleRef={titleRef}
@@ -468,6 +514,26 @@ function App() {
                       : "Reconstrucción de saldos pendiente"}
                   </p>
                   <LedgerLink />
+                </section>
+                <section className="bank-invite">
+                  <h2>¿Qué plata no debo comprometer?</h2>
+                  {progress.commitmentsDiagnostic && (
+                    <p>
+                      {progress.commitmentsDiagnostic === "right"
+                        ? "Diagnóstico de pagos: ambos criterios correctos."
+                        : "Diagnóstico de pagos: conviene practicar."}
+                    </p>
+                  )}
+                  <p>
+                    {progress.commitmentsRead.filter(Boolean).length} de 3
+                    lecciones de compromisos completadas
+                  </p>
+                  <p>
+                    {progress.commitmentsMastered
+                      ? "Priorización de pagos lograda"
+                      : "Priorización de pagos pendiente"}
+                  </p>
+                  <CommitmentsLink />
                 </section>
                 <section className="bank-invite">
                   <h2>Laboratorio bancario</h2>
