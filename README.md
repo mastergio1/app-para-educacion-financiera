@@ -110,3 +110,15 @@ El modelo usa céntimos de dólar. La participación del ETF se valora a partir 
 El reto exige identificar el instrumento de una ficha nueva, relacionarlo con su riesgo y elegir la alternativa que cumple el objetivo descrito. Una variante requiere conservar el efectivo para un pago cercano. El diagnóstico, las tres lecciones y la competencia se guardan por separado en el dispositivo. Los enlaces a las fuentes conceptuales aparecen dentro de la práctica. Los casos y las cifras son originales y ficticios.
 
 [Captura de la práctica en móvil](docs/instrumentos-movil.png)
+
+## Aprende · Una noticia no es una orden de compra
+
+El módulo 07 se abre desde Mi aula, Progreso o `/#aprende-noticias`. Tres microlecciones enseñan a identificar un hecho verificable, rastrear el origen de dos publicaciones y formular una pregunta que la información disponible deja abierta.
+
+La práctica usa dos fuentes históricas de Estados Unidos. El 11 de septiembre de 2024 se publicó la variación interanual del IPC urbano hasta agosto. El 18 de septiembre, la Reserva Federal anunció un recorte de medio punto porcentual en el rango objetivo de la tasa de fondos federales. El alumno puede consultar qué votó la mayoría, qué prefería la integrante disidente y clasificar tres afirmaciones con explicación inmediata. Los resúmenes son originales y las fichas enlazan a los documentos oficiales. [Informe del BLS](https://www.bls.gov/news.release/archives/cpi_09112024.htm) · [Comunicado de la Fed](https://www.federalreserve.gov/newsevents/pressreleases/monetary20240918a.htm)
+
+El diagnóstico y los tres retos equivalentes emplean expedientes ficticios con dos documentos fechados y una interpretación atribuida. Para acreditar la competencia, el alumno debe identificar un hecho, explicar qué aporta la segunda fuente y reconocer qué información adicional permitiría evaluar la interpretación. Tras un intento fallido se explica cada criterio y se ofrece otro expediente. El diagnóstico, la lectura y el logro se guardan por separado en el dispositivo.
+
+Tras la primera carga completa, las fichas, los ejercicios y el guardado local funcionan sin conexión. Consultar las páginas oficiales externas requiere acceso a Internet.
+
+[Captura de la práctica de contraste en móvil](docs/noticias-movil.png)
