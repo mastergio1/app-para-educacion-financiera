@@ -37,6 +37,12 @@ export const newsLessonKeys = lessonMarkers.map(
 );
 export const newsMasteryKey = newsPrefix + "mastered";
 export const newsDiagnosticKey = newsPrefix + "diagnostic";
+const decisionPrefix = "rubicon:decision:v1:";
+export const decisionLessonKeys = lessonMarkers.map(
+  (marker) => decisionPrefix + marker,
+);
+export const decisionMasteryKey = decisionPrefix + "mastered";
+export const decisionDiagnosticKey = decisionPrefix + "diagnostic";
 export const milestoneKeys = [
   ...lessonMarkers.map((marker) => progressKey + marker),
   progressKey + "mastered",
@@ -59,6 +65,9 @@ export const milestoneKeys = [
   ...newsLessonKeys,
   newsMasteryKey,
   newsDiagnosticKey,
+  ...decisionLessonKeys,
+  decisionMasteryKey,
+  decisionDiagnosticKey,
 ];
 export function readProgress(read: (key: string) => string | null) {
   const done = (key: string) => read(key) === "1";
@@ -85,6 +94,9 @@ export function readProgress(read: (key: string) => string | null) {
     newsRead: newsLessonKeys.map(done),
     newsMastered: done(newsMasteryKey),
     newsDiagnostic: diagnostic(newsDiagnosticKey),
+    decisionRead: decisionLessonKeys.map(done),
+    decisionMastered: done(decisionMasteryKey),
+    decisionDiagnostic: diagnostic(decisionDiagnosticKey),
     savingsRead: savingsLessonKeys.map(done),
     savingsMastered: done(savingsMasteryKey),
     savingsDiagnostic: diagnostic(savingsDiagnosticKey),

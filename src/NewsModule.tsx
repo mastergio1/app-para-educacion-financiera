@@ -257,7 +257,7 @@ function ReadingCase({
       ) : (
         <form
           aria-label="Tu lectura del caso"
-          className="news-form"
+          className="case-questions"
           onSubmit={check}
         >
           {story.questions.map((q, i) => (

@@ -13,7 +13,7 @@ export interface CourseProgress {
 }
 
 export interface CourseContent {
-  pillar: "Organiza" | "Ahorra" | "Aprende";
+  pillar: "Organiza" | "Ahorra" | "Aprende" | "Practica";
   number: string;
   title: string;
   intro: string;
