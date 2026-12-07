@@ -1,0 +1,155 @@
+.radar-reference > strong {
+  display: block;
+  font: 500 clamp(28px, 3.1vw, 44px)/1.25 var(--mono);
+}
+.radar-reference p {
+  margin: 9px 0 0;
+}
+.radar-strip {
+  display: flex;
+  height: 16px;
+  overflow: hidden;
+  border-radius: 4px;
+}
+.radar-reference .radar-strip {
+  margin: 15px 0 6px;
+  height: 24px;
+}
+.radar-strip span + span {
+  box-shadow: inset 1px 0 #fff9;
+}
+.radar-lab .asset-0 {
+  background: #5e8471;
+}
+.radar-lab .asset-1 {
+  background: #c8a268;
+}
+.radar-lab .asset-2 {
+  background: #bddc79;
+}
+.radar-lab .asset-3 {
+  background: #829ba3;
+}
+.radar-dot {
+  display: inline-block;
+  width: 0.65em;
+  height: 0.65em;
+  border-radius: 50%;
+  margin-right: 0.45em;
+}
+.radar-weights {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0 12px;
+}
+.radar-weights input {
+  width: 100%;
+  min-width: 0;
+  margin: 4px 0 0;
+}
+.radar-presets {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.radar-presets button {
+  background: #fafbf6;
+  border: 1px solid #83917d;
+  border-radius: 6px;
+  min-height: 42px;
+  padding: 6px 10px;
+  font-size: 14px;
+}
+.radar-presets button:hover {
+  background: #e3e9d9;
+}
+.radar-lab .bank-compare thead th:first-child {
+  text-align: left;
+}
+.radar-metrics {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(135px, 1fr));
+  gap: 10px;
+  margin: 20px 0 12px;
+}
+.radar-metrics div {
+  background: #e9eee1;
+  padding: 12px;
+  border-radius: 8px;
+}
+.radar-metrics dt {
+  font-size: 14px;
+}
+.radar-metrics dd {
+  margin: 4px 0 0;
+  font: 500 20px/1.3 var(--mono);
+}
+.radar-empty,
+.radar-reading {
+  padding: 14px 16px;
+  background: #edf1e3;
+  border-radius: 8px;
+}
+.radar-history {
+  padding-block: 24px 8px;
+  border-top: 1px solid var(--line);
+}
+.radar-history-head {
+  display: flex;
+  align-items: start;
+  justify-content: space-between;
+  gap: 20px;
+  flex-wrap: wrap;
+}
+.radar-history-head > div {
+  max-width: 55ch;
+}
+.radar-history-head h2 {
+  margin-bottom: 8px;
+}
+.radar-history-head label {
+  font-weight: 600;
+  max-width: 100%;
+}
+.radar-history select {
+  display: block;
+  width: 100%;
+  font: inherit;
+  color: inherit;
+  background: white;
+  border: 1px solid #83917d;
+  border-radius: 6px;
+  padding: 8px;
+  margin-top: 4px;
+}
+.radar-series {
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 9px;
+}
+.radar-series li {
+  display: grid;
+  grid-template-columns: 4.5ch 1fr 10ch;
+  gap: 12px;
+  align-items: center;
+}
+.radar-series li > div {
+  background: #e3e8da;
+  height: 9px;
+  border-radius: 3px;
+  overflow: hidden;
+}
+.radar-series i {
+  background: #567563;
+  display: block;
+  height: 100%;
+}
+.radar-series strong {
+  text-align: right;
+  font: 500 14px/1.5 var(--mono);
+}
+.radar-lab .bank-exam .bank-compare {
+  max-width: 480px;
+  margin-bottom: 14px;
+}

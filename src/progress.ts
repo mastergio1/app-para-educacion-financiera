@@ -2,6 +2,7 @@ export const progressKey = "rubicon:comisiones:v1:";
 export const bankMasteryKey = "rubicon:banco:v1:mastered";
 export const ratesMasteryKey = "rubicon:tasas:v1:mastered";
 export const fxMasteryKey = "rubicon:devaluacion:v1:mastered";
+export const radarMasteryKey = "rubicon:radar:v1:mastered";
 export const ledgerPrefix = "rubicon:saldos:v1:";
 export const lessonMarkers = ["lesson-1", "lesson-2", "lesson-3"] as const;
 export const ledgerLessonKeys = lessonMarkers.map(
@@ -51,6 +52,7 @@ export const milestoneKeys = [
   bankMasteryKey,
   ratesMasteryKey,
   fxMasteryKey,
+  radarMasteryKey,
   ...ledgerLessonKeys,
   ledgerMasteryKey,
   ledgerDiagnosticKey,
@@ -85,6 +87,7 @@ export function readProgress(read: (key: string) => string | null) {
     bankMastered: done(bankMasteryKey),
     ratesMastered: done(ratesMasteryKey),
     fxMastered: done(fxMasteryKey),
+    radarMastered: done(radarMasteryKey),
     ledgerRead: ledgerLessonKeys.map(done),
     ledgerDiagnostic: diagnostic(ledgerDiagnosticKey),
     ledgerMastered: done(ledgerMasteryKey),
