@@ -1,0 +1,375 @@
+import { useEffect, useRef, useState } from "react";
+import type { FormEvent } from "react";
+import { createRoot } from "react-dom/client";
+import { netCents, parseCents, usd } from "./fees";
+import { lessonMarkers, progressKey, readProgress } from "./progress";
+import type { Marker } from "./progress";
+import { challenges, lessons } from "./content";
+import "@fontsource-variable/dm-sans/wght.css";
+import "@fontsource/ibm-plex-mono/latin-500.css";
+import "./style.css";
+
+type Screen = "home" | "lesson" | "challenge" | "progress";
+function storedProgress() {
+  try {
+    return readProgress((key) => localStorage.getItem(key));
+  } catch {
+    return readProgress(() => null);
+  }
+}
+function Banknote() {
+  return (
+    <div
+      className="plate"
+      role="img"
+      aria-label="Ilustración de un billete ficticio de quince dólares"
+    >
+      <div className="printmark tl" />
+      <div className="printmark br" />
+      <div className="banknote">
+        <div className="note-frame">
+          <span className="note-label">RUBICON EDUCACIÓN</span>
+          <div className="rose" />
+          <strong>15</strong>
+          <span className="currency">USD</span>
+          <span className="note-foot">DINERO FICTICIO</span>
+          <span className="serial">RB · 000015</span>
+        </div>
+      </div>
+    </div>
+  );
+}
+function App() {
+  const [screen, setScreen] = useState<Screen>("home");
+  const [progress, setProgress] = useState(storedProgress);
+  const [canSave, setCanSave] = useState(true);
+  const [lesson, setLesson] = useState(0);
+  const [variant, setVariant] = useState(0);
+  const [answer, setAnswer] = useState("");
+  const [result, setResult] = useState<"invalid" | "wrong" | "right" | null>(
+    null,
+  );
+  const titleRef = useRef<HTMLHeadingElement>(null);
+  const firstView = useRef(true);
+  useEffect(() => {
+    if (firstView.current) {
+      firstView.current = false;
+      return;
+    }
+    titleRef.current?.focus();
+    window.scrollTo(0, 0);
+  }, [screen, lesson, variant]);
+  useEffect(() => {
+    const sync = (event: StorageEvent) => {
+      if (event.key === null || event.key.startsWith(progressKey))
+        setProgress(storedProgress());
+    };
+    window.addEventListener("storage", sync);
+    return () => window.removeEventListener("storage", sync);
+  }, []);
+  function save(marker: Marker) {
+    try {
+      // Each milestone has its own key so concurrent tabs never overwrite another achievement.
+      localStorage.setItem(progressKey + marker, "1");
+      setProgress(storedProgress());
+      setCanSave(true);
+    } catch {
+      setProgress((previous) => ({
+        lessonsRead: previous.lessonsRead.map(
+          (done, i) => done || marker === lessonMarkers[i],
+        ),
+        mastered: previous.mastered || marker === "mastered",
+      }));
+      setCanSave(false);
+    }
+  }
+  function openLesson(index: number) {
+    setLesson(index);
+    setScreen("lesson");
+  }
+  function openCase(index: number) {
+    setVariant(index % challenges.length);
+    setAnswer("");
+    setResult(null);
+    setScreen("challenge");
+  }
+  function finishLesson() {
+    save(lessonMarkers[lesson]);
+    if (lesson === 2) openCase(0);
+    else openLesson(lesson + 1);
+  }
+  const item = challenges[variant];
+  const net = netCents(item.capital, item.rate, item.fee);
+  function submit(event: FormEvent) {
+    event.preventDefault();
+    const cents = parseCents(answer);
+    if (cents === null) {
+      setResult("invalid");
+      return;
+    }
+    if (cents !== net) {
+      setResult("wrong");
+      return;
+    }
+    save("mastered");
+    setResult("right");
+  }
+  const read = progress.lessonsRead.filter(Boolean).length;
+  const firstUnread = progress.lessonsRead.indexOf(false);
+  const status = progress.mastered
+    ? "Competencia lograda"
+    : "Competencia pendiente";
+  const titleProps = { ref: titleRef, tabIndex: -1 };
+  const moduleTitle = "Lo que ganas y lo que te queda";
+  return (
+    <>
+      <header>
+        <div className="shell nav">
+          <button
+            className="brand"
+            aria-label="Rubicon Educación, inicio"
+            onClick={() => setScreen("home")}
+          >
+            <i aria-hidden="true">
+              <b />
+              <b />
+              <b />
+            </i>
+            Rubicon<span>Educación</span>
+          </button>
+          <nav aria-label="Navegación principal">
+            <button
+              aria-current={screen !== "progress" ? "page" : undefined}
+              onClick={() => setScreen("home")}
+            >
+              Mi aula
+            </button>
+            <button
+              aria-current={screen === "progress" ? "page" : undefined}
+              onClick={() => setScreen("progress")}
+            >
+              Progreso
+            </button>
+          </nav>
+        </div>
+      </header>
+      <main className="shell">
+        {!canSave && (
+          <p role="status">
+            Tu navegador bloqueó el guardado. Tu avance está disponible durante
+            esta sesión.
+          </p>
+        )}
+        {screen === "home" ? (
+          <>
+            <div className="crumb">
+              Mi aula <span>/</span> Aprende
+            </div>
+            <section className="hero">
+              <div className="intro">
+                <p className="eyebrow">
+                  <i /> APRENDE · MÓDULO 06
+                </p>
+                <h1 {...titleProps}>
+                  Lo que ganas
+                  <br />y lo que <em>te queda.</em>
+                </h1>
+                <p className="dek">
+                  Descubre cómo una comisión cambia tu resultado, incluso cuando
+                  el rendimiento es positivo.
+                </p>
+                <button
+                  className="primary"
+                  onClick={() =>
+                    firstUnread < 0 ? openCase(0) : openLesson(firstUnread)
+                  }
+                >
+                  {read === 0
+                    ? "Comenzar módulo"
+                    : firstUnread < 0
+                      ? "Practicar el reto"
+                      : "Continuar módulo"}{" "}
+                  <span aria-hidden="true">→</span>
+                </button>
+                <p className="meta">
+                  3 microlecciones <span>·</span> 1 reto práctico
+                </p>
+              </div>
+              <Banknote />
+            </section>
+            <div className="lower">
+              <section>
+                <h2>Dentro del módulo</h2>
+                {lessons.map((row, i) => (
+                  <button
+                    className="row"
+                    key={row.title}
+                    onClick={() => openLesson(i)}
+                  >
+                    <span className="index">0{i + 1}</span>
+                    <span>{row.title}</span>
+                    <span aria-hidden="true" className="end">
+                      {progress.lessonsRead[i] ? "✓" : "→"}
+                    </span>
+                  </button>
+                ))}
+              </section>
+              <aside>
+                <p className="eyebrow">TU COMPETENCIA</p>
+                <h2>Calcular el resultado neto</h2>
+                <p>
+                  Resuelve un caso nuevo con dinero ficticio para demostrar lo
+                  aprendido.
+                </p>
+                <button
+                  className="textbtn"
+                  onClick={() => setScreen("progress")}
+                >
+                  {status} <span aria-hidden="true">→</span>
+                </button>
+              </aside>
+            </div>
+          </>
+        ) : (
+          <div className="reader">
+            <button className="back" onClick={() => setScreen("home")}>
+              ← Volver al aula
+            </button>
+            {screen === "lesson" && (
+              <article>
+                <p className="eyebrow">MICROLECCIÓN 0{lesson + 1} / 03</p>
+                <h1 {...titleProps}>{lessons[lesson].title}</h1>
+                <p className="dek">{lessons[lesson].body}</p>
+                <div className="calculation">
+                  <span>{lessons[lesson].topic} · Caso ficticio</span>
+                  <strong>{lessons[lesson].equation}</strong>
+                </div>
+                <p>{lessons[lesson].takeaway}</p>
+                <button className="primary" onClick={finishLesson}>
+                  {lesson === 2 ? "Resolver el reto" : "Siguiente lección"}{" "}
+                  <span aria-hidden="true">→</span>
+                </button>
+              </article>
+            )}
+            {screen === "challenge" && (
+              <article>
+                <p className="eyebrow">RETO PRÁCTICO · CASO 0{variant + 1}</p>
+                <h1 {...titleProps}>
+                  ¿Cuánto te queda después de la comisión?
+                </h1>
+                <p>
+                  Usa estos datos ficticios para calcular la ganancia o pérdida
+                  neta de un período. La comisión se cobra una sola vez al
+                  final.
+                </p>
+                <dl className="figures">
+                  <div>
+                    <dt>Capital inicial</dt>
+                    <dd>{usd(item.capital)}</dd>
+                  </div>
+                  <div>
+                    <dt>Rendimiento</dt>
+                    <dd>{item.rate / 100} %</dd>
+                  </div>
+                  <div>
+                    <dt>Comisión fija</dt>
+                    <dd>{usd(item.fee)}</dd>
+                  </div>
+                </dl>
+                {result !== "right" && result !== "wrong" ? (
+                  <form onSubmit={submit}>
+                    <label htmlFor="amount">Resultado neto en US$</label>
+                    <input
+                      id="amount"
+                      type="text"
+                      autoComplete="off"
+                      placeholder="Ej. −0,50"
+                      value={answer}
+                      aria-invalid={result === "invalid"}
+                      aria-describedby={
+                        result === "invalid" ? "amount-error" : undefined
+                      }
+                      onChange={(e) => {
+                        setAnswer(e.target.value);
+                        setResult(null);
+                      }}
+                    />
+                    {result === "invalid" && (
+                      <p id="amount-error" role="alert">
+                        Escribe un importe con un máximo de dos decimales.
+                      </p>
+                    )}
+                    <button className="primary">Comprobar respuesta</button>
+                  </form>
+                ) : (
+                  <section className="feedback" role="status">
+                    <h2>
+                      {result === "right"
+                        ? "Competencia lograda"
+                        : "Revisa el cálculo"}
+                    </h2>
+                    <p>
+                      El rendimiento bruto es {usd(net + item.fee)}. Al
+                      descontar {usd(item.fee)}, el resultado neto es{" "}
+                      <strong>{usd(net)}</strong>.
+                    </p>
+                    <button
+                      className="primary"
+                      onClick={() =>
+                        result === "right"
+                          ? setScreen("progress")
+                          : openCase(variant + 1)
+                      }
+                    >
+                      {result === "right"
+                        ? "Ver mi progreso"
+                        : "Probar otro caso"}
+                    </button>
+                  </section>
+                )}
+              </article>
+            )}
+            {screen === "progress" && (
+              <article>
+                <p className="eyebrow">MI AULA · APRENDE</p>
+                <h1 {...titleProps}>Mi progreso</h1>
+                <h2>{moduleTitle}</h2>
+                <p>{read} de 3 microlecciones completadas</p>
+                <progress
+                  value={read}
+                  max={3}
+                  aria-label="Microlecciones completadas"
+                />
+                <div className="calculation">
+                  <span>Calcular el resultado neto</span>
+                  <h2>{status}</h2>
+                  <p>
+                    {progress.mastered
+                      ? "Resolviste un caso práctico correctamente."
+                      : "Resuelve el reto con importes distintos a los de la lección."}
+                  </p>
+                </div>
+                <button
+                  className="primary"
+                  onClick={() => openCase(progress.mastered ? 1 : 0)}
+                >
+                  Practicar el reto <span aria-hidden="true">→</span>
+                </button>
+              </article>
+            )}
+          </div>
+        )}
+      </main>
+      <footer className="shell">
+        <span>Rubicon Educación</span>
+        <span>Práctica con dinero ficticio</span>
+      </footer>
+    </>
+  );
+}
+createRoot(document.getElementById("root")!).render(<App />);
+if (import.meta.env.PROD && "serviceWorker" in navigator) {
+  navigator.serviceWorker.register("./sw.js").catch(() => {
+    /* The online lesson remains available. */
+  });
+}
