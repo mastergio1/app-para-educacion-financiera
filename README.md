@@ -36,6 +36,8 @@ La primera visita requiere conexión. Si llega la página pero se interrumpe la 
 
 ## Piloto de la beta
 
+Comisiones y Lectura de noticias ofrecen «Practicar con repreguntas» en sus portadas. Los enlaces directos terminan en `/#practica-comisiones` y `/#practica-noticias`. El alumno puede pedir un ejemplo, predecir el resultado o pasar al caso nuevo. La pregunta siguiente usa tanto la predicción como su fundamento. En el caso nuevo, la app pide la decisión, el dato que la respalda y el cambio que permitiría revisarla antes de mostrar la explicación. La competencia se guarda en Progreso al acertar los tres criterios. El recorrido habitual sigue disponible para comparar los dos métodos. [Protocolo comparativo con jóvenes de 18 a 30 años](docs/piloto-razonamiento.md)
+
 El recorrido común del piloto usa el módulo de comisiones para observar la primera respuesta antes y después de estudiar. La guía incluye consentimiento, ficha de sesión, criterios de puntuación y repaso opcional a siete días. Aún se necesitan sesiones con adultos en teléfonos físicos. [Guía para el facilitador](docs/piloto-beta.md) · [Resultados de la validación técnica](docs/audits/validacion-beta.md)
 
 ## Alcance de esta entrega

@@ -1,6 +1,7 @@
 import { useRef, useState } from "react";
 import type { FormEvent } from "react";
 import { Course } from "./Course";
+import { practiceRoutes } from "./ReasoningPractice";
 import type { CourseContent, CourseProgress } from "./Course";
 import {
   archiveSources,
@@ -299,6 +300,11 @@ export function NewsModule(props: CourseProgress) {
         {...props}
         content={content}
         cover={<ArchiveCover />}
+        extraPractice={
+          <a className="reason-entry" href={practiceRoutes.news}>
+            Practicar con repreguntas
+          </a>
+        }
         practice={(openCase) => <ArchivePractice openCase={openCase} />}
         assessment={(diagnostic, grade, exit) => (
           <ReadingCase diagnostic={diagnostic} grade={grade} exit={exit} />

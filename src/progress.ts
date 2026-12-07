@@ -79,7 +79,7 @@ export const milestoneKeys = [
 ];
 export function readProgress(read: (key: string) => string | null) {
   const done = (key: string) => read(key) === "1";
-  const diagnostic = (key: string) => {
+  const diagnostic = (key: string): "right" | "wrong" | null => {
     const value = read(key);
     return value === "right" || value === "wrong" ? value : null;
   };

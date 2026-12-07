@@ -1,5 +1,7 @@
 # Piloto móvil de Rubicon Educación
 
+Para comparar las dos formas de estudiar Comisiones y Lectura de noticias con jóvenes de 18 a 30 años, usar el protocolo de comparación. Incluye un caso común por tema y dos casos reservados para la semana siguiente. [Piloto con repreguntas](piloto-razonamiento.md)
+
 Guía para quien facilite la sesión. El objetivo es observar si un adulto puede calcular por su cuenta cuánto gana o pierde después de una comisión y encontrar su avance en el teléfono. Se propone trabajar con 15 a 30 voluntarios adultos. A 7 de diciembre de 2026 hay cero sesiones realizadas.
 
 ## Preparar una sesión

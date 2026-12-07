@@ -36,6 +36,7 @@ import {
 } from "./progress";
 import { DecisionModule } from "./DecisionModule";
 import { NewsModule } from "./NewsModule";
+import { ReasoningPractice, practiceRoutes } from "./ReasoningPractice";
 import { InstrumentsModule } from "./InstrumentsModule";
 import { ReserveModule } from "./ReserveModule";
 import { SavingsModule } from "./SavingsModule";
@@ -56,6 +57,8 @@ type Screen =
   | "challenge"
   | "diagnostic"
   | "progress"
+  | "feePractice"
+  | "newsPractice"
   | "pulse"
   | "radar"
   | "rates"
@@ -120,6 +123,8 @@ function SavingsLink() {
   );
 }
 function hashScreen(): Screen {
+  if (location.hash === practiceRoutes.fees) return "feePractice";
+  if (location.hash === practiceRoutes.news) return "newsPractice";
   if (location.hash === "#progreso") return "progress";
   if (
     location.hash === pulseRoute ||
@@ -403,6 +408,9 @@ function App() {
                       Hacer diagnóstico inicial
                     </button>
                   )}
+                <a className="reason-entry" href={practiceRoutes.fees}>
+                  Practicar con repreguntas
+                </a>
                 <p className="meta">
                   3 microlecciones <span>·</span> 1 reto práctico
                 </p>
@@ -556,6 +564,24 @@ function App() {
             <button className="back" onClick={() => navigate("home")}>
               ← Volver al aula
             </button>
+            {(screen === "feePractice" || screen === "newsPractice") && (
+              <ReasoningPractice
+                key={screen}
+                topic={screen === "feePractice" ? "fees" : "news"}
+                diagnostic={
+                  screen === "feePractice"
+                    ? progress.feeDiagnostic
+                    : progress.newsDiagnostic
+                }
+                onMastered={() =>
+                  save(
+                    screen === "feePractice"
+                      ? progressKey + "mastered"
+                      : newsMasteryKey,
+                  )
+                }
+              />
+            )}
             {screen === "decision" && (
               <DecisionModule
                 titleRef={titleRef}
@@ -1012,7 +1038,9 @@ function App() {
         <span>
           {screen === "pulse"
             ? "Lectura de fuentes primarias"
-            : "Práctica con dinero ficticio"}
+            : screen === "newsPractice"
+              ? "Práctica con documentos ficticios"
+              : "Práctica con dinero ficticio"}
         </span>
       </footer>
     </>
