@@ -1,0 +1,186 @@
+import { expect, test } from "@playwright/test";
+
+test("una carga inicial interrumpida permite reintentar en la misma ruta", async ({
+  page,
+}) => {
+  const entry = "**/assets/*.js";
+  await page.route(entry, (route) => route.abort("failed"));
+  await page.goto("/#practica-decision");
+  await expect(
+    page.getByRole("button", { name: "Volver a cargar el aula" }),
+  ).toBeVisible();
+  await page.unroute(entry);
+  await page.getByRole("button", { name: "Volver a cargar el aula" }).click();
+  await expect(page).toHaveURL(/#practica-decision$/);
+  await expect(
+    page.getByRole("heading", { name: "Mi primera decisión informada" }),
+  ).toBeVisible();
+});
+
+test("el diagnóstico de comisiones registra un intento válido sin conceder el logro", async ({
+  page,
+}) => {
+  await page.goto("/");
+  await page.getByRole("button", { name: "Hacer diagnóstico inicial" }).click();
+  await page.getByRole("button", { name: "Comprobar respuesta" }).click();
+  await expect(page.getByRole("alert")).toBeVisible();
+  await page.getByLabel("Resultado neto en US$").fill("0,25");
+  await page.getByRole("button", { name: "Comprobar respuesta" }).click();
+  await expect(
+    page.getByRole("heading", { name: "Diagnóstico completado" }),
+  ).toBeVisible();
+  await page.reload();
+  await expect(
+    page.getByRole("button", { name: "Hacer diagnóstico inicial" }),
+  ).toHaveCount(0);
+  await page.getByRole("button", { name: "Progreso", exact: true }).click();
+  await expect(
+    page.getByText(
+      "El diagnóstico de comisiones indica que conviene practicar.",
+      { exact: true },
+    ),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("heading", { name: "Competencia pendiente", exact: true }),
+  ).toBeVisible();
+  await expect(
+    page.getByText("0 de 3 microlecciones completadas"),
+  ).toBeVisible();
+});
+
+test("la cifra resuelta en la lección no aprueba por sí sola el primer caso nuevo", async ({
+  page,
+}) => {
+  await page.goto("/");
+  await page.getByRole("button", { name: "Comenzar módulo" }).click();
+  await page.getByRole("button", { name: "Siguiente lección" }).click();
+  await page.getByRole("button", { name: "Siguiente lección" }).click();
+  await page.getByRole("button", { name: "Resolver el reto" }).click();
+  await page.getByLabel("Resultado neto en US$").fill("-0,50");
+  await page.getByRole("button", { name: "Comprobar respuesta" }).click();
+  await expect(
+    page.getByRole("heading", { name: "Revisa el cálculo" }),
+  ).toBeVisible();
+  await expect(page.getByRole("status")).toContainText("−US$0,75");
+});
+
+test("desde el aula resuelve la decisión final sin red y vuelve a Progreso después de cerrar la pestaña", async ({
+  page,
+  context,
+}) => {
+  await page.goto("/");
+  await page.getByRole("link", { name: "Abrir módulo de decisión" }).click();
+  await page.getByRole("button", { name: "Empezar las lecciones" }).click();
+  await page.getByRole("button", { name: "Siguiente lección" }).click();
+  await expect
+    .poll(() => page.evaluate(() => !!navigator.serviceWorker.controller))
+    .toBe(true);
+  await context.setOffline(true);
+  await page.reload();
+  await page.getByRole("button", { name: "Continuar las lecciones" }).click();
+  await expect(
+    page.getByRole("heading", { name: "Haz preguntas que puedas comprobar" }),
+  ).toBeVisible();
+  await page.getByRole("button", { name: "Siguiente lección" }).click();
+  await page.getByRole("button", { name: "Abrir práctica" }).click();
+  await page.getByRole("button", { name: "Resolver un caso nuevo" }).click();
+  const form = page.getByRole("form", { name: "Tu decisión razonada" });
+  for (const value of ["identity", "decline", "pressure"])
+    await form.locator('input[value="' + value + '"]').check();
+  await form.getByRole("button", { name: "Comprobar mi decisión" }).click();
+  await expect(
+    page.getByRole("heading", { name: "Decisión justificada" }),
+  ).toBeVisible();
+  await page.getByRole("button", { name: "Progreso", exact: true }).click();
+  await expect(page).toHaveURL(/#progreso$/);
+  await page.close();
+  const reopened = await context.newPage();
+  await reopened.goto("/#progreso");
+  await expect(
+    reopened.getByRole("heading", { name: "Mi progreso" }),
+  ).toBeVisible();
+  await expect(reopened.getByText("Decisión informada lograda")).toBeVisible();
+  await expect(
+    reopened.getByText("3 de 3 lecciones de decisión completadas"),
+  ).toBeVisible();
+  await reopened
+    .getByRole("link", { name: "Abrir módulo de decisión" })
+    .click();
+  await reopened.goBack();
+  await expect(
+    reopened.getByRole("heading", { name: "Mi progreso" }),
+  ).toBeVisible();
+});
+
+test("un fallo temporal de guardado conserva la primera lección al reanudarse y recargar", async ({
+  page,
+}) => {
+  await page.addInitScript(() => {
+    const write = Storage.prototype.setItem;
+    let blocked = true;
+    Storage.prototype.setItem = function (key, value) {
+      if (blocked && key === "rubicon:comisiones:v1:lesson-1") {
+        blocked = false;
+        throw new DOMException("Fallo temporal simulado", "QuotaExceededError");
+      }
+      return write.call(this, key, value);
+    };
+  });
+  await page.goto("/");
+  await page.getByRole("button", { name: "Comenzar módulo" }).click();
+  await page.getByRole("button", { name: "Siguiente lección" }).click();
+  await expect(
+    page.getByText(/Tu navegador bloqueó el guardado/),
+  ).toBeVisible();
+  await page.getByRole("button", { name: "Siguiente lección" }).click();
+  await page.getByRole("button", { name: "Progreso", exact: true }).click();
+  await page.reload();
+  await expect(
+    page.getByText("2 de 3 microlecciones completadas"),
+  ).toBeVisible();
+});
+
+test("el diagnóstico guardado desde otra pestaña resuelve el aviso de guardado", async ({
+  page,
+  context,
+}) => {
+  await page.addInitScript(() => {
+    const write = Storage.prototype.setItem;
+    Storage.prototype.setItem = function (key, value) {
+      if (key === "rubicon:comisiones:v1:diagnostic")
+        throw new DOMException(
+          "Almacenamiento bloqueado",
+          "QuotaExceededError",
+        );
+      return write.call(this, key, value);
+    };
+  });
+  await page.goto("/");
+  await page.getByRole("button", { name: "Hacer diagnóstico inicial" }).click();
+  await page.getByLabel("Resultado neto en US$").fill("0,25");
+  await page.getByRole("button", { name: "Comprobar respuesta" }).click();
+  await page.getByRole("button", { name: "Progreso", exact: true }).click();
+  await expect(
+    page.getByText(/Tu navegador bloqueó el guardado/),
+  ).toBeVisible();
+  await expect(
+    page.getByText(/diagnóstico de comisiones indica que/),
+  ).toBeVisible();
+
+  const other = await context.newPage();
+  await other.goto("/");
+  await other
+    .getByRole("button", { name: "Hacer diagnóstico inicial" })
+    .click();
+  await other.getByLabel("Resultado neto en US$").fill("-0,25");
+  await other.getByRole("button", { name: "Comprobar respuesta" }).click();
+  await expect(
+    other.getByRole("heading", { name: "Diagnóstico completado" }),
+  ).toBeVisible();
+  await expect(
+    page.getByText("Diagnóstico de comisiones con resultado correcto."),
+  ).toBeVisible();
+  await expect(page.getByText(/Tu navegador bloqueó el guardado/)).toHaveCount(
+    0,
+  );
+});

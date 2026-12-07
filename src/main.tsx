@@ -7,6 +7,7 @@ import {
   ratesMasteryKey,
   fxMasteryKey,
   radarMasteryKey,
+  feeDiagnosticKey,
   decisionLessonKeys,
   decisionDiagnosticKey,
   decisionMasteryKey,
@@ -40,7 +41,7 @@ import { ReserveModule } from "./ReserveModule";
 import { SavingsModule } from "./SavingsModule";
 import { CommitmentsModule } from "./CommitmentsModule";
 import { LedgerModule } from "./LedgerModule";
-import { challenges, lessons } from "./content";
+import { challenges, diagnosticFees, lessons } from "./content";
 import "@fontsource-variable/dm-sans/wght.css";
 import "@fontsource/ibm-plex-mono/latin-500.css";
 import "./style.css";
@@ -53,6 +54,7 @@ type Screen =
   | "home"
   | "lesson"
   | "challenge"
+  | "diagnostic"
   | "progress"
   | "pulse"
   | "radar"
@@ -118,6 +120,7 @@ function SavingsLink() {
   );
 }
 function hashScreen(): Screen {
+  if (location.hash === "#progreso") return "progress";
   if (
     location.hash === pulseRoute ||
     location.hash.startsWith(pulseRoute + "/")
@@ -156,6 +159,16 @@ function BankLink() {
     </a>
   );
 }
+const diagnosticKeys = new Set([
+  feeDiagnosticKey,
+  ledgerDiagnosticKey,
+  commitmentsDiagnosticKey,
+  savingsDiagnosticKey,
+  reserveDiagnosticKey,
+  instrumentDiagnosticKey,
+  newsDiagnosticKey,
+  decisionDiagnosticKey,
+]);
 function storedMilestones() {
   const values = new Map<string, string>();
   try {
@@ -197,14 +210,18 @@ function App() {
     window.addEventListener("hashchange", route);
     return () => window.removeEventListener("hashchange", route);
   }, []);
-  function returnTo(next: "home" | "progress") {
-    if (hashScreen() !== "home")
-      history.pushState(null, "", location.pathname + location.search);
+  function navigate(
+    next: "home" | "progress" | "challenge" | "lesson" | "diagnostic",
+  ) {
+    const hash = next === "progress" ? "#progreso" : "";
+    if (location.hash !== hash)
+      history.pushState(null, "", location.pathname + location.search + hash);
     setScreen(next);
   }
   const [milestones, setMilestones] = useState(storedMilestones);
   const progress = readProgress((key) => milestones.get(key) ?? null);
   const [canSave, setCanSave] = useState(true);
+  const pendingWrites = useRef(new Map<string, string>());
   const [lesson, setLesson] = useState(0);
   const [variant, setVariant] = useState(0);
   const [answer, setAnswer] = useState("");
@@ -227,53 +244,65 @@ function App() {
         event.storageArea === localStorage &&
         (event.key === null || milestoneKeys.includes(event.key))
       ) {
-        setMilestones(storedMilestones());
+        if (event.key === null) pendingWrites.current.clear();
+        else if (event.newValue === null)
+          pendingWrites.current.delete(event.key);
+        const stored = storedMilestones();
+        for (const marker of pendingWrites.current.keys()) {
+          const value = stored.get(marker);
+          const committed = diagnosticKeys.has(marker)
+            ? value === "right" || value === "wrong"
+            : value === "1";
+          if (committed) pendingWrites.current.delete(marker);
+        }
+        setMilestones(new Map([...stored, ...pendingWrites.current]));
+        setCanSave(pendingWrites.current.size === 0);
       }
     };
     window.addEventListener("storage", sync);
     return () => window.removeEventListener("storage", sync);
   }, []);
   function save(key: string, value = "1") {
-    let storedValue = value;
+    const pending = pendingWrites.current;
+    if (!pending.has(key)) pending.set(key, value);
+    const updates = new Map(pending);
     try {
-      if (
-        [
-          ledgerDiagnosticKey,
-          commitmentsDiagnosticKey,
-          savingsDiagnosticKey,
-          reserveDiagnosticKey,
-          instrumentDiagnosticKey,
-          newsDiagnosticKey,
-          decisionDiagnosticKey,
-        ].includes(key)
-      ) {
-        const existing = localStorage.getItem(key);
-        if (existing === "right" || existing === "wrong")
-          storedValue = existing;
+      for (const [marker, attempted] of pending) {
+        let saved = attempted;
+        if (diagnosticKeys.has(marker)) {
+          const existing = localStorage.getItem(marker);
+          if (existing === "right" || existing === "wrong") saved = existing;
+        }
+        localStorage.setItem(marker, saved);
+        updates.set(marker, saved);
+        pending.delete(marker);
       }
-      localStorage.setItem(key, storedValue);
-      setCanSave(true);
     } catch {
-      setCanSave(false);
+      // Keep any unwritten milestones in this tab until the next save.
     }
-    setMilestones((previous) => new Map(previous).set(key, storedValue));
+    setCanSave(pending.size === 0);
+    setMilestones((previous) => new Map([...previous, ...updates]));
   }
   function openLesson(index: number) {
     setLesson(index);
-    setScreen("lesson");
+    navigate("lesson");
   }
-  function openCase(index: number) {
+  function openCase(
+    index: number,
+    target: "challenge" | "diagnostic" = "challenge",
+  ) {
     setVariant(index % challenges.length);
     setAnswer("");
     setResult(null);
-    setScreen("challenge");
+    navigate(target);
   }
   function finishLesson() {
     save(progressKey + lessonMarkers[lesson]);
     if (lesson === 2) openCase(0);
     else openLesson(lesson + 1);
   }
-  const item = challenges[variant];
+  const isDiagnostic = screen === "diagnostic";
+  const item = isDiagnostic ? diagnosticFees : challenges[variant];
   const net = netCents(item.capital, item.rate, item.fee);
   function submit(event: FormEvent) {
     event.preventDefault();
@@ -282,12 +311,10 @@ function App() {
       setResult("invalid");
       return;
     }
-    if (cents !== net) {
-      setResult("wrong");
-      return;
-    }
-    save(progressKey + "mastered");
-    setResult("right");
+    const correct = cents === net;
+    if (isDiagnostic) save(feeDiagnosticKey, correct ? "right" : "wrong");
+    else if (correct) save(progressKey + "mastered");
+    setResult(correct ? "right" : "wrong");
   }
   const read = progress.lessonsRead.filter(Boolean).length;
   const firstUnread = progress.lessonsRead.indexOf(false);
@@ -303,7 +330,7 @@ function App() {
           <button
             className="brand"
             aria-label="Rubicon Educación, inicio"
-            onClick={() => returnTo("home")}
+            onClick={() => navigate("home")}
           >
             <i aria-hidden="true">
               <b />
@@ -315,13 +342,13 @@ function App() {
           <nav aria-label="Navegación principal">
             <button
               aria-current={screen !== "progress" ? "page" : undefined}
-              onClick={() => returnTo("home")}
+              onClick={() => navigate("home")}
             >
               Mi aula
             </button>
             <button
               aria-current={screen === "progress" ? "page" : undefined}
-              onClick={() => returnTo("progress")}
+              onClick={() => navigate("progress")}
             >
               Progreso
             </button>
@@ -366,6 +393,16 @@ function App() {
                       : "Continuar módulo"}{" "}
                   <span aria-hidden="true">→</span>
                 </button>
+                {read === 0 &&
+                  !progress.mastered &&
+                  !progress.feeDiagnostic && (
+                    <button
+                      className="textbtn fee-diagnostic"
+                      onClick={() => openCase(0, "diagnostic")}
+                    >
+                      Hacer diagnóstico inicial
+                    </button>
+                  )}
                 <p className="meta">
                   3 microlecciones <span>·</span> 1 reto práctico
                 </p>
@@ -398,7 +435,7 @@ function App() {
                 </p>
                 <button
                   className="textbtn"
-                  onClick={() => returnTo("progress")}
+                  onClick={() => navigate("progress")}
                 >
                   {status} <span aria-hidden="true">→</span>
                 </button>
@@ -516,7 +553,7 @@ function App() {
                 : "reader"
             }
           >
-            <button className="back" onClick={() => returnTo("home")}>
+            <button className="back" onClick={() => navigate("home")}>
               ← Volver al aula
             </button>
             {screen === "decision" && (
@@ -654,11 +691,17 @@ function App() {
                 </button>
               </article>
             )}
-            {screen === "challenge" && (
+            {(screen === "challenge" || isDiagnostic) && (
               <article>
-                <p className="eyebrow">RETO PRÁCTICO · CASO 0{variant + 1}</p>
+                <p className="eyebrow">
+                  {isDiagnostic
+                    ? "DIAGNÓSTICO INICIAL · COMISIONES"
+                    : "RETO PRÁCTICO · CASO 0" + (variant + 1)}
+                </p>
                 <h1 {...titleProps}>
-                  ¿Cuánto te queda después de la comisión?
+                  {isDiagnostic
+                    ? "¿Cuál es el resultado neto?"
+                    : "¿Cuánto te queda después de la comisión?"}
                 </h1>
                 <p>
                   Usa estos datos ficticios para calcular la ganancia o pérdida
@@ -686,7 +729,7 @@ function App() {
                       id="amount"
                       type="text"
                       autoComplete="off"
-                      placeholder="Ej. −0,50"
+                      aria-description="Puedes escribir un signo negativo y hasta dos decimales."
                       value={answer}
                       aria-invalid={result === "invalid"}
                       aria-describedby={
@@ -707,10 +750,19 @@ function App() {
                 ) : (
                   <section className="feedback" role="status">
                     <h2>
-                      {result === "right"
-                        ? "Competencia lograda"
-                        : "Revisa el cálculo"}
+                      {isDiagnostic
+                        ? "Diagnóstico completado"
+                        : result === "right"
+                          ? "Competencia lograda"
+                          : "Revisa el cálculo"}
                     </h2>
+                    {isDiagnostic && (
+                      <p>
+                        {result === "right"
+                          ? "Calculaste correctamente el resultado neto."
+                          : "Conviene practicar el efecto de la comisión."}
+                      </p>
+                    )}
                     <p>
                       El rendimiento bruto es {usd(net + item.fee)}. Al
                       descontar {usd(item.fee)}, el resultado neto es{" "}
@@ -719,16 +771,20 @@ function App() {
                     <button
                       className="primary"
                       onClick={() =>
-                        result === "right"
-                          ? setScreen("progress")
-                          : openCase(variant + 1)
+                        isDiagnostic
+                          ? openLesson(0)
+                          : result === "right"
+                            ? navigate("progress")
+                            : openCase(variant + 1)
                       }
                     >
-                      {result === "right"
-                        ? "Ver mi progreso"
-                        : "Probar otro caso"}
+                      {isDiagnostic
+                        ? "Empezar las lecciones"
+                        : result === "right"
+                          ? "Ver mi progreso"
+                          : "Probar otro caso"}
                     </button>
-                    {result === "right" && (
+                    {!isDiagnostic && result === "right" && (
                       <div>
                         <BankLink />
                       </div>
@@ -742,6 +798,13 @@ function App() {
                 <p className="eyebrow">MI AULA · APRENDE</p>
                 <h1 {...titleProps}>Mi progreso</h1>
                 <h2>{moduleTitle}</h2>
+                {progress.feeDiagnostic && (
+                  <p>
+                    {progress.feeDiagnostic === "right"
+                      ? "Diagnóstico de comisiones con resultado correcto."
+                      : "El diagnóstico de comisiones indica que conviene practicar."}
+                  </p>
+                )}
                 <p>{read} de 3 microlecciones completadas</p>
                 <progress
                   value={read}

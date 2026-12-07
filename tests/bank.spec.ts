@@ -55,7 +55,7 @@ test("al aprobar comisiones se puede abrir el laboratorio sin perder el logro an
   await page.goto("/");
   await page.getByRole("button", { name: "Progreso", exact: true }).click();
   await page.getByRole("button", { name: "Practicar el reto" }).click();
-  await page.getByLabel("Resultado neto en US$").fill("-0,50");
+  await page.getByLabel("Resultado neto en US$").fill("-0,75");
   await page.getByRole("button", { name: "Comprobar respuesta" }).click();
   await page.getByRole("link", { name: "Abrir laboratorio bancario" }).click();
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(

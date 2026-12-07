@@ -4,7 +4,7 @@ PWA de educación financiera para adultos en Venezuela. El currículo básico in
 
 ## Aprende · Lo que ganas y lo que te queda
 
-El módulo 06 se abre en la portada. Tres microlecciones explican el rendimiento bruto, la comisión fija y el resultado neto. El alumno demuestra la competencia al resolver un caso con importes distintos a los del ejemplo. Una respuesta incorrecta muestra el cálculo y permite practicar con otra variante.
+El módulo 06 se abre en la portada. Antes de estudiar se puede resolver un diagnóstico opcional. La app guarda la primera respuesta numérica válida como punto de partida. Tres microlecciones explican el rendimiento bruto, la comisión fija y el resultado neto. El alumno demuestra la competencia al resolver un caso con importes y resultado distintos a los del ejemplo. Una respuesta incorrecta muestra el cálculo y permite practicar con otra variante.
 
 El ejemplo usa US$15 ficticios, rendimiento del 10 % por un período y una sola comisión de US$2. El resultado neto es −US$0,50 y el saldo final es US$14,50. Los ejercicios excluyen impuestos, inflación y variaciones cambiarias. El cálculo opera en centavos y puntos básicos. Redondea el rendimiento bruto al centavo más próximo, con los empates alejándose de cero.
 
@@ -30,7 +30,13 @@ El build comprueba TypeScript. Si Chromium ya está instalado, se puede indicar 
 
 ## Progreso y uso sin conexión
 
-El progreso se guarda en el navegador, por versión de contenido. Leer las tres lecciones y superar el reto son hitos independientes. Borrar los datos del sitio elimina el progreso. Si el guardado está bloqueado, se indica en pantalla y se conserva el avance durante la sesión. La versión compilada puede recargarse sin conexión después de la primera carga completa en HTTPS o localhost.
+El progreso se guarda en el navegador, por versión de contenido, y se consulta directamente en `/#progreso`. Leer las tres lecciones y superar el reto son hitos independientes. Borrar los datos del sitio elimina el progreso. Si falla el guardado, un aviso indica que el avance permanece en la pestaña. El siguiente hito reintenta los guardados pendientes. Cerrar o recargar antes de que se guarden puede perderlos.
+
+La primera visita requiere conexión. Si llega la página pero se interrumpe la descarga de la aplicación, «Volver a cargar el aula» permite reintentar en la misma dirección. Después de completar la primera carga y activar la caché en HTTPS o localhost, se puede reabrir Progreso y continuar los ejercicios sin red.
+
+## Piloto de la beta
+
+El recorrido común del piloto usa el módulo de comisiones para observar la primera respuesta antes y después de estudiar. La guía incluye consentimiento, ficha de sesión, criterios de puntuación y repaso opcional a siete días. Aún se necesitan sesiones con adultos en teléfonos físicos. [Guía para el facilitador](docs/piloto-beta.md) · [Resultados de la validación técnica](docs/audits/validacion-beta.md)
 
 ## Alcance de esta entrega
 

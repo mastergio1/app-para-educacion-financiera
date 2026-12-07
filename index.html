@@ -13,7 +13,24 @@
     <title>Mi aula · Rubicon Educación</title>
   </head>
   <body>
-    <div id="root"></div>
+    <div id="root">
+      <main class="shell load-fallback">
+        <h1>Rubicon Educación</h1>
+        <p>
+          Cargando el aula… Si la carga se interrumpe, comprueba tu conexión y
+          vuelve a intentarlo.
+        </p>
+        <button type="button" class="primary" onclick="location.reload()">
+          Volver a cargar el aula
+        </button>
+        <noscript
+          ><p>
+            Activa JavaScript en el navegador para abrir las lecciones y los
+            retos.
+          </p></noscript
+        >
+      </main>
+    </div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>
