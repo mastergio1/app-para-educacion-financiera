@@ -1,0 +1,227 @@
+.bank-wrap {
+  margin: 20px 0 48px;
+}
+.bank-wrap .back {
+  margin-bottom: 12px;
+}
+.bank-intro {
+  display: grid;
+  grid-template-columns: 1.3fr 1fr;
+  gap: 7%;
+  align-items: center;
+  background: #edf1e3;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  padding: clamp(22px, 4vw, 52px);
+}
+.bank-intro h1 {
+  max-width: 10ch;
+  margin-bottom: 16px;
+}
+.bank-intro .dek {
+  margin-bottom: 14px;
+}
+.bank-intro .opening {
+  background: var(--ink);
+  color: #f3f6e9;
+  border-radius: 10px;
+  padding: 24px;
+}
+.opening h2 {
+  margin: 0 0 15px;
+  font-size: 21px;
+}
+.bank-ledger {
+  margin: 0;
+}
+.bank-ledger div {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 6px 0;
+  border-bottom: 1px solid #8c9a833d;
+}
+.bank-ledger div:last-child {
+  border-bottom: 0;
+  font-weight: 650;
+}
+.bank-ledger dd,
+.bank-compare td,
+.bank-controls output {
+  font-variant-numeric: tabular-nums;
+  margin: 0;
+}
+.bank-grid {
+  display: grid;
+  grid-template-columns: 1fr 1.5fr;
+  gap: 6%;
+  margin: 30px 0;
+}
+.bank-controls,
+.bank-result {
+  min-width: 0;
+}
+.bank-controls {
+  background: #f1f3e9;
+  padding: 24px;
+  border-radius: 10px;
+  align-self: start;
+}
+.bank-controls h2,
+.bank-result h2,
+.bank-exam h2 {
+  margin: 0 0 14px;
+}
+.bank-controls label {
+  display: block;
+  font-weight: 600;
+  margin: 12px 0 5px;
+}
+.bank-controls output {
+  float: right;
+}
+.bank-controls input[type="range"] {
+  width: 100%;
+  accent-color: var(--ink);
+  margin: 0;
+  min-height: 32px;
+  padding: 0;
+}
+.range-ends {
+  display: flex;
+  justify-content: space-between;
+  font-size: 12px;
+  color: #526456;
+}
+.bank-controls select {
+  font: inherit;
+  color: inherit;
+  width: 100%;
+  min-height: 42px;
+  border: 1px solid #83917d;
+  border-radius: 6px;
+  background: white;
+  padding: 6px 10px;
+}
+.bank-controls .textbtn {
+  margin-top: 12px;
+}
+.bank-result h3 {
+  font-size: 19px;
+  line-height: 1.2;
+  margin: 15px 0 6px;
+}
+.bank-result p {
+  margin: 0 0 12px;
+}
+.bank-compare {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 15px;
+  margin-top: 20px;
+}
+.bank-compare caption {
+  text-align: left;
+  font-weight: 650;
+}
+.bank-compare th,
+.bank-compare td {
+  padding: 7px 4px;
+  text-align: right;
+  border-bottom: 1px solid var(--line);
+}
+.bank-compare tbody th {
+  text-align: left;
+  font-weight: 450;
+}
+.bank-result .meta {
+  margin-top: 8px;
+}
+.bank-details {
+  margin: 18px 0;
+  border-block: 1px solid var(--line);
+  padding: 16px 0;
+}
+.bank-details summary {
+  cursor: pointer;
+  font-weight: 650;
+}
+.bank-details p {
+  margin: 14px 0;
+  max-width: 75ch;
+}
+.bank-details .bank-ledger,
+.bank-exam .bank-ledger {
+  max-width: 480px;
+}
+.bank-exam {
+  background: #e7eddd;
+  border-radius: 12px;
+  padding: clamp(20px, 3.5vw, 42px);
+  margin-top: 22px;
+}
+.bank-exam .bank-ledger {
+  margin-bottom: 16px;
+}
+.bank-exam p,
+.bank-exam form {
+  max-width: 65ch;
+}
+.bank-exam form .meta {
+  margin: 0 0 12px;
+}
+.bank-link {
+  color: var(--ink);
+  font-weight: 650;
+  display: inline-block;
+  padding: 10px 0;
+  text-underline-offset: 4px;
+}
+.bank-link:focus-visible,
+select:focus-visible,
+summary:focus-visible {
+  outline: 3px solid #98711c;
+  outline-offset: 3px;
+}
+.bank-invite {
+  border-top: 1px solid var(--line);
+  padding: 22px 0 32px;
+}
+.bank-invite h2,
+.bank-invite p {
+  margin: 0 0 6px;
+}
+@media (max-width: 730px) {
+  .bank-intro,
+  .bank-grid {
+    grid-template-columns: 1fr;
+    gap: 20px;
+  }
+  .bank-grid {
+    margin: 22px 0;
+  }
+  .bank-intro h1 {
+    max-width: none;
+  }
+  .bank-controls {
+    padding: 18px;
+  }
+  .bank-intro .opening {
+    padding: 16px;
+  }
+  .bank-compare {
+    font-size: 13px;
+  }
+  .bank-compare td,
+  .bank-compare th {
+    padding: 6px 2px;
+  }
+}
+.bank-result .bank-axis {
+  font: 500 12px/1.5 var(--mono);
+  color: #50604b;
+  margin: 18px 0 2px;
+}
+.bank-axis + h3 {
+  margin-top: 3px;
+}

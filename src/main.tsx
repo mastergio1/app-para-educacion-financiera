@@ -2,14 +2,28 @@ import { useEffect, useRef, useState } from "react";
 import type { FormEvent } from "react";
 import { createRoot } from "react-dom/client";
 import { netCents, parseCents, usd } from "./fees";
-import { lessonMarkers, progressKey, readProgress } from "./progress";
+import {
+  bankMasteryKey,
+  lessonMarkers,
+  progressKey,
+  readProgress,
+} from "./progress";
 import type { Marker } from "./progress";
 import { challenges, lessons } from "./content";
 import "@fontsource-variable/dm-sans/wght.css";
 import "@fontsource/ibm-plex-mono/latin-500.css";
 import "./style.css";
+import { BankLab } from "./BankLab";
 
-type Screen = "home" | "lesson" | "challenge" | "progress";
+type Screen = "home" | "lesson" | "challenge" | "progress" | "bank";
+const bankRoute = "#laboratorio-bancario";
+function BankLink() {
+  return (
+    <a className="bank-link" href={bankRoute}>
+      Abrir laboratorio bancario
+    </a>
+  );
+}
 function storedProgress() {
   try {
     return readProgress((key) => localStorage.getItem(key));
@@ -40,7 +54,20 @@ function Banknote() {
   );
 }
 function App() {
-  const [screen, setScreen] = useState<Screen>("home");
+  const [screen, setScreen] = useState<Screen>(() =>
+    location.hash === bankRoute ? "bank" : "home",
+  );
+  useEffect(() => {
+    const route = () =>
+      setScreen(location.hash === bankRoute ? "bank" : "home");
+    window.addEventListener("hashchange", route);
+    return () => window.removeEventListener("hashchange", route);
+  }, []);
+  function leaveLab(next: "home" | "progress") {
+    if (location.hash === bankRoute)
+      history.pushState(null, "", location.pathname + location.search);
+    setScreen(next);
+  }
   const [progress, setProgress] = useState(storedProgress);
   const [canSave, setCanSave] = useState(true);
   const [lesson, setLesson] = useState(0);
@@ -61,16 +88,23 @@ function App() {
   }, [screen, lesson, variant]);
   useEffect(() => {
     const sync = (event: StorageEvent) => {
-      if (event.key === null || event.key.startsWith(progressKey))
+      if (
+        event.key === null ||
+        event.key.startsWith(progressKey) ||
+        event.key === bankMasteryKey
+      )
         setProgress(storedProgress());
     };
     window.addEventListener("storage", sync);
     return () => window.removeEventListener("storage", sync);
   }, []);
-  function save(marker: Marker) {
+  function save(marker: Marker | "bank-mastered") {
     try {
       // Each milestone has its own key so concurrent tabs never overwrite another achievement.
-      localStorage.setItem(progressKey + marker, "1");
+      localStorage.setItem(
+        marker === "bank-mastered" ? bankMasteryKey : progressKey + marker,
+        "1",
+      );
       setProgress(storedProgress());
       setCanSave(true);
     } catch {
@@ -79,6 +113,7 @@ function App() {
           (done, i) => done || marker === lessonMarkers[i],
         ),
         mastered: previous.mastered || marker === "mastered",
+        bankMastered: previous.bankMastered || marker === "bank-mastered",
       }));
       setCanSave(false);
     }
@@ -128,7 +163,7 @@ function App() {
           <button
             className="brand"
             aria-label="Rubicon Educación, inicio"
-            onClick={() => setScreen("home")}
+            onClick={() => leaveLab("home")}
           >
             <i aria-hidden="true">
               <b />
@@ -140,13 +175,13 @@ function App() {
           <nav aria-label="Navegación principal">
             <button
               aria-current={screen !== "progress" ? "page" : undefined}
-              onClick={() => setScreen("home")}
+              onClick={() => leaveLab("home")}
             >
               Mi aula
             </button>
             <button
               aria-current={screen === "progress" ? "page" : undefined}
-              onClick={() => setScreen("progress")}
+              onClick={() => leaveLab("progress")}
             >
               Progreso
             </button>
@@ -223,18 +258,33 @@ function App() {
                 </p>
                 <button
                   className="textbtn"
-                  onClick={() => setScreen("progress")}
+                  onClick={() => leaveLab("progress")}
                 >
                   {status} <span aria-hidden="true">→</span>
                 </button>
               </aside>
             </div>
+            <section className="bank-invite">
+              <p className="eyebrow">PRACTICA</p>
+              <h2>Laboratorio bancario</h2>
+              <p>
+                Compara el dinero disponible hoy con lo que vale el banco
+                después de una pérdida.
+              </p>
+              <BankLink />
+            </section>
           </>
         ) : (
-          <div className="reader">
-            <button className="back" onClick={() => setScreen("home")}>
+          <div className={screen === "bank" ? "bank-wrap" : "reader"}>
+            <button className="back" onClick={() => leaveLab("home")}>
               ← Volver al aula
             </button>
+            {screen === "bank" && (
+              <BankLab
+                titleRef={titleRef}
+                onMastered={() => save("bank-mastered")}
+              />
+            )}
             {screen === "lesson" && (
               <article>
                 <p className="eyebrow">MICROLECCIÓN 0{lesson + 1} / 03</p>
@@ -325,6 +375,11 @@ function App() {
                         ? "Ver mi progreso"
                         : "Probar otro caso"}
                     </button>
+                    {result === "right" && (
+                      <div>
+                        <BankLink />
+                      </div>
+                    )}
                   </section>
                 )}
               </article>
@@ -355,6 +410,15 @@ function App() {
                 >
                   Practicar el reto <span aria-hidden="true">→</span>
                 </button>
+                <section className="bank-invite">
+                  <h2>Laboratorio bancario</h2>
+                  <p>
+                    {progress.bankMastered
+                      ? "Diagnóstico bancario logrado"
+                      : "Diagnóstico bancario pendiente"}
+                  </p>
+                  <BankLink />
+                </section>
               </article>
             )}
           </div>

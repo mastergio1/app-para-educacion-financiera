@@ -33,3 +33,13 @@ El progreso se guarda en el navegador, por versión de contenido. Leer las tres 
 La aplicación y la ilustración son originales. React y las tipografías se sirven localmente. Sus avisos de licencia se incluyen en `public/licenses/`. Los casos son sintéticos. Esta versión funciona sin backend, cuentas ni servicios financieros. La revisión pedagógica con usuarios y las pruebas en teléfonos físicos quedan pendientes.
 
 [Captura de la pantalla inicial en móvil](docs/aula-movil.png)
+
+## Laboratorio bancario
+
+Disponible desde el aula, desde Progreso o al aprobar el reto de comisiones. El enlace directo termina en `/#laboratorio-bancario`. La simulación B01 permite variar retiros, financiación y pérdida en créditos, y comparar cada ajuste con un banco que recibe los mismos pedidos de retiro. Cada control recalcula un único día a partir del balance de apertura.
+
+El efectivo disponible es la caja inicial más la financiación recibida. El banco paga hasta agotar la caja o satisfacer los retiros. Solo lo pagado reduce los depósitos. La financiación aumenta la deuda y la pérdida en créditos reduce el patrimonio. Los datos son ficticios, expresados en dólares enteros. El modelo mide la capacidad de pago del día y el patrimonio contable.
+
+El reto utiliza tres balances distintos al del simulador. Para acreditar el diagnóstico deben coincidir ambos resultados, retiros pendientes y patrimonio final. El logro bancario se guarda en su propia clave local versionada. La aplicación conserva el avance previo de comisiones. El simulador y los casos funcionan sin conexión después de cargar la versión compilada.
+
+[Captura del laboratorio en móvil](docs/banco-movil.png)
