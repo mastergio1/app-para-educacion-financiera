@@ -1,6 +1,6 @@
 import { useState } from "react";
 import type { FormEvent } from "react";
-import { parseCents, usd } from "./fees";
+import { bs, parseCents, usd } from "./fees";
 import {
   applyEntry,
   balanceCases,
@@ -30,9 +30,6 @@ const dates = new Intl.DateTimeFormat("es-VE", {
   year: "numeric",
   timeZone: "UTC",
 });
-function bs(cents: number) {
-  return "Bs " + numbers.format(cents / 100);
-}
 function money(account: Account, cents: number) {
   return account === "usd" ? usd(cents) : bs(cents);
 }
