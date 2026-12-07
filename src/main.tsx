@@ -4,6 +4,9 @@ import { createRoot } from "react-dom/client";
 import { netCents, parseCents, usd } from "./fees";
 import {
   bankMasteryKey,
+  instrumentLessonKeys,
+  instrumentDiagnosticKey,
+  instrumentMasteryKey,
   reserveLessonKeys,
   reserveMasteryKey,
   reserveDiagnosticKey,
@@ -21,6 +24,7 @@ import {
   progressKey,
   readProgress,
 } from "./progress";
+import { InstrumentsModule } from "./InstrumentsModule";
 import { ReserveModule } from "./ReserveModule";
 import { SavingsModule } from "./SavingsModule";
 import { CommitmentsModule } from "./CommitmentsModule";
@@ -40,12 +44,21 @@ type Screen =
   | "ledger"
   | "commitments"
   | "savings"
-  | "reserve";
+  | "reserve"
+  | "instruments";
 const bankRoute = "#laboratorio-bancario";
 const ledgerRoute = "#organiza-saldos";
 const commitmentsRoute = "#organiza-compromisos";
 const savingsRoute = "#ahorra-meta";
 const reserveRoute = "#ahorra-imprevistos";
+const instrumentsRoute = "#aprende-instrumentos";
+function InstrumentsLink() {
+  return (
+    <a className="bank-link" href={instrumentsRoute}>
+      Abrir módulo de instrumentos
+    </a>
+  );
+}
 function ReserveLink() {
   return (
     <a className="bank-link" href={reserveRoute}>
@@ -61,6 +74,7 @@ function SavingsLink() {
   );
 }
 function hashScreen(): Screen {
+  if (location.hash === instrumentsRoute) return "instruments";
   if (location.hash === reserveRoute) return "reserve";
   if (location.hash === savingsRoute) return "savings";
   if (location.hash === commitmentsRoute) return "commitments";
@@ -174,6 +188,7 @@ function App() {
           commitmentsDiagnosticKey,
           savingsDiagnosticKey,
           reserveDiagnosticKey,
+          instrumentDiagnosticKey,
         ].includes(key)
       ) {
         const existing = localStorage.getItem(key);
@@ -369,6 +384,15 @@ function App() {
               <ReserveLink />
             </section>
             <section className="bank-invite">
+              <p className="eyebrow">APRENDE · MÓDULO 05</p>
+              <h2>Qué estoy comprando y cómo podría perder</h2>
+              <p>
+                Compara qué recibes al comprar un bono, una acción y un ETF, y
+                cómo podrías perder dinero en cada caso.
+              </p>
+              <InstrumentsLink />
+            </section>
+            <section className="bank-invite">
               <p className="eyebrow">PRACTICA</p>
               <h2>Laboratorio bancario</h2>
               <p>
@@ -385,7 +409,8 @@ function App() {
               screen === "ledger" ||
               screen === "commitments" ||
               screen === "savings" ||
-              screen === "reserve"
+              screen === "reserve" ||
+              screen === "instruments"
                 ? "bank-wrap"
                 : "reader"
             }
@@ -393,6 +418,19 @@ function App() {
             <button className="back" onClick={() => returnTo("home")}>
               ← Volver al aula
             </button>
+            {screen === "instruments" && (
+              <InstrumentsModule
+                titleRef={titleRef}
+                read={progress.instrumentRead}
+                mastered={progress.instrumentMastered}
+                diagnosed={progress.instrumentDiagnostic !== null}
+                onDiagnostic={(correct) =>
+                  save(instrumentDiagnosticKey, correct ? "right" : "wrong")
+                }
+                onLesson={(index) => save(instrumentLessonKeys[index])}
+                onMastered={() => save(instrumentMasteryKey)}
+              />
+            )}
             {screen === "reserve" && (
               <ReserveModule
                 titleRef={titleRef}
@@ -655,6 +693,26 @@ function App() {
                       : "Manejo de la reserva pendiente"}
                   </p>
                   <ReserveLink />
+                </section>
+                <section className="bank-invite">
+                  <h2>Qué estoy comprando y cómo podría perder</h2>
+                  {progress.instrumentDiagnostic && (
+                    <p>
+                      {progress.instrumentDiagnostic === "right"
+                        ? "Diagnóstico de instrumentos con los tres criterios correctos."
+                        : "Diagnóstico de instrumentos completado. Repasa los derechos y los riesgos."}
+                    </p>
+                  )}
+                  <p>
+                    {progress.instrumentRead.filter(Boolean).length} de 3
+                    lecciones de instrumentos completadas
+                  </p>
+                  <p>
+                    {progress.instrumentMastered
+                      ? "Comparación de instrumentos lograda"
+                      : "Comparación de instrumentos pendiente"}
+                  </p>
+                  <InstrumentsLink />
                 </section>
                 <section className="bank-invite">
                   <h2>Laboratorio bancario</h2>

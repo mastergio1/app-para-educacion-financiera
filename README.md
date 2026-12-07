@@ -91,3 +91,22 @@ Todos los importes y porcentajes son sintéticos. El precio de un servicio ilust
 El diagnóstico es opcional. Para demostrar la competencia hay que acertar en un mismo caso nuevo el precio actualizado, el monto que falta al vencer y una decisión compatible con la reserva y el plazo. Hay tres variantes con explicaciones. Los resultados del diagnóstico, la lectura y la competencia se conservan por separado en el navegador. Las condiciones de la práctica vuelven al ejemplo al salir.
 
 [Captura del módulo de imprevistos en móvil](docs/imprevistos-movil.png)
+
+## Aprende · Qué estoy comprando y cómo podría perder
+
+El módulo 05 está disponible desde Mi aula, Progreso y `/#aprende-instrumentos`. Tres microlecciones explican el derecho de cobro de un bono, la participación directa en una empresa mediante una acción y la participación en las tenencias de un fondo cotizado (ETF).
+
+La práctica compara tres colocaciones independientes de US$100 ficticios entre el 7 de diciembre de 2026 y el 7 de diciembre de 2027. El bono del Taller Ceiba pacta un solo pago de US$104 al vencer. Una acción de Cacao cuesta US$100 al abrir. Cada participación del ETF equivale a media acción de Cacao y media de Telar, ambas con precio inicial de US$100. Las cantidades de acciones permanecen fijas durante el ejercicio.
+
+| Escenario al cierre | Bono | Acción de Cacao | ETF |
+| --- | ---: | ---: | ---: |
+| Pago pactado y precios sin cambios | US$104 | US$100 | US$100 |
+| El taller liquida la deuda con un pago final de US$70 | US$70 | US$100 | US$100 |
+| Cacao cae un 40 % y Telar conserva su precio | US$104 | US$60 | US$80 |
+| Cacao y Telar caen un 40 % | US$104 | US$60 | US$60 |
+
+El modelo usa céntimos de dólar. La participación del ETF se valora a partir de sus tenencias, con un único redondeo al céntimo más próximo y los empates hacia arriba. El pago del bono admite de cero al importe pactado. Los precios de las acciones admiten de cero a un millón de dólares. El ejercicio excluye comisiones, impuestos, dividendos, inflación y fluctuaciones cambiarias.
+
+El reto exige identificar el instrumento de una ficha nueva, relacionarlo con su riesgo y elegir la alternativa que cumple el objetivo descrito. Una variante requiere conservar el efectivo para un pago cercano. El diagnóstico, las tres lecciones y la competencia se guardan por separado en el dispositivo. Los enlaces a las fuentes conceptuales aparecen dentro de la práctica. Los casos y las cifras son originales y ficticios.
+
+[Captura de la práctica en móvil](docs/instrumentos-movil.png)
