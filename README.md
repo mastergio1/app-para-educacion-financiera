@@ -43,3 +43,15 @@ El efectivo disponible es la caja inicial más la financiación recibida. El ban
 El reto utiliza tres balances distintos al del simulador. Para acreditar el diagnóstico deben coincidir ambos resultados, retiros pendientes y patrimonio final. El logro bancario se guarda en su propia clave local versionada. La aplicación conserva el avance previo de comisiones. El simulador y los casos funcionan sin conexión después de cargar la versión compilada.
 
 [Captura del laboratorio en móvil](docs/banco-movil.png)
+
+## Organiza · ¿Dónde está mi plata?
+
+El módulo 01 se abre desde Mi aula o Progreso y admite el enlace directo `/#organiza-saldos`. Incluye un diagnóstico inicial opcional, tres microlecciones, una práctica con registro manual y un reto con tres variantes.
+
+El cuaderno comienza con Bs 800 en el banco, Bs 200 en efectivo y US$10. A la tasa ficticia de Bs 50 por US$1 del 7 de diciembre de 2026, el total inicial equivale a US$30. Tras un gasto en efectivo de Bs 100, equivale a US$28. Mover Bs 250 del banco a la cartera conserva ese total. Las tasas y fechas se incluyen en cada caso y sirven exclusivamente para estos ejercicios.
+
+El cálculo usa unidades monetarias menores enteras. Se suman primero los bolívares, se convierte el subtotal con una única tasa del caso y se redondea al centavo de dólar más cercano, con los empates hacia arriba. Los movimientos manuales permiten ingresos, gastos y transferencias entre las dos cuentas en bolívares, sin comisión ni sobregiro. El saldo y cada movimiento admiten hasta un millón en su moneda.
+
+La competencia requiere acertar el saldo bancario y el total equivalente en el mismo caso nuevo. El navegador guarda el diagnóstico, las lecciones completadas y la competencia del módulo en claves versionadas. La práctica manual es temporal. Se conserva el progreso previo de comisiones y del laboratorio bancario.
+
+[Captura del módulo de saldos en móvil](docs/saldos-movil.png)
