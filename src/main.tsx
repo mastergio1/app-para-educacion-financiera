@@ -4,6 +4,8 @@ import { createRoot } from "react-dom/client";
 import { netCents, parseCents, usd } from "./fees";
 import {
   bankMasteryKey,
+  ratesMasteryKey,
+  fxMasteryKey,
   decisionLessonKeys,
   decisionDiagnosticKey,
   decisionMasteryKey,
@@ -41,6 +43,7 @@ import { challenges, lessons } from "./content";
 import "@fontsource-variable/dm-sans/wght.css";
 import "@fontsource/ibm-plex-mono/latin-500.css";
 import "./style.css";
+import { RatesLab, FxLab, LabNavigation, labRoutes } from "./MarketScenarios";
 import { BankLab } from "./BankLab";
 
 type Screen =
@@ -48,6 +51,8 @@ type Screen =
   | "lesson"
   | "challenge"
   | "progress"
+  | "rates"
+  | "fx"
   | "bank"
   | "ledger"
   | "commitments"
@@ -56,7 +61,7 @@ type Screen =
   | "instruments"
   | "news"
   | "decision";
-const bankRoute = "#laboratorio-bancario";
+const bankRoute = labRoutes.bank;
 const ledgerRoute = "#organiza-saldos";
 const commitmentsRoute = "#organiza-compromisos";
 const savingsRoute = "#ahorra-meta";
@@ -100,6 +105,8 @@ function SavingsLink() {
   );
 }
 function hashScreen(): Screen {
+  if (location.hash === labRoutes.rates) return "rates";
+  if (location.hash === labRoutes.fx) return "fx";
   if (location.hash === decisionRoute) return "decision";
   if (location.hash === newsRoute) return "news";
   if (location.hash === instrumentsRoute) return "instruments";
@@ -444,8 +451,9 @@ function App() {
               <p className="eyebrow">PRACTICA</p>
               <h2>Laboratorio bancario</h2>
               <p>
-                Compara el dinero disponible hoy con lo que vale el banco
-                después de una pérdida.
+                Explora cómo los retiros afectan la caja del banco, las tasas
+                cambian el precio de un bono y la devaluación cambia el valor en
+                dólares de un activo.
               </p>
               <BankLink />
             </section>
@@ -453,6 +461,8 @@ function App() {
         ) : (
           <div
             className={
+              screen === "rates" ||
+              screen === "fx" ||
               screen === "bank" ||
               screen === "ledger" ||
               screen === "commitments" ||
@@ -557,6 +567,21 @@ function App() {
                 }
                 onLesson={(index) => save(ledgerLessonKeys[index])}
                 onMastered={() => save(ledgerMasteryKey)}
+              />
+            )}
+            {(screen === "bank" || screen === "rates" || screen === "fx") && (
+              <LabNavigation current={screen} />
+            )}
+            {screen === "rates" && (
+              <RatesLab
+                titleRef={titleRef}
+                onMastered={() => save(ratesMasteryKey)}
+              />
+            )}
+            {screen === "fx" && (
+              <FxLab
+                titleRef={titleRef}
+                onMastered={() => save(fxMasteryKey)}
               />
             )}
             {screen === "bank" && (
@@ -837,7 +862,25 @@ function App() {
                       ? "Diagnóstico bancario logrado"
                       : "Diagnóstico bancario pendiente"}
                   </p>
-                  <BankLink />
+                  <p>
+                    {progress.ratesMastered
+                      ? "Valoración de bonos lograda"
+                      : "Valoración de bonos pendiente"}
+                  </p>
+                  <p>
+                    {progress.fxMastered
+                      ? "Conversión cambiaria lograda"
+                      : "Conversión cambiaria pendiente"}
+                  </p>
+                  <div className="lab-progress-links">
+                    <BankLink />
+                    <a className="bank-link" href={labRoutes.rates}>
+                      Abrir escenario de tasas
+                    </a>
+                    <a className="bank-link" href={labRoutes.fx}>
+                      Abrir escenario de devaluación
+                    </a>
+                  </div>
                 </section>
               </article>
             )}
