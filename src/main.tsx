@@ -5,18 +5,34 @@ import { netCents, parseCents, usd } from "./fees";
 import {
   bankMasteryKey,
   lessonMarkers,
+  ledgerLessonKeys,
+  ledgerMasteryKey,
+  ledgerDiagnosticKey,
+  milestoneKeys,
   progressKey,
   readProgress,
 } from "./progress";
-import type { Marker } from "./progress";
+import { LedgerModule } from "./LedgerModule";
 import { challenges, lessons } from "./content";
 import "@fontsource-variable/dm-sans/wght.css";
 import "@fontsource/ibm-plex-mono/latin-500.css";
 import "./style.css";
 import { BankLab } from "./BankLab";
 
-type Screen = "home" | "lesson" | "challenge" | "progress" | "bank";
+type Screen = "home" | "lesson" | "challenge" | "progress" | "bank" | "ledger";
 const bankRoute = "#laboratorio-bancario";
+const ledgerRoute = "#organiza-saldos";
+function hashScreen(): Screen {
+  if (location.hash === ledgerRoute) return "ledger";
+  return location.hash === bankRoute ? "bank" : "home";
+}
+function LedgerLink() {
+  return (
+    <a className="bank-link" href={ledgerRoute}>
+      Abrir módulo de saldos
+    </a>
+  );
+}
 function BankLink() {
   return (
     <a className="bank-link" href={bankRoute}>
@@ -24,12 +40,17 @@ function BankLink() {
     </a>
   );
 }
-function storedProgress() {
+function storedMilestones() {
+  const values = new Map<string, string>();
   try {
-    return readProgress((key) => localStorage.getItem(key));
+    for (const key of milestoneKeys) {
+      const value = localStorage.getItem(key);
+      if (value !== null) values.set(key, value);
+    }
   } catch {
-    return readProgress(() => null);
+    /* The lesson remains usable in memory. */
   }
+  return values;
 }
 function Banknote() {
   return (
@@ -54,21 +75,19 @@ function Banknote() {
   );
 }
 function App() {
-  const [screen, setScreen] = useState<Screen>(() =>
-    location.hash === bankRoute ? "bank" : "home",
-  );
+  const [screen, setScreen] = useState<Screen>(hashScreen);
   useEffect(() => {
-    const route = () =>
-      setScreen(location.hash === bankRoute ? "bank" : "home");
+    const route = () => setScreen(hashScreen());
     window.addEventListener("hashchange", route);
     return () => window.removeEventListener("hashchange", route);
   }, []);
-  function leaveLab(next: "home" | "progress") {
-    if (location.hash === bankRoute)
+  function returnTo(next: "home" | "progress") {
+    if (location.hash === bankRoute || location.hash === ledgerRoute)
       history.pushState(null, "", location.pathname + location.search);
     setScreen(next);
   }
-  const [progress, setProgress] = useState(storedProgress);
+  const [milestones, setMilestones] = useState(storedMilestones);
+  const progress = readProgress((key) => milestones.get(key) ?? null);
   const [canSave, setCanSave] = useState(true);
   const [lesson, setLesson] = useState(0);
   const [variant, setVariant] = useState(0);
@@ -89,34 +108,29 @@ function App() {
   useEffect(() => {
     const sync = (event: StorageEvent) => {
       if (
-        event.key === null ||
-        event.key.startsWith(progressKey) ||
-        event.key === bankMasteryKey
-      )
-        setProgress(storedProgress());
+        event.storageArea === localStorage &&
+        (event.key === null || milestoneKeys.includes(event.key))
+      ) {
+        setMilestones(storedMilestones());
+      }
     };
     window.addEventListener("storage", sync);
     return () => window.removeEventListener("storage", sync);
   }, []);
-  function save(marker: Marker | "bank-mastered") {
+  function save(key: string, value = "1") {
+    let storedValue = value;
     try {
-      // Each milestone has its own key so concurrent tabs never overwrite another achievement.
-      localStorage.setItem(
-        marker === "bank-mastered" ? bankMasteryKey : progressKey + marker,
-        "1",
-      );
-      setProgress(storedProgress());
+      if (key === ledgerDiagnosticKey) {
+        const existing = localStorage.getItem(key);
+        if (existing === "right" || existing === "wrong")
+          storedValue = existing;
+      }
+      localStorage.setItem(key, storedValue);
       setCanSave(true);
     } catch {
-      setProgress((previous) => ({
-        lessonsRead: previous.lessonsRead.map(
-          (done, i) => done || marker === lessonMarkers[i],
-        ),
-        mastered: previous.mastered || marker === "mastered",
-        bankMastered: previous.bankMastered || marker === "bank-mastered",
-      }));
       setCanSave(false);
     }
+    setMilestones((previous) => new Map(previous).set(key, storedValue));
   }
   function openLesson(index: number) {
     setLesson(index);
@@ -129,7 +143,7 @@ function App() {
     setScreen("challenge");
   }
   function finishLesson() {
-    save(lessonMarkers[lesson]);
+    save(progressKey + lessonMarkers[lesson]);
     if (lesson === 2) openCase(0);
     else openLesson(lesson + 1);
   }
@@ -146,7 +160,7 @@ function App() {
       setResult("wrong");
       return;
     }
-    save("mastered");
+    save(progressKey + "mastered");
     setResult("right");
   }
   const read = progress.lessonsRead.filter(Boolean).length;
@@ -163,7 +177,7 @@ function App() {
           <button
             className="brand"
             aria-label="Rubicon Educación, inicio"
-            onClick={() => leaveLab("home")}
+            onClick={() => returnTo("home")}
           >
             <i aria-hidden="true">
               <b />
@@ -175,13 +189,13 @@ function App() {
           <nav aria-label="Navegación principal">
             <button
               aria-current={screen !== "progress" ? "page" : undefined}
-              onClick={() => leaveLab("home")}
+              onClick={() => returnTo("home")}
             >
               Mi aula
             </button>
             <button
               aria-current={screen === "progress" ? "page" : undefined}
-              onClick={() => leaveLab("progress")}
+              onClick={() => returnTo("progress")}
             >
               Progreso
             </button>
@@ -258,12 +272,20 @@ function App() {
                 </p>
                 <button
                   className="textbtn"
-                  onClick={() => leaveLab("progress")}
+                  onClick={() => returnTo("progress")}
                 >
                   {status} <span aria-hidden="true">→</span>
                 </button>
               </aside>
             </div>
+            <section className="bank-invite">
+              <p className="eyebrow">ORGANIZA · MÓDULO 01</p>
+              <h2>¿Dónde está mi plata?</h2>
+              <p>
+                Reconstruye tu saldo entre el banco, el efectivo y los dólares.
+              </p>
+              <LedgerLink />
+            </section>
             <section className="bank-invite">
               <p className="eyebrow">PRACTICA</p>
               <h2>Laboratorio bancario</h2>
@@ -275,14 +297,31 @@ function App() {
             </section>
           </>
         ) : (
-          <div className={screen === "bank" ? "bank-wrap" : "reader"}>
-            <button className="back" onClick={() => leaveLab("home")}>
+          <div
+            className={
+              screen === "bank" || screen === "ledger" ? "bank-wrap" : "reader"
+            }
+          >
+            <button className="back" onClick={() => returnTo("home")}>
               ← Volver al aula
             </button>
+            {screen === "ledger" && (
+              <LedgerModule
+                titleRef={titleRef}
+                read={progress.ledgerRead}
+                mastered={progress.ledgerMastered}
+                diagnosed={progress.ledgerDiagnostic !== null}
+                onDiagnostic={(correct) =>
+                  save(ledgerDiagnosticKey, correct ? "right" : "wrong")
+                }
+                onLesson={(index) => save(ledgerLessonKeys[index])}
+                onMastered={() => save(ledgerMasteryKey)}
+              />
+            )}
             {screen === "bank" && (
               <BankLab
                 titleRef={titleRef}
-                onMastered={() => save("bank-mastered")}
+                onMastered={() => save(bankMasteryKey)}
               />
             )}
             {screen === "lesson" && (
@@ -410,6 +449,26 @@ function App() {
                 >
                   Practicar el reto <span aria-hidden="true">→</span>
                 </button>
+                <section className="bank-invite">
+                  <h2>¿Dónde está mi plata?</h2>
+                  {progress.ledgerDiagnostic && (
+                    <p>
+                      {progress.ledgerDiagnostic === "right"
+                        ? "Diagnóstico inicial: ambos saldos correctos."
+                        : "Diagnóstico inicial: conviene practicar."}
+                    </p>
+                  )}
+                  <p>
+                    {progress.ledgerRead.filter(Boolean).length} de 3 lecciones
+                    de saldos completadas
+                  </p>
+                  <p>
+                    {progress.ledgerMastered
+                      ? "Reconstrucción de saldos lograda"
+                      : "Reconstrucción de saldos pendiente"}
+                  </p>
+                  <LedgerLink />
+                </section>
                 <section className="bank-invite">
                   <h2>Laboratorio bancario</h2>
                   <p>
