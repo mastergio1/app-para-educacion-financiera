@@ -12,3 +12,14 @@ export const pulseCatalog = editorialPreview
 export function issueHref(issue: PulseIssue) {
   return pulseRoute + "/" + issue.id;
 }
+
+// The review sample belongs to this edition only. Approving a free issue
+// does not publish its companion report or grant a paid entitlement.
+export const sampleIssue = editorialPreview
+  ? pulseCatalog.find(
+      (issue) => issue.id === "mercadolibre" && issue.kind === "dominical",
+    )
+  : undefined;
+export const sampleHref = sampleIssue
+  ? issueHref(sampleIssue) + "/informe"
+  : undefined;

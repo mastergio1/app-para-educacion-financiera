@@ -1,6 +1,11 @@
 import type { ReactNode, RefObject } from "react";
 import { catalog } from "./curriculum/catalog";
-import { issueHref, pulseCatalog, pulseRoute } from "./pulseCatalog";
+import {
+  issueHref,
+  pulseCatalog,
+  pulseRoute,
+  sampleHref,
+} from "./pulseCatalog";
 import "./plans.css";
 
 function Comparison({
@@ -134,9 +139,13 @@ export function PlansPage({
               abiertas con informes anuales, resultados trimestrales y otros
               documentos oficiales.
             </p>
-            <small>
-              Propuesto para emisores venezolanos e internacionales.
-            </small>
+            {sampleHref ? (
+              <a href={sampleHref}>Ver muestra del informe Plus</a>
+            ) : (
+              <small>
+                Propuesto para emisores venezolanos e internacionales.
+              </small>
+            )}
           </>
         }
       />
