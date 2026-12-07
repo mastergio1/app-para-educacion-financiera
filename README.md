@@ -1,6 +1,6 @@
 # Rubicon Educación
 
-PWA de educación financiera para adultos en Venezuela. El currículo básico incluye ocho módulos, 24 microlecciones y ocho retos con variantes. Mi aula también da acceso al laboratorio bancario.
+PWA de educación financiera para adultos en Venezuela. El currículo básico incluye ocho módulos, 24 microlecciones y ocho retos con variantes. Desde Mi aula también se accede a tres escenarios del laboratorio bancario.
 
 ## Aprende · Lo que ganas y lo que te queda
 
@@ -47,6 +47,20 @@ El efectivo disponible es la caja inicial más la financiación recibida. El ban
 El reto utiliza tres balances distintos al del simulador. Para acreditar el diagnóstico deben coincidir ambos resultados, retiros pendientes y patrimonio final. El logro bancario se guarda en su propia clave local versionada. La aplicación conserva el avance previo de comisiones. El simulador y los casos funcionan sin conexión después de cargar la versión compilada.
 
 [Captura del laboratorio en móvil](docs/banco-movil.png)
+
+### Tasas de interés
+
+En `/#laboratorio-tasas` se valora un bono que paga US$110 al vencimiento. Para cobrar dentro de un año, el precio de hoy es US$100 si el mercado exige un 10 % anual y US$88 si exige un 25 %. El alumno puede variar la tasa y el plazo. Con dos años hasta el pago, esos precios pasan a US$90,91 y US$70,40.
+
+La semilla T01 fija el 7 de diciembre de 2026 como fecha de valoración. El precio es el pago pactado dividido entre `(1 + tasa anual) ^ años`. Se supone pago íntegro, sin cupones, comisiones ni impuestos. [Boletín educativo sobre el riesgo de tasa de interés](https://www.investor.gov/introduction-investing/general-resources/news-alerts/alerts-bulletins/investor-bulletins-86) · [Captura en móvil](docs/tasas-movil.png)
+
+### Devaluación
+
+En `/#laboratorio-devaluacion` el banco mantiene un activo de Bs 1.200, equivalente a US$100 a la cotización inicial de Bs 12 por dólar. Con un rendimiento local del 10 % termina con Bs 1.320. A Bs 15 por dólar, el saldo vale US$88 y el rendimiento en dólares es −12 %. Si el dólar cierra a Bs 10, el mismo saldo vale US$132.
+
+La semilla D01 abarca un año ficticio. El valor del activo en dólares se obtiene dividiendo el saldo en bolívares entre la cotización en Bs por dólar. Se supone conversión disponible, sin costos ni flujos intermedios. Las tasas y las cotizaciones son sintéticas. [Captura en móvil](docs/devaluacion-movil.png)
+
+Cada escenario ofrece tres variantes de evaluación. Para acreditar el reto hay que calcular el importe y explicar el efecto de la tasa o del cambio en el mismo caso. Los logros se guardan por separado en Progreso. Tras la primera carga completa, se puede ajustar los escenarios, resolver los retos y consultar el progreso sin conexión.
 
 ## Organiza · ¿Dónde está mi plata?
 

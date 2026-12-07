@@ -225,3 +225,96 @@ summary:focus-visible {
 .bank-axis + h3 {
   margin-top: 3px;
 }
+
+.lab-nav,
+.lab-progress-links {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 12px;
+}
+.lab-nav {
+  margin: 2px 0 20px;
+}
+.lab-nav a {
+  padding: 9px 13px;
+  min-height: 44px;
+  align-content: center;
+  color: var(--ink);
+  font-weight: 600;
+  text-decoration: none;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+}
+.lab-nav a:hover,
+.lab-nav a:focus-visible {
+  text-decoration: underline;
+}
+.lab-nav a[aria-current="page"] {
+  color: white;
+  background: var(--ink);
+  border-color: var(--ink);
+}
+.market-lab .bank-intro h1 {
+  max-width: 15ch;
+}
+.market-lab .bank-controls select {
+  display: block;
+  margin-top: 6px;
+}
+.market-lab .bank-exam select {
+  display: block;
+  max-width: 100%;
+  margin: 6px 0 14px;
+  padding: 9px;
+  font: inherit;
+  color: inherit;
+  background: white;
+  border: 1px solid #83917d;
+  border-radius: 6px;
+}
+.market-lab .bank-details a {
+  color: var(--ink);
+}
+.lab-bars {
+  margin: 15px 0 20px;
+  display: grid;
+  gap: 12px;
+}
+.lab-bars div {
+  position: relative;
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 2px 10px;
+  padding-bottom: 12px;
+}
+.lab-bars dt {
+  font-size: 15px;
+}
+.lab-bars dd {
+  margin: 0;
+  font: 500 15px/1.5 var(--mono);
+}
+.lab-bars div::after,
+.lab-bar {
+  content: "";
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  height: 6px;
+  border-radius: 8px;
+}
+.lab-bars div::after {
+  width: 100%;
+  background: #e3e8da;
+  z-index: 0;
+}
+.lab-bar {
+  background: #617d68;
+  z-index: 1;
+}
+.lab-bars div:last-child .lab-bar {
+  background: #254e3e;
+}
