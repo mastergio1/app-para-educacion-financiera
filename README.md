@@ -1,6 +1,10 @@
 # Rubicon Educación
 
-Primer módulo de una PWA de educación financiera para adultos en Venezuela. Tres microlecciones explican el rendimiento bruto, la comisión fija y el resultado neto. El alumno demuestra la competencia al resolver un caso con importes distintos a los del ejemplo. Una respuesta incorrecta muestra el cálculo y permite practicar con otra variante.
+PWA de educación financiera para adultos en Venezuela. El currículo básico incluye ocho módulos, 24 microlecciones y ocho retos con variantes. Mi aula también da acceso al laboratorio bancario.
+
+## Aprende · Lo que ganas y lo que te queda
+
+El módulo 06 se abre en la portada. Tres microlecciones explican el rendimiento bruto, la comisión fija y el resultado neto. El alumno demuestra la competencia al resolver un caso con importes distintos a los del ejemplo. Una respuesta incorrecta muestra el cálculo y permite practicar con otra variante.
 
 El ejemplo usa US$15 ficticios, rendimiento del 10 % por un período y una sola comisión de US$2. El resultado neto es −US$0,50 y el saldo final es US$14,50. Los ejercicios excluyen impuestos, inflación y variaciones cambiarias. El cálculo opera en centavos y puntos básicos. Redondea el rendimiento bruto al centavo más próximo, con los empates alejándose de cero.
 
@@ -122,3 +126,15 @@ El diagnóstico y los tres retos equivalentes emplean expedientes ficticios con 
 Tras la primera carga completa, las fichas, los ejercicios y el guardado local funcionan sin conexión. Consultar las páginas oficiales externas requiere acceso a Internet.
 
 [Captura de la práctica de contraste en móvil](docs/noticias-movil.png)
+
+## Practica · Mi primera decisión informada
+
+El módulo 08 se abre desde Mi aula, Progreso o `/#practica-decision`. Incluye diagnóstico opcional, tres microlecciones, una práctica interactiva y un reto con tres variantes. Se trabaja con expedientes ficticios, sin pedir datos financieros al alumno.
+
+En la práctica, Sofía aparta US$90 para una herramienta. El primer retiro es el día 90. Si necesita comprar el día 21, el dinero llegaría 69 días tarde. Al mover la compra al día 120, puede retirar 30 días antes. La pérdida de valor sigue siendo posible. En el ejemplo, US$72 menos US$2 de comisión dejan US$70 de los US$90 iniciales.
+
+El diagnóstico plantea una comisión sin documentar. Los retos presentan una oferta con señales de fraude, una fecha de retiro incompatible con una reparación y una oferta con plazo, costos y riesgos documentados. En cada uno hay que elegir la pregunta prioritaria, una acción compatible con la situación y una justificación que respalde esa acción. Todos admiten no invertir con una razón basada en el caso. En la última variante también se puede seguir comparando si se explica el riesgo.
+
+La app guarda por separado diagnóstico, lectura y competencia en el dispositivo. Tras una primera carga completa, las fichas y la evaluación pueden usarse sin conexión. La guía externa sobre alertas requiere Internet. [Guía educativa de Investor.gov](https://www.investor.gov/protect-your-investments/fraud/how-avoid-fraud/red-flags-investment-fraud-checklist)
+
+[Captura de la práctica en móvil](docs/decision-movil.png)

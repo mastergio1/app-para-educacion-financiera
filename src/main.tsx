@@ -4,6 +4,9 @@ import { createRoot } from "react-dom/client";
 import { netCents, parseCents, usd } from "./fees";
 import {
   bankMasteryKey,
+  decisionLessonKeys,
+  decisionDiagnosticKey,
+  decisionMasteryKey,
   newsLessonKeys,
   newsDiagnosticKey,
   newsMasteryKey,
@@ -27,6 +30,7 @@ import {
   progressKey,
   readProgress,
 } from "./progress";
+import { DecisionModule } from "./DecisionModule";
 import { NewsModule } from "./NewsModule";
 import { InstrumentsModule } from "./InstrumentsModule";
 import { ReserveModule } from "./ReserveModule";
@@ -50,7 +54,8 @@ type Screen =
   | "savings"
   | "reserve"
   | "instruments"
-  | "news";
+  | "news"
+  | "decision";
 const bankRoute = "#laboratorio-bancario";
 const ledgerRoute = "#organiza-saldos";
 const commitmentsRoute = "#organiza-compromisos";
@@ -58,6 +63,14 @@ const savingsRoute = "#ahorra-meta";
 const reserveRoute = "#ahorra-imprevistos";
 const instrumentsRoute = "#aprende-instrumentos";
 const newsRoute = "#aprende-noticias";
+const decisionRoute = "#practica-decision";
+function DecisionLink() {
+  return (
+    <a className="bank-link" href={decisionRoute}>
+      Abrir módulo de decisión
+    </a>
+  );
+}
 function NewsLink() {
   return (
     <a className="bank-link" href={newsRoute}>
@@ -87,6 +100,7 @@ function SavingsLink() {
   );
 }
 function hashScreen(): Screen {
+  if (location.hash === decisionRoute) return "decision";
   if (location.hash === newsRoute) return "news";
   if (location.hash === instrumentsRoute) return "instruments";
   if (location.hash === reserveRoute) return "reserve";
@@ -204,6 +218,7 @@ function App() {
           reserveDiagnosticKey,
           instrumentDiagnosticKey,
           newsDiagnosticKey,
+          decisionDiagnosticKey,
         ].includes(key)
       ) {
         const existing = localStorage.getItem(key);
@@ -417,6 +432,15 @@ function App() {
               <NewsLink />
             </section>
             <section className="bank-invite">
+              <p className="eyebrow">PRACTICA · MÓDULO 08</p>
+              <h2>Mi primera decisión informada</h2>
+              <p>
+                Revisa una oferta, pregunta por sus condiciones y decide si
+                tiene sentido para el objetivo del caso.
+              </p>
+              <DecisionLink />
+            </section>
+            <section className="bank-invite">
               <p className="eyebrow">PRACTICA</p>
               <h2>Laboratorio bancario</h2>
               <p>
@@ -435,7 +459,8 @@ function App() {
               screen === "savings" ||
               screen === "reserve" ||
               screen === "instruments" ||
-              screen === "news"
+              screen === "news" ||
+              screen === "decision"
                 ? "bank-wrap"
                 : "reader"
             }
@@ -443,6 +468,19 @@ function App() {
             <button className="back" onClick={() => returnTo("home")}>
               ← Volver al aula
             </button>
+            {screen === "decision" && (
+              <DecisionModule
+                titleRef={titleRef}
+                read={progress.decisionRead}
+                mastered={progress.decisionMastered}
+                diagnosed={progress.decisionDiagnostic !== null}
+                onDiagnostic={(correct) =>
+                  save(decisionDiagnosticKey, correct ? "right" : "wrong")
+                }
+                onLesson={(index) => save(decisionLessonKeys[index])}
+                onMastered={() => save(decisionMasteryKey)}
+              />
+            )}
             {screen === "news" && (
               <NewsModule
                 titleRef={titleRef}
@@ -771,6 +809,26 @@ function App() {
                       : "Lectura crítica pendiente"}
                   </p>
                   <NewsLink />
+                </section>
+                <section className="bank-invite">
+                  <h2>Mi primera decisión informada</h2>
+                  {progress.decisionDiagnostic && (
+                    <p>
+                      {progress.decisionDiagnostic === "right"
+                        ? "Diagnóstico de decisión con los tres criterios correctos."
+                        : "Diagnóstico de decisión completado. Repasa el objetivo y los riesgos."}
+                    </p>
+                  )}
+                  <p>
+                    {progress.decisionRead.filter(Boolean).length} de 3
+                    lecciones de decisión completadas
+                  </p>
+                  <p>
+                    {progress.decisionMastered
+                      ? "Decisión informada lograda"
+                      : "Decisión informada pendiente"}
+                  </p>
+                  <DecisionLink />
                 </section>
                 <section className="bank-invite">
                   <h2>Laboratorio bancario</h2>
