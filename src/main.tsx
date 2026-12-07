@@ -4,6 +4,9 @@ import { createRoot } from "react-dom/client";
 import { netCents, parseCents, usd } from "./fees";
 import {
   bankMasteryKey,
+  reserveLessonKeys,
+  reserveMasteryKey,
+  reserveDiagnosticKey,
   savingsLessonKeys,
   savingsMasteryKey,
   savingsDiagnosticKey,
@@ -18,6 +21,7 @@ import {
   progressKey,
   readProgress,
 } from "./progress";
+import { ReserveModule } from "./ReserveModule";
 import { SavingsModule } from "./SavingsModule";
 import { CommitmentsModule } from "./CommitmentsModule";
 import { LedgerModule } from "./LedgerModule";
@@ -35,11 +39,20 @@ type Screen =
   | "bank"
   | "ledger"
   | "commitments"
-  | "savings";
+  | "savings"
+  | "reserve";
 const bankRoute = "#laboratorio-bancario";
 const ledgerRoute = "#organiza-saldos";
 const commitmentsRoute = "#organiza-compromisos";
 const savingsRoute = "#ahorra-meta";
+const reserveRoute = "#ahorra-imprevistos";
+function ReserveLink() {
+  return (
+    <a className="bank-link" href={reserveRoute}>
+      Abrir módulo de imprevistos
+    </a>
+  );
+}
 function SavingsLink() {
   return (
     <a className="bank-link" href={savingsRoute}>
@@ -48,6 +61,7 @@ function SavingsLink() {
   );
 }
 function hashScreen(): Screen {
+  if (location.hash === reserveRoute) return "reserve";
   if (location.hash === savingsRoute) return "savings";
   if (location.hash === commitmentsRoute) return "commitments";
   if (location.hash === ledgerRoute) return "ledger";
@@ -159,6 +173,7 @@ function App() {
           ledgerDiagnosticKey,
           commitmentsDiagnosticKey,
           savingsDiagnosticKey,
+          reserveDiagnosticKey,
         ].includes(key)
       ) {
         const existing = localStorage.getItem(key);
@@ -345,6 +360,15 @@ function App() {
               <SavingsLink />
             </section>
             <section className="bank-invite">
+              <p className="eyebrow">AHORRA · MÓDULO 04</p>
+              <h2>Imprevistos, inflación y acceso a mi dinero</h2>
+              <p>
+                Revisa cuánto cuesta una reparación y qué parte de tu reserva
+                puedes usar a tiempo.
+              </p>
+              <ReserveLink />
+            </section>
+            <section className="bank-invite">
               <p className="eyebrow">PRACTICA</p>
               <h2>Laboratorio bancario</h2>
               <p>
@@ -360,7 +384,8 @@ function App() {
               screen === "bank" ||
               screen === "ledger" ||
               screen === "commitments" ||
-              screen === "savings"
+              screen === "savings" ||
+              screen === "reserve"
                 ? "bank-wrap"
                 : "reader"
             }
@@ -368,6 +393,19 @@ function App() {
             <button className="back" onClick={() => returnTo("home")}>
               ← Volver al aula
             </button>
+            {screen === "reserve" && (
+              <ReserveModule
+                titleRef={titleRef}
+                read={progress.reserveRead}
+                mastered={progress.reserveMastered}
+                diagnosed={progress.reserveDiagnostic !== null}
+                onDiagnostic={(correct) =>
+                  save(reserveDiagnosticKey, correct ? "right" : "wrong")
+                }
+                onLesson={(index) => save(reserveLessonKeys[index])}
+                onMastered={() => save(reserveMasteryKey)}
+              />
+            )}
             {screen === "savings" && (
               <SavingsModule
                 titleRef={titleRef}
@@ -597,6 +635,26 @@ function App() {
                       : "Plan de ahorro pendiente"}
                   </p>
                   <SavingsLink />
+                </section>
+                <section className="bank-invite">
+                  <h2>Imprevistos, inflación y acceso a mi dinero</h2>
+                  {progress.reserveDiagnostic && (
+                    <p>
+                      {progress.reserveDiagnostic === "right"
+                        ? "Diagnóstico de imprevistos completado con los tres criterios correctos."
+                        : "Diagnóstico de imprevistos completado. Practica el precio y las fechas."}
+                    </p>
+                  )}
+                  <p>
+                    {progress.reserveRead.filter(Boolean).length} de 3 lecciones
+                    de imprevistos completadas
+                  </p>
+                  <p>
+                    {progress.reserveMastered
+                      ? "Manejo de la reserva logrado"
+                      : "Manejo de la reserva pendiente"}
+                  </p>
+                  <ReserveLink />
                 </section>
                 <section className="bank-invite">
                   <h2>Laboratorio bancario</h2>

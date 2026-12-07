@@ -19,6 +19,12 @@ export const savingsLessonKeys = lessonMarkers.map(
 );
 export const savingsMasteryKey = savingsPrefix + "mastered";
 export const savingsDiagnosticKey = savingsPrefix + "diagnostic";
+const reservePrefix = "rubicon:imprevistos:v1:";
+export const reserveLessonKeys = lessonMarkers.map(
+  (marker) => reservePrefix + marker,
+);
+export const reserveMasteryKey = reservePrefix + "mastered";
+export const reserveDiagnosticKey = reservePrefix + "diagnostic";
 export const milestoneKeys = [
   ...lessonMarkers.map((marker) => progressKey + marker),
   progressKey + "mastered",
@@ -32,6 +38,9 @@ export const milestoneKeys = [
   ...savingsLessonKeys,
   savingsMasteryKey,
   savingsDiagnosticKey,
+  ...reserveLessonKeys,
+  reserveMasteryKey,
+  reserveDiagnosticKey,
 ];
 export function readProgress(read: (key: string) => string | null) {
   const done = (key: string) => read(key) === "1";
@@ -49,6 +58,9 @@ export function readProgress(read: (key: string) => string | null) {
     commitmentsRead: commitmentsLessonKeys.map(done),
     commitmentsMastered: done(commitmentsMasteryKey),
     commitmentsDiagnostic: diagnostic(commitmentsDiagnosticKey),
+    reserveRead: reserveLessonKeys.map(done),
+    reserveMastered: done(reserveMasteryKey),
+    reserveDiagnostic: diagnostic(reserveDiagnosticKey),
     savingsRead: savingsLessonKeys.map(done),
     savingsMastered: done(savingsMasteryKey),
     savingsDiagnostic: diagnostic(savingsDiagnosticKey),

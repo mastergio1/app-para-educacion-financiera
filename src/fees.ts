@@ -37,3 +37,7 @@ const decimal = new Intl.NumberFormat("es-VE", {
 export function usd(cents: number) {
   return (cents < 0 ? "−" : "") + "US$" + decimal.format(Math.abs(cents) / 100);
 }
+
+export function bs(cents: number) {
+  return "Bs " + decimal.format(cents / 100);
+}

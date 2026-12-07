@@ -79,3 +79,15 @@ La simulación permite modificar meta, ahorro inicial, plazo (1 a 52 semanas), p
 El botón de guardado conserva la simulación en el navegador. Los resultados del diagnóstico y la evaluación tienen claves locales separadas. La referencia de prueba para el simulador se encuentra en `tests/savings.test.ts` y los recorridos del módulo en `tests/meta.spec.ts`.
 
 [Captura de la meta de ahorro en móvil](docs/meta-movil.png)
+
+## Ahorra · Imprevistos, inflación y acceso a mi dinero
+
+El módulo 04 se abre desde Mi aula, Progreso o `/#ahorra-imprevistos`. Tres microlecciones y un simulador permiten comparar el precio anterior de una reparación con el precio actualizado y decidir qué parte de la reserva está disponible al vencer el pago. En la práctica se puede cambiar el aumento de precio y la fecha límite.
+
+En el ejemplo, una reparación presupuestada en Bs 1.000 en noviembre cuesta Bs 1.200 el 7 de diciembre de 2026 tras un aumento ficticio del 20 %. De la reserva familiar de Bs 1.500 solo se pueden usar Bs 900 ese día, por lo que faltan Bs 300. El 10 de diciembre se liberan Bs 600. Si el taller acepta ese plazo, después del pago quedan Bs 300.
+
+Todos los importes y porcentajes son sintéticos. El precio de un servicio ilustra el poder adquisitivo frente a ese gasto. El ejercicio no estima la inflación de Venezuela. La subida se aplica una sola vez, el precio permanece fijo hasta el pago y la segunda parte de la reserva está disponible desde el inicio del día indicado. El cálculo usa céntimos de bolívar y redondea al céntimo más próximo, con los empates hacia arriba.
+
+El diagnóstico es opcional. Para demostrar la competencia hay que acertar en un mismo caso nuevo el precio actualizado, el monto que falta al vencer y una decisión compatible con la reserva y el plazo. Hay tres variantes con explicaciones. Los resultados del diagnóstico, la lectura y la competencia se conservan por separado en el navegador. Las condiciones de la práctica vuelven al ejemplo al salir.
+
+[Captura del módulo de imprevistos en móvil](docs/imprevistos-movil.png)
