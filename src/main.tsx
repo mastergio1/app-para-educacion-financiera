@@ -48,7 +48,9 @@ import "@fontsource-variable/dm-sans/wght.css";
 import "@fontsource/ibm-plex-mono/latin-500.css";
 import "./style.css";
 import { RatesLab, FxLab, LabNavigation, labRoutes } from "./MarketScenarios";
-import { PulsePage, pulseRoute } from "./PulsePage";
+import { PulsePage } from "./PulsePage";
+import { pulseRoute } from "./pulseCatalog";
+import { PlansPage } from "./PlansPage";
 import { RadarLab } from "./RadarLab";
 import { BankLab } from "./BankLab";
 
@@ -63,6 +65,7 @@ import {
 } from "./curriculum/Curriculum";
 
 type Screen =
+  | "plans"
   | "curriculum"
   | "curriculumModule"
   | "home"
@@ -136,6 +139,7 @@ function SavingsLink() {
   );
 }
 function hashScreen(): Screen {
+  if (location.hash === "#planes") return "plans";
   if (location.hash === "#pensum") return "curriculum";
   if (location.hash.startsWith("#curso/") || location.hash === "#el-enjambre")
     return "curriculumModule";
@@ -368,7 +372,9 @@ function App() {
           </button>
           <nav aria-label="Navegación principal">
             <button
-              aria-current={screen !== "progress" ? "page" : undefined}
+              aria-current={
+                screen !== "progress" && screen !== "plans" ? "page" : undefined
+              }
               onClick={() => navigate("home")}
             >
               Mi aula
@@ -395,6 +401,9 @@ function App() {
               Mi aula <span>/</span>{" "}
               <a href="#pensum" className="curriculum-jump">
                 Pensum completo
+              </a>
+              <a className="curriculum-jump" href="#planes">
+                Comparar planes
               </a>
             </div>
             <section className="hero">
@@ -570,6 +579,7 @@ function App() {
         ) : (
           <div
             className={
+              screen === "plans" ||
               screen === "curriculum" ||
               screen === "curriculumModule" ||
               screen === "pulse" ||
@@ -591,6 +601,9 @@ function App() {
             <button className="back" onClick={() => navigate("home")}>
               ← Volver al aula
             </button>
+            {screen === "plans" && (
+              <PlansPage titleRef={titleRef} reviewMode={reviewMode} />
+            )}
             {screen === "curriculum" && (
               <Curriculum marks={milestones} titleRef={titleRef} />
             )}
@@ -1108,11 +1121,13 @@ function App() {
       <footer className="shell">
         <span>Rubicon Educación</span>
         <span>
-          {screen === "pulse"
-            ? "Lectura de fuentes primarias"
-            : screen === "newsPractice"
-              ? "Práctica con documentos ficticios"
-              : "Práctica con dinero ficticio"}
+          {screen === "plans"
+            ? "Catálogo de planes"
+            : screen === "pulse"
+              ? "Lectura de fuentes primarias"
+              : screen === "newsPractice"
+                ? "Práctica con documentos ficticios"
+                : "Práctica con dinero ficticio"}
         </span>
       </footer>
     </>

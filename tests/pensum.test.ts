@@ -112,3 +112,12 @@ test("las dos confusiones de cada microlección nueva tienen repreguntas propias
       assert.ok(hints.every((h) => h?.includes("¿") && h.endsWith("?")));
     }
 });
+
+test("el acceso gratuito de los 24 módulos es independiente de su estado editorial", () => {
+  assert.equal(catalog.filter((c) => c.access === "gratis").length, 24);
+  assert.equal(
+    catalog.filter((c) => c.access === "gratis" && c.status === "review")
+      .length,
+    16,
+  );
+});

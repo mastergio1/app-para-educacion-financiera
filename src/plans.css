@@ -1,0 +1,137 @@
+.plans {
+  max-width: 66rem;
+  margin: 1.6rem auto 3.5rem;
+}
+.plans h1 {
+  margin: 0;
+  font-size: clamp(2.45rem, 5vw, 4.4rem);
+  line-height: 1.05;
+  letter-spacing: -0.055em;
+}
+.plans .dek {
+  max-width: 66ch;
+  margin: 1rem 0 1.8rem;
+}
+.plan-cards {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.85rem;
+  align-items: stretch;
+}
+.plan-card {
+  padding: clamp(1.1rem, 2.25vw, 1.7rem);
+  border: 1px solid var(--line);
+  background: #f3f3ea;
+  border-radius: 0.75rem;
+}
+.plan-card h2 {
+  font-size: 1rem;
+  font-family: var(--mono);
+  margin: 0 0 1rem;
+}
+.plan-card .plan-price {
+  font-size: clamp(1.55rem, 2.8vw, 2.25rem);
+  line-height: 1.16;
+  font-weight: 650;
+  letter-spacing: -0.04em;
+  margin: 0.2rem 0 1rem;
+}
+.plan-card .hypothesis {
+  font-size: clamp(1.35rem, 2vw, 1.8rem);
+}
+.plan-card p {
+  margin: 0.7rem 0;
+}
+.plan-free {
+  color: #f5f6ed;
+  background: var(--ink);
+  border-color: var(--ink);
+}
+.plan-free .bank-link {
+  color: var(--lime);
+  margin: 0;
+}
+.plan-note,
+.plan-comparison small {
+  font-size: 0.9rem;
+  line-height: 1.5;
+}
+.plan-note {
+  color: #48594e;
+}
+.plan-free .plan-note {
+  color: #d4e4d4;
+}
+.plan-details-title {
+  margin: 2.1rem 0 0.8rem;
+  font-size: clamp(1.45rem, 3vw, 2rem);
+}
+.plan-comparison {
+  border-top: 1px solid var(--line);
+}
+.plan-comparison:last-child {
+  border-bottom: 1px solid var(--line);
+}
+.plan-comparison summary {
+  padding: 0.95rem 0.25rem;
+  font-size: 1.12rem;
+  font-weight: 650;
+  cursor: pointer;
+  color: var(--ink);
+}
+.plan-comparison summary::marker {
+  color: #47705a;
+}
+.plan-comparison dl {
+  margin: 0 0 1.2rem;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1.4rem;
+}
+.plan-comparison dl > div {
+  padding: 0.3rem 1.1rem;
+  border-left: 3px solid #a3ba99;
+}
+.plan-comparison dl > div + div {
+  border-color: #bf9e5e;
+}
+.plan-comparison dt {
+  font-family: var(--mono);
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+.plan-comparison dd {
+  margin: 0.45rem 0 0;
+}
+.plan-comparison dd p {
+  margin: 0 0 0.5rem;
+}
+.plan-comparison dd a {
+  color: var(--ink);
+  text-underline-offset: 0.2em;
+  display: inline-block;
+  margin-right: 1rem;
+  padding: 0.4rem 0;
+}
+.plan-comparison small {
+  display: block;
+  color: #48594e;
+}
+.plans :is(summary, a):focus-visible {
+  outline: 3px solid #9b711d;
+  outline-offset: 2px;
+}
+@media (max-width: 760px) {
+  .plan-cards {
+    grid-template-columns: 1fr;
+  }
+  .plan-card h2 {
+    margin-bottom: 0.5rem;
+  }
+}
+@media (max-width: 550px) {
+  .plan-comparison dl {
+    grid-template-columns: 1fr;
+    gap: 0.8rem;
+  }
+}

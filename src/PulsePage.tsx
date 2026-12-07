@@ -1,17 +1,15 @@
 import { curriculumNumber } from "./curriculum/catalog";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import type { RefObject } from "react";
-import { selectableIssues } from "./pulsePolicy";
+import {
+  editorialPreview as preview,
+  pulseCatalog as catalog,
+  pulseRoute,
+  issueHref,
+} from "./pulseCatalog";
 import type { PulseIssue } from "./pulsePolicy";
-import { approvedIssues } from "./pulseApproved";
-import { drafts } from "./pulseDrafts";
 import "./pulse.css";
 
-const preview = import.meta.env.MODE === "editorial";
-const catalog = preview
-  ? selectableIssues([...approvedIssues, ...drafts], "revision")
-  : selectableIssues(approvedIssues, "publico");
-export const pulseRoute = "#el-pulso";
 const courseLinks = {
   "04": ["Imprevistos, inflación y acceso a mi dinero", "#ahorra-imprevistos"],
   "05": ["Qué estoy comprando y cómo podría perder", "#aprende-instrumentos"],
@@ -30,7 +28,6 @@ function subscribe(callback: () => void) {
   window.addEventListener("hashchange", callback);
   return () => window.removeEventListener("hashchange", callback);
 }
-const issueHref = (e: PulseIssue) => pulseRoute + "/" + e.id;
 function Exercise({ issue }: { issue: PulseIssue }) {
   const [chosen, setChosen] = useState<number | null>(null);
   const { exercise } = issue;
@@ -79,8 +76,10 @@ function IssueReader({
       </a>
       <header className="pulse-heading">
         <p className="eyebrow">
-          {issue.kind === "dominical" ? "ANÁLISIS DOMINICAL" : "RADAR DIARIO"} ·{" "}
-          {issue.topic}
+          {issue.kind === "dominical"
+            ? "EMPRESA BAJO LA LUPA · RESUMEN EDUCATIVO"
+            : "RADAR DIARIO"}{" "}
+          · {issue.topic}
         </p>
         <h1 ref={heading} tabIndex={-1}>
           {issue.headline}
@@ -191,7 +190,8 @@ export function PulsePage({
             <section key={e.id} className="pulse-cover">
               <div>
                 <p className="eyebrow">
-                  ANÁLISIS DOMINICAL · {dateText(e.editionDate)}
+                  EMPRESA BAJO LA LUPA · RESUMEN DOMINICAL ·{" "}
+                  {dateText(e.editionDate)}
                 </p>
                 <h2>
                   <a

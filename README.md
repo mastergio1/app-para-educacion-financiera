@@ -12,6 +12,12 @@ npm run preview -- --outDir dist-editorial
 
 Abre la dirección que muestre Vite y entra en `/#pensum`. Para ir al proyecto final, usa `/#curso/proyecto-final`. Para abrir el simulador desde cualquiera de las distribuciones, usa `/#radar-carteras`. [Inventario por módulo](docs/pensum.md) · [Verificación y revisión pendiente](docs/audits/pensum-completo.md)
 
+## Planes y acceso al pensum
+
+Mi aula y el pensum enlazan a **Comparar planes** en `/#planes`. Los 24 módulos fundamentales, sus retos y el progreso pertenecen a Gratis. La disponibilidad de cada contenido depende de su revisión editorial. Plus presenta herramientas y formación propuestas a un precio hipotético de US$2,99 al mes. Institucional describe el acceso financiado por una entidad para su grupo. La beta permite consultar la comparación sin contratar servicios.
+
+[Alcance, estado y siguientes entregas](docs/planes.md) · [Catálogo en móvil](docs/planes-movil.png)
+
 ## Aprende · Lo que ganas y lo que te queda
 
 El módulo 14 se abre en la portada. Antes de estudiar se puede resolver un diagnóstico opcional. La app guarda la primera respuesta numérica válida como punto de partida. Tres microlecciones explican el rendimiento bruto, la comisión fija y el resultado neto. El alumno demuestra la competencia al resolver un caso con importes y resultado distintos a los del ejemplo. Una respuesta incorrecta muestra el cálculo y permite practicar con otra variante.
