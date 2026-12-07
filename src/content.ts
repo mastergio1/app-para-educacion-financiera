@@ -25,8 +25,10 @@ export const lessons = [
   },
 ];
 
+export const diagnosticFees = { capital: 2500, rate: 400, fee: 125 };
+
 export const challenges = [
-  { capital: 2000, rate: 500, fee: 150 },
+  { capital: 2000, rate: 500, fee: 175 },
   { capital: 4000, rate: 500, fee: 100 },
   { capital: 3000, rate: 1000, fee: 300 },
   { capital: 5000, rate: 400, fee: 350 },

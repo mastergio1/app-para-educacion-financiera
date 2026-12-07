@@ -570,3 +570,11 @@ footer {
     gap: 12px;
   }
 }
+
+.load-fallback {
+  padding-block: 3rem;
+}
+.fee-diagnostic {
+  display: block;
+  margin-top: 0.5rem;
+}
