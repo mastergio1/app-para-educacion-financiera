@@ -45,6 +45,7 @@ import "@fontsource-variable/dm-sans/wght.css";
 import "@fontsource/ibm-plex-mono/latin-500.css";
 import "./style.css";
 import { RatesLab, FxLab, LabNavigation, labRoutes } from "./MarketScenarios";
+import { PulsePage, pulseRoute } from "./PulsePage";
 import { RadarLab } from "./RadarLab";
 import { BankLab } from "./BankLab";
 
@@ -53,6 +54,7 @@ type Screen =
   | "lesson"
   | "challenge"
   | "progress"
+  | "pulse"
   | "radar"
   | "rates"
   | "fx"
@@ -116,6 +118,11 @@ function SavingsLink() {
   );
 }
 function hashScreen(): Screen {
+  if (
+    location.hash === pulseRoute ||
+    location.hash.startsWith(pulseRoute + "/")
+  )
+    return "pulse";
   if (location.hash === radarRoute) return "radar";
   if (location.hash === labRoutes.rates) return "rates";
   if (location.hash === labRoutes.fx) return "fx";
@@ -478,10 +485,22 @@ function App() {
               </p>
               <RadarLink />
             </section>
+            <section className="bank-invite">
+              <p className="eyebrow">LEE</p>
+              <h2>El Pulso · Radar Diario</h2>
+              <p>
+                Contrasta una noticia con su fuente y practica cómo interpretar
+                la cifra.
+              </p>
+              <a className="bank-link" href={pulseRoute}>
+                Abrir El Pulso
+              </a>
+            </section>
           </>
         ) : (
           <div
             className={
+              screen === "pulse" ||
               screen === "radar" ||
               screen === "rates" ||
               screen === "fx" ||
@@ -594,6 +613,7 @@ function App() {
             {(screen === "bank" || screen === "rates" || screen === "fx") && (
               <LabNavigation current={screen} />
             )}
+            {screen === "pulse" && <PulsePage titleRef={titleRef} />}
             {screen === "radar" && (
               <RadarLab
                 titleRef={titleRef}
@@ -926,7 +946,11 @@ function App() {
       </main>
       <footer className="shell">
         <span>Rubicon Educación</span>
-        <span>Práctica con dinero ficticio</span>
+        <span>
+          {screen === "pulse"
+            ? "Lectura de fuentes primarias"
+            : "Práctica con dinero ficticio"}
+        </span>
       </footer>
     </>
   );

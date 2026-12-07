@@ -12,7 +12,8 @@
     "test": "node --test tests/*.test.ts",
     "build": "npm run typecheck && vite build && node scripts/offline.mjs",
     "preview": "vite preview",
-    "test:e2e": "playwright test"
+    "test:e2e": "playwright test",
+    "build:editorial": "npm run typecheck && vite build --mode editorial --outDir dist-editorial && node scripts/offline.mjs dist-editorial"
   },
   "dependencies": {
     "@fontsource-variable/dm-sans": "^5.3.1",

@@ -162,3 +162,13 @@ Con pesos del 25 % el índice de concentración HHI es 0,25. Si solo Cacao cae u
 Un segundo ejercicio permite explorar la mayor caída desde un máximo previo. Se incluye la apertura como primera observación. El recorrido US$100 → US$80 → US$88 conserva una caída máxima del 20 %. Si falta un cierre se indica que el resultado se desconoce. Los recorridos mensuales son independientes del shock instantáneo.
 
 El reto ofrece tres casos. Para acreditar la competencia en el dispositivo hay que acertar en el mismo caso la comparación de concentración, la pérdida en dólares y la caída máxima en porcentaje. Los controles vuelven a R01 al salir. Los ejercicios funcionan sin conexión tras la primera carga completa. [Captura en móvil](docs/radar-carteras-movil.png)
+
+## El Pulso · Radar Diario
+
+Mi aula enlaza a `/#el-pulso`. Cada edición tiene enlace directo, documento primario fechado, cifras con unidad y período, una lectura de Rubicon, una pregunta abierta y un ejercicio que explica la respuesta. La portada distingue la fecha de la fuente de la fecha editorial. La selección del 7 de diciembre de 2026 incluye cuatro noticias y un análisis empresarial propuesto para el domingo 13.
+
+Para revisar los originales en local, ejecutar `npm run build:editorial` y `npm run preview -- --outDir dist-editorial`. Abrir la ruta `/#el-pulso` en la dirección que imprima Vite. El archivo y los ejercicios funcionan sin conexión después de la primera carga completa. Los documentos externos requieren conexión.
+
+El build habitual `npm run build` distribuye el catálogo de `src/pulseApproved.ts`. En esta entrega sigue vacío. Los originales se mantienen en `src/pulseDrafts.ts`. Para publicar una edición, una persona responsable debe revisar la versión exacta, registrar su nombre y la fecha, y mover el original al catálogo aprobado mediante un cambio revisado. Una edición con datos incompletos o sintéticos se excluye. El cambio de fecha del calendario no publica un borrador.
+
+[Portada en móvil](docs/pulso-movil.png) · [Análisis dominical en móvil](docs/pulso-dominical-movil.png)
