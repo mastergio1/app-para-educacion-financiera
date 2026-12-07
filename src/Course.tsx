@@ -42,11 +42,13 @@ export function Course({
   onMastered,
   content,
   cover,
+  extraPractice,
   practice,
   assessment,
 }: CourseProgress & {
   content: CourseContent;
   cover: ReactNode;
+  extraPractice?: ReactNode;
   practice: (openCase: () => void) => ReactNode;
   assessment: (
     diagnostic: boolean,
@@ -99,6 +101,7 @@ export function Course({
                 </button>
               </div>
             )}
+            {extraPractice}
             <p className="meta">
               3 microlecciones · {content.contextLabel ?? "Dinero ficticio"}
             </p>
