@@ -3,7 +3,10 @@ import { relative, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { readdir, readFile, writeFile } from "node:fs/promises";
 
-const dir = new URL("../dist/", import.meta.url);
+const dir = new URL(
+  process.argv[2] === "dist-editorial" ? "../dist-editorial/" : "../dist/",
+  import.meta.url,
+);
 const entries = await readdir(dir, { recursive: true, withFileTypes: true });
 const files = entries
   .filter((entry) => entry.isFile() && entry.name !== "sw.js")
