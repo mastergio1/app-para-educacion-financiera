@@ -77,14 +77,19 @@ export function Curriculum({
         Pensum completo
       </h1>
       <p className="dek">
-        24 módulos en cuatro pilares. Elige una habilidad y comprueba si puedes
-        aplicarla en un caso nuevo.
+        Los 24 módulos de los cuatro pilares pertenecen al plan Gratis. Elige
+        una habilidad y comprueba si puedes aplicarla en un caso nuevo.
       </p>
       <CourseSummary marks={marks} />
       <p>
         {reviewMode
           ? "En esta vista de revisión puedes probar los 24 módulos. Los 16 nuevos esperan aprobación para publicación."
           : "Puedes cursar los ocho módulos de la beta. Los demás están en revisión editorial."}
+      </p>
+      <p>
+        <a className="curriculum-jump" href="#planes">
+          Comparar planes
+        </a>
       </p>
       <div className="pillar-list">
         {pillars.map((pillar) => (

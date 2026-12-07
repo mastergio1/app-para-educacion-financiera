@@ -8,6 +8,7 @@ export interface Entry {
   route: string;
   prefix: string;
   status: "beta" | "review";
+  access: "gratis";
 }
 function entry(
   number: number,
@@ -17,6 +18,7 @@ function entry(
 ): Entry {
   return {
     number,
+    access: "gratis",
     id,
     title,
     pillar: pillars[Math.floor((number - 1) / 6)],
