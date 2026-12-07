@@ -28,3 +28,18 @@ La financiación institucional es una modalidad de acceso grupal. Una entidad po
 El primer entregable comercial verificable sería el par de piezas de Empresa bajo la lupa. La decisión pendiente es si el valor adicional del informe y de la práctica avanzada justifica US$2,99 al mes. El tutor queda como posibilidad futura.
 
 [Reglas del catálogo de planes](../src/PlansPage.tsx) · [Pruebas de los dos modos de distribución](../tests/planes.spec.ts)
+
+## Verificación del candidato
+
+El candidato de aplicación `302d97deed09988d50289eaf1ce28a75969455a0` parte de `31c2297`. Antes de añadir la página, las pruebas nuevas detectaron la ausencia de la clasificación gratuita y de los enlaces a Planes en ambas distribuciones.
+
+| Comprobación | Resultado |
+| --- | --- |
+| `npm test` | 79 pruebas aprobadas, salida 0. |
+| `npm run build` | TypeScript y compilación habitual correctos, salida 0. |
+| `CHROMIUM_PATH=/usr/bin/chromium npm run test:e2e -- --workers=2` | 75 pruebas aprobadas, salida 0. El servidor de revisión compiló la versión editorial. |
+| Navegación real | Entrada desde el aula y el pensum, foco por teclado, enlaces básicos, regreso, recarga sin red y conservación de un logro anterior. |
+| Accesibilidad y diseño adaptable | Se comprobaron las secciones inicialmente visibles y todas desplegadas a 320, 390 y 1280 px con axe-core. No se detectaron infracciones de las reglas WCAG 2/2.1 A y AA ejecutadas ni desbordamiento horizontal en esas seis vistas. |
+| Dependencias | Se conservaron las dependencias y licencias existentes. npm audit informó cero vulnerabilidades conocidas. La consulta de incidencias abiertas del repositorio devolvió cero. |
+
+Las pruebas cubren el comportamiento del catálogo. La disposición a pagar y el interés de las instituciones siguen sin medirse. Para revertir el candidato se puede cerrar el PR en borrador o revertir su integración. Las claves del progreso son compatibles con la versión anterior.
