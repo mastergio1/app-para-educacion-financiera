@@ -9,7 +9,7 @@ La beta implementa el catálogo de Gratis, Plus e Institucional en `/#planes`. S
 | Pensum | Los 24 módulos fundamentales, 72 microlecciones, 24 retos y el seguimiento corresponden a Gratis. Los ocho habilitados en la compilación habitual y los 16 nuevos conservan sus rutas y claves. | Plus añadiría formación especializada en conducta financiera y gestión de carteras. |
 | Presupuesto y metas | Meta de ahorro en la beta. El presupuesto mensual se puede recorrer en la vista editorial. | Planificación avanzada por definir. |
 | Actualidad | Radar Diario pertenece a Gratis. Las noticias tienen fuentes, ejercicios y enlaces al aula. La vista editorial muestra borradores. | Radar Semanal gratuito con resumen, contexto, ejercicio y lección relacionada. Plus añadiría la biblioteca de investigaciones. |
-| Empresa bajo la lupa | Resumen dominical de Gratis. Se puede probar el borrador con los estados financieros de MercadoLibre y su enlace a la fuente primaria. | El informe completo sería la pieza principal de Plus. Incluiría modelo de negocio, estados financieros, riesgos y preguntas abiertas sobre emisores venezolanos o internacionales. |
+| Empresa bajo la lupa | Resumen dominical de Gratis. Se puede probar el borrador con los estados financieros de MercadoLibre y su enlace a la fuente primaria. | La vista editorial ya permite probar el informe Plus sobre MercadoLibre. Compara márgenes, contrasta caja y obligaciones y plantea una pregunta sobre el crédito. La serie dominical y su financiación siguen en estudio. |
 | El Enjambre | Escenarios básicos y ejercicios guiados gratuitos en revisión. | Más escenarios y comparaciones para Plus. |
 | Radar de Carteras | Simulación básica gratuita, con concentración, pérdidas por choque y caída desde un máximo. | Laboratorio Plus de siete dimensiones, con concentración, diversificación, pérdidas extremas, resistencia a choques, secuencia de rendimientos, exposición a factores y riesgo cambiario. |
 | Tutor | Las lecciones y retos usan pistas y casos locales. | Posible ampliación de Plus, sujeta a disponibilidad autorizada. |
@@ -20,16 +20,16 @@ La financiación institucional es una modalidad de acceso grupal. Una entidad po
 
 ## Orden de implementación propuesto
 
-1. **Validar Empresa bajo la lupa con una misma empresa.** Preparar un resumen gratuito y un informe completo como borradores independientes vinculados a las mismas fuentes. Usar el resumen para explicar el negocio y una cifra. En el informe, dejar que el alumno siga el dato hasta el estado financiero, compare dos períodos e indique qué información le falta. Observar qué parte de ese trabajo adicional valora.
+1. **Validar Empresa bajo la lupa con una misma empresa.** El resumen gratuito y el informe Plus de MercadoLibre ya se pueden comparar en la vista editorial. Observar con lectores si encuentran los renglones del informe anual, si justifican su interpretación y qué parte de la práctica adicional valoran. [Guía para revisar las dos piezas](informe-mercadolibre.md)
 2. **Completar el Radar Semanal gratuito.** Probar una edición manual que conecte noticias ya revisadas con una microlección y un ejercicio. Mantener el flujo de aprobación antes de publicar.
 3. **Ampliar los laboratorios por dimensión.** Reutilizar el simulador básico y ensayar primero la secuencia de rendimientos con dos recorridos reproducibles. Verificar los cálculos y cómo cambia la decisión antes de anunciar cada dimensión de Plus.
 4. **Probar la propuesta institucional y el precio individual por separado.** Acordar con una entidad de prueba qué grupo cubriría, durante cuánto tiempo y qué soporte requeriría. Si se aprueba el servicio, una entidad o un suscriptor podrían habilitar las mismas funciones adicionales. Para entregar informes privados, la comprobación de ese derecho se realizaría en el servidor. El catálogo actual no administra cuentas, beneficiarios ni pagos.
 
-El primer entregable comercial verificable sería el par de piezas de Empresa bajo la lupa. La decisión pendiente es si el valor adicional del informe y de la práctica avanzada justifica US$2,99 al mes. El tutor queda como posibilidad futura.
+La muestra de Empresa bajo la lupa permite poner a prueba la propuesta comercial. La decisión pendiente es si el valor adicional del informe y de la práctica avanzada justifica US$2,99 al mes. El tutor queda como posibilidad futura.
 
 [Reglas del catálogo de planes](../src/PlansPage.tsx) · [Pruebas de los dos modos de distribución](../tests/planes.spec.ts)
 
-## Verificación del candidato
+## Verificación inicial del catálogo
 
 El candidato de aplicación `302d97deed09988d50289eaf1ce28a75969455a0` parte de `31c2297`. Antes de añadir la página, las pruebas nuevas detectaron la ausencia de la clasificación gratuita y de los enlaces a Planes en ambas distribuciones.
 

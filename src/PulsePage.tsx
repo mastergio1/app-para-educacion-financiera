@@ -1,3 +1,4 @@
+import { CompanyReport } from "./CompanyReport";
 import { curriculumNumber } from "./curriculum/catalog";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import type { RefObject } from "react";
@@ -5,6 +6,8 @@ import {
   editorialPreview as preview,
   pulseCatalog as catalog,
   pulseRoute,
+  sampleIssue,
+  sampleHref,
   issueHref,
 } from "./pulseCatalog";
 import type { PulseIssue } from "./pulsePolicy";
@@ -130,6 +133,13 @@ function IssueReader({
           Cifras contrastadas el {dateText(issue.verifiedOn)}. {source.usage}
         </p>
       </section>
+      {preview && sampleHref && issue === sampleIssue && (
+        <p>
+          <a className="bank-link" href={sampleHref}>
+            Ver muestra del informe Plus
+          </a>
+        </p>
+      )}
       <Exercise key={issue.id} issue={issue} />
       <a className="bank-link" href={courseLinks[issue.course][1]}>
         Ir al módulo {curriculumNumber(issue.course)} ·{" "}
@@ -154,6 +164,8 @@ export function PulsePage({
     }
     last.current = hash;
   }, [hash, titleRef]);
+  if (preview && sampleIssue && hash === sampleHref)
+    return <CompanyReport issue={sampleIssue} titleRef={titleRef} />;
   if (selected)
     return (
       <IssueReader key={selected.id} issue={selected} heading={titleRef} />

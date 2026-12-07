@@ -16,6 +16,8 @@ Abre la dirección que muestre Vite y entra en `/#pensum`. Para ir al proyecto f
 
 Mi aula y el pensum enlazan a **Comparar planes** en `/#planes`. Los 24 módulos fundamentales, sus retos y el progreso pertenecen a Gratis. La disponibilidad de cada contenido depende de su revisión editorial. Plus presenta herramientas y formación propuestas a un precio hipotético de US$2,99 al mes. Institucional describe el acceso financiado por una entidad para su grupo. La beta permite consultar la comparación sin contratar servicios.
 
+En la vista editorial, **Empresa bajo la lupa** ofrece el resumen gratuito de MercadoLibre en `/#el-pulso/mercadolibre` y el informe Plus de muestra en `/#el-pulso/mercadolibre/informe`. Los dos se abren desde Planes. En el informe puedes comparar el resultado de 2024 con el de 2025 y comprobar tu lectura con los datos de 2023. [Fuente, cálculos y guía de revisión](docs/informe-mercadolibre.md)
+
 [Alcance, estado y siguientes entregas](docs/planes.md) · [Catálogo en móvil](docs/planes-movil.png)
 
 ## Aprende · Lo que ganas y lo que te queda
