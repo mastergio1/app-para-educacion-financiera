@@ -58,6 +58,7 @@ import {
   TodayCard,
   gameRoutes,
 } from "./game/GameUI";
+import { FirstLesson } from "./game/FirstLesson";
 import { RatesLab, FxLab, LabNavigation, labRoutes } from "./MarketScenarios";
 import { PulsePage } from "./PulsePage";
 import { pulseRoute } from "./pulseCatalog";
@@ -103,7 +104,8 @@ type Screen =
   | "chest"
   | "review"
   | "event"
-  | "season";
+  | "season"
+  | "intro";
 const gameScreens: Record<string, Screen> = {
   [gameRoutes.me]: "me",
   [gameRoutes.daily]: "daily",
@@ -111,6 +113,7 @@ const gameScreens: Record<string, Screen> = {
   [gameRoutes.review]: "review",
   [gameRoutes.event]: "event",
   [gameRoutes.season]: "season",
+  [gameRoutes.intro]: "intro",
 };
 const labKeys = new Set([
   bankMasteryKey,
@@ -670,6 +673,9 @@ function App() {
             <button className="back" onClick={() => navigate("home")}>
               ← Volver al inicio
             </button>
+            {screen === "intro" && (
+              <FirstLesson game={game} titleRef={titleRef} />
+            )}
             {screen === "me" && (
               <MeScreen game={game} marks={milestones} titleRef={titleRef} />
             )}

@@ -1,0 +1,127 @@
+/**
+ * El primer minuto en Rubicon: sugerir el país, la primera lección de 8 tarjetas
+ * («¿Dónde está mi dinero?») y la invitación a instalar la app.
+ */
+
+/** Zonas horarias que delatan el país de un paquete. */
+const zoneCountry: Array<[RegExp, string]> = [
+  [/^America\/Caracas$/, "ve"],
+  [/^America\/Bogota$/, "co"],
+  [
+    /^America\/(Mexico_City|Monterrey|Merida|Cancun|Chihuahua|Ciudad_Juarez|Hermosillo|Mazatlan|Tijuana|Matamoros|Ojinaga|Bahia_Banderas)$/,
+    "mx",
+  ],
+  [/^America\/(Argentina\/.+|Buenos_Aires|Cordoba|Mendoza)$/, "ar"],
+  [/^America\/Lima$/, "pe"],
+  [/^(Europe\/Madrid|Atlantic\/Canary|Africa\/Ceuta)$/, "es"],
+];
+const regionCountry: Record<string, string> = { VE: "ve", CO: "co", MX: "mx", AR: "ar", PE: "pe", ES: "es" };
+
+/**
+ * País sugerido según la zona horaria y el idioma del teléfono. Nada sale del
+ * dispositivo. Si no se reconoce, «neutro» (montos en US$).
+ */
+export function suggestCountry(timeZone: string | undefined, languages: readonly string[] = []): string {
+  if (timeZone) for (const [zone, id] of zoneCountry) if (zone.test(timeZone)) return id;
+  for (const lang of languages) {
+    const region = lang.split("-")[1]?.toUpperCase();
+    if (region && regionCountry[region]) return regionCountry[region];
+  }
+  return "neutro";
+}
+
+export function deviceCountry(): string {
+  try {
+    return suggestCountry(Intl.DateTimeFormat().resolvedOptions().timeZone, navigator.languages ?? [navigator.language]);
+  } catch {
+    return "neutro";
+  }
+}
+
+// ---------- La primera lección ----------
+
+/** Saldos de referencia en US$: banco y efectivo se muestran en moneda local; la billetera, en dólares. */
+export type Place = "bank" | "wallet" | "cash";
+export const places: Record<Place, { name: string; icon: string; usd: boolean }> = {
+  bank: { name: "Cuenta del banco", icon: "🏦", usd: false },
+  wallet: { name: "Billetera digital", icon: "📱", usd: true },
+  cash: { name: "Efectivo", icon: "💵", usd: false },
+};
+export const introOpening: Record<Place, number> = { bank: 160, wallet: 15, cash: 20 };
+/** Pago de la comida en efectivo (tarjeta 3) y retiro del cajero (tarjeta 4). */
+export const introSpend = 20;
+export const introMove = 50;
+export const introIncome = 20;
+
+export function introBalances(step: number): Record<Place, number> {
+  const b = { ...introOpening };
+  if (step >= 3) b.cash -= introSpend;
+  if (step >= 4) {
+    b.bank -= introMove;
+    b.cash += introMove;
+  }
+  if (step >= 7) b.wallet += introIncome;
+  return b;
+}
+
+/** Orden correcto de mayor a menor, comparando todo en dólares. */
+export function introOrder(): Place[] {
+  return (Object.keys(introOpening) as Place[]).sort((a, b) => introOpening[b] - introOpening[a]);
+}
+
+/** Total en dólares de la tarjeta 7 y sus distractores, en orden creciente. */
+export function introTotal() {
+  const b = introBalances(7);
+  const total = b.bank + b.wallet + b.cash;
+  return { total, options: [total - introIncome, total, total + introIncome] };
+}
+
+// ---------- Instalar la app ----------
+
+interface InstallPromptEvent extends Event {
+  prompt: () => Promise<void>;
+  userChoice: Promise<{ outcome: "accepted" | "dismissed" }>;
+}
+let deferred: InstallPromptEvent | null = null;
+const listeners = new Set<() => void>();
+if (typeof window !== "undefined") {
+  // El navegador avisa una sola vez, al cargar: se guarda para ofrecerlo después de la primera lección.
+  window.addEventListener("beforeinstallprompt", (event) => {
+    event.preventDefault();
+    deferred = event as InstallPromptEvent;
+    listeners.forEach((l) => l());
+  });
+  window.addEventListener("appinstalled", () => {
+    deferred = null;
+    listeners.forEach((l) => l());
+  });
+}
+
+export function onInstallChange(listener: () => void) {
+  listeners.add(listener);
+  return () => {
+    listeners.delete(listener);
+  };
+}
+
+/** Cómo se puede instalar aquí: con el aviso del navegador, a mano en iPhone, o nada si ya está instalada. */
+export function installMode(): "prompt" | "ios" | "none" {
+  if (typeof window === "undefined") return "none";
+  const standalone =
+    window.matchMedia?.("(display-mode: standalone)").matches ||
+    (navigator as Navigator & { standalone?: boolean }).standalone === true;
+  if (standalone) return "none";
+  if (deferred) return "prompt";
+  if (/iPhone|iPad|iPod/.test(navigator.userAgent)) return "ios";
+  return "none";
+}
+
+export async function promptInstall() {
+  if (!deferred) return false;
+  const event = deferred;
+  deferred = null;
+  await event.prompt();
+  const choice = await event.userChoice;
+  listeners.forEach((l) => l());
+  return choice.outcome === "accepted";
+}

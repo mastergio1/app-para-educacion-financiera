@@ -60,7 +60,7 @@ import type { Game, Toast } from "./useGame.ts";
 import "./game.css";
 
 type TitleRef = RefObject<HTMLHeadingElement | null>;
-export const gameRoutes = { me: "#yo", daily: "#reto", chest: "#cofre", review: "#repaso", event: "#evento", season: "#temporada" };
+export const gameRoutes = { me: "#yo", daily: "#reto", chest: "#cofre", review: "#repaso", event: "#evento", season: "#temporada", intro: "#empieza" };
 
 // ---------- Barra del juego (cabecera) ----------
 
@@ -166,6 +166,7 @@ export function TodayCard({ game, marks, available }: { game: Game; marks: Marks
   const dailyDone = state.dailyDone === day;
   const chestOpen = state.chestWeek === weekOf(day);
   const eventOpen = state.eventWeek !== weekOf(day) && state.activeDays.length > 0;
+  const firstVisit = !state.introDone && state.activeDays.length === 0;
   return (
     <section className="today" aria-labelledby="today-title">
       <div className="today-top">
@@ -205,7 +206,17 @@ export function TodayCard({ game, marks, available }: { game: Game; marks: Marks
       <Quests game={game} />
       <WeekPlan day={day} />
       <div className={dailyDone ? "today-actions route-first" : "today-actions"}>
-        <a className={dailyDone ? "today-next" : "today-main"} href={gameRoutes.daily}>
+        {firstVisit && (
+          <a className="today-main first-lesson-link" href={gameRoutes.intro}>
+            <span className="big-icon" aria-hidden="true">👋</span>
+            <span>
+              <strong>Empieza aquí: ¿Dónde está mi dinero?</strong>
+              <small>Tu primera lección · 8 tarjetas · 4 minutos</small>
+            </span>
+            <span aria-hidden="true">→</span>
+          </a>
+        )}
+        <a className={dailyDone || firstVisit ? "today-next" : "today-main"} href={gameRoutes.daily}>
           <span className="big-icon" aria-hidden="true">{format.icon}</span>
           <span>
             <strong>{dailyDone ? "Practicar otra ronda" : "Reto del día"}</strong>
@@ -338,8 +349,12 @@ function Onboarding({ game, onDone }: { game: Game; onDone?: () => void }) {
         <strong>¡Buen comienzo! Personaliza tu ruta en 10 segundos.</strong> ¿Cuánto quieres practicar cada día?
       </p>
       <GoalPicker game={game} />
-      <p>¿Dónde vives? Así mostramos tu moneda en los retos.</p>
-      <CountryPicker game={game} />
+      {!game.state.introDone && (
+        <>
+          <p>¿Dónde vives? Así mostramos tu moneda en los retos.</p>
+          <CountryPicker game={game} />
+        </>
+      )}
       <button
         className="primary"
         onClick={() => (onDone ? onDone() : game.update((s) => ({ ...s, onboarded: true })))}
@@ -350,7 +365,7 @@ function Onboarding({ game, onDone }: { game: Game; onDone?: () => void }) {
   );
 }
 
-function GoalPicker({ game }: { game: Game }) {
+export function GoalPicker({ game }: { game: Game }) {
   return (
     <div className="pills" role="radiogroup" aria-label="Meta diaria">
       {goals.map((g) => (
@@ -368,7 +383,7 @@ function GoalPicker({ game }: { game: Game }) {
   );
 }
 
-function CountryPicker({ game }: { game: Game }) {
+export function CountryPicker({ game }: { game: Game }) {
   return (
     <div className="pills" role="radiogroup" aria-label="País">
       {packs.map((p) => (
@@ -1361,7 +1376,7 @@ export function RoundScreen({ game, mode, titleRef, marks }: { game: Game; mode:
   );
 }
 
-function Feedback({ correct, title, text, extra }: { correct: boolean; title?: string; text: string; extra?: string }) {
+export function Feedback({ correct, title, text, extra }: { correct: boolean; title?: string; text: string; extra?: string }) {
   return (
     <div className={correct ? "feedback right" : "feedback wrong"} role="status">
       <strong>{correct ? "✓ ¡Bien!" : "✗ Esta vez no"}</strong>

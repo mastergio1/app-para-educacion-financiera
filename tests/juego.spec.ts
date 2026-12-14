@@ -2,7 +2,7 @@ import { expect, test } from "@playwright/test";
 import type { Page } from "@playwright/test";
 import { eventRound, seasonRound } from "../src/game/daily.ts";
 import { weekOf } from "../src/game/engine.ts";
-import { fill, packById } from "../src/game/locale.ts";
+import { fill, local, packById } from "../src/game/locale.ts";
 
 async function playRound(page: Page) {
   for (let i = 0; i < 20; i++) {
@@ -248,4 +248,68 @@ test("un mes nuevo trae su reto de temporada aunque la semana no haya terminado"
   await expect(page.locator(".round-notes")).toContainText("reto de temporada ✓");
   await page.goto("/?hoy=2026-12-02#temporada");
   await expect(page.getByRole("heading", { level: 1 })).toContainText("Pago extra con cabeza");
+});
+
+test.describe("primera lección desde un teléfono en Colombia", () => {
+  test.use({ timezoneId: "America/Bogota", locale: "es-CO" });
+
+  test("sugiere el país, enseña en 8 tarjetas y enciende la racha", async ({ page }) => {
+    const co = packById("co");
+    await page.goto("/?hoy=2026-12-14");
+    const today = page.getByRole("region", { name: "Empieza tu racha hoy" });
+    await today.getByRole("link", { name: /Empieza aquí/ }).click();
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText("¿Dónde está mi dinero?");
+    await expect(page.getByRole("radio", { name: /Colombia/ })).toHaveAttribute("aria-checked", "true");
+    await page.getByRole("button", { name: /Empezar/ }).click();
+
+    // 1: curiosidad, sin respuesta mala.
+    await page.getByRole("button", { name: /Efectivo/ }).click();
+    await expect(page.locator(".feedback")).toContainText("no hay respuesta mala");
+    await page.getByRole("button", { name: /Siguiente/ }).click();
+
+    // 2: ordenar de mayor a menor, en pesos y dólares.
+    await expect(page.locator(".rate-line")).toContainText(`US$1 = ${local(1, co)}`);
+    const pick = page.locator(".places.pick");
+    await expect(pick).toContainText(local(160, co));
+    await pick.getByRole("button", { name: /Cuenta del banco/ }).click();
+    await pick.getByRole("button", { name: /Efectivo/ }).click();
+    await pick.getByRole("button", { name: /Billetera/ }).click();
+    await expect(page.locator(".feedback")).toContainText("¡Bien!");
+    await page.getByRole("button", { name: /Siguiente/ }).click();
+
+    // 3: qué saldo cambia al pagar en efectivo.
+    await page.getByRole("button", { name: /^💵 Efectivo/ }).click();
+    await page.getByRole("button", { name: /Siguiente/ }).click();
+    // 4: el retiro del cajero solo mueve el dinero.
+    await page.getByRole("button", { name: /solo lo moví/ }).click();
+    await page.getByRole("button", { name: /Siguiente/ }).click();
+    // 5: el término.
+    await expect(page.locator(".term-card")).toContainText("transferencia entre cuentas propias");
+    await page.getByRole("button", { name: /Entendido/ }).click();
+    // 6: mito.
+    await page.getByRole("button", { name: "Mito" }).click();
+    await page.getByRole("button", { name: /Siguiente/ }).click();
+    // 7: el total en dólares.
+    await page.getByRole("button", { name: "US$195" }).click();
+    await page.getByRole("button", { name: /Ver resultado/ }).click();
+
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText("Ya sabes dónde está tu dinero");
+    await expect(page.locator(".score")).toHaveText("5/5 correctas");
+    await expect(page.locator(".stat").first()).toContainText("+15");
+    await expect(page.locator(".round-notes")).toContainText("Logro: Primer paso");
+    // Elige la meta (el país ya quedó elegido).
+    await page.getByRole("radio", { name: /Intenso/ }).click();
+    await page.getByRole("button", { name: /Listo/ }).click();
+    await expect(page.getByRole("link", { name: /Seguir con el módulo 1/ })).toHaveAttribute("href", "#organiza-saldos");
+
+    await page.goto("/?hoy=2026-12-14");
+    await expect(page.getByRole("link", { name: /Empieza aquí/ })).toHaveCount(0);
+    await expect(page.getByRole("link", { name: /Mi juego: racha de 1 día/ })).toBeVisible();
+    // Después del reto del día ya no se vuelve a preguntar el país.
+    await page.getByRole("link", { name: /Reto del día/ }).click();
+    await expect(page.locator(".round-head")).toContainText("RETO DEL DÍA");
+    await playRound(page);
+    await expect(page.locator(".round.done")).toBeVisible();
+    await expect(page.getByRole("radio", { name: /Colombia/ })).toHaveCount(0);
+  });
 });

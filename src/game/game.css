@@ -1090,3 +1090,86 @@
 .venture-scene .decor.ground {
   bottom: 6px;
 }
+
+/* ---------- Primera lección (#empieza) ---------- */
+.today-main.first-lesson-link {
+  background: #17332b;
+  color: #fff;
+}
+.today-main.first-lesson-link small {
+  color: #d8e8c8;
+}
+.places {
+  display: grid;
+  gap: 8px;
+  margin: 12px 0;
+  padding: 0;
+  list-style: none;
+}
+.places li,
+.places.pick button {
+  display: grid;
+  grid-template-columns: auto 1fr auto auto;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 14px;
+  border-radius: 14px;
+  border: 2px solid var(--line);
+  background: #fff;
+}
+.places.pick li {
+  display: block;
+  padding: 0;
+  border: 0;
+  background: none;
+}
+.places.pick button {
+  width: 100%;
+  border-bottom-width: 4px;
+  font: inherit;
+  color: inherit;
+  text-align: left;
+}
+.places.pick button[aria-pressed="true"] {
+  border-color: #4c9a2a;
+  background: #f3faec;
+}
+.places.pick button:disabled {
+  cursor: default;
+}
+.places .tag {
+  padding: 4px 9px;
+  border-radius: 999px;
+  background: #e8f6dc;
+  font-size: 0.8rem;
+}
+.places li.is-hot {
+  border-color: var(--lime);
+}
+.rate-line {
+  margin: 4px 0 0;
+  font-family: var(--mono);
+}
+.term-card {
+  margin: 14px 0;
+  padding: 18px;
+  border-left: 5px solid var(--lime);
+  background: #fff;
+  font-size: 1.1rem;
+}
+.term-card p {
+  margin: 0;
+}
+.install-invite {
+  display: grid;
+  gap: 8px;
+  margin: 14px 0;
+  padding: 14px 16px;
+  border-radius: 16px;
+  border: 1px dashed var(--line);
+  background: #faf9f4;
+  text-align: left;
+}
+.install-invite p {
+  margin: 0;
+}

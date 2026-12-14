@@ -143,6 +143,8 @@ export interface GameState {
   eventWeek: string | null;
   /** Último día en que se jugó el reto de temporada (uno por semana). */
   seasonDay: string | null;
+  /** Día en que terminó la primera lección («¿Dónde está mi dinero?»). */
+  introDone: string | null;
 }
 
 /** Lo hecho en un día: actividades por tipo y aciertos. */
@@ -212,6 +214,7 @@ export function newGame(): GameState {
     questsDone: null,
     eventWeek: null,
     seasonDay: null,
+    introDone: null,
   };
 }
 
