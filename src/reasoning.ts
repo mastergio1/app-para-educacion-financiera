@@ -69,9 +69,9 @@ export function followUp(topic: Topic, prediction: string, reason: string) {
 }
 
 const directions = {
-  more: "Con más plata",
-  less: "Con menos plata",
-  same: "Con la misma plata",
+  more: "Con más dinero",
+  less: "Con menos dinero",
+  same: "Con el mismo dinero",
 };
 const compare = "La ganancia es menor que la comisión.";
 const countOne = "Un registro";
@@ -98,7 +98,7 @@ export const practice: Record<Topic, Practice> = {
     name: "Comisiones",
     scenario:
       "Empiezas con US$15. Ganas un 10 % en un período y pagas una sola comisión de US$2 al final.",
-    prediction: "¿Terminas con más plata, con menos o con los mismos US$15?",
+    prediction: "¿Terminas con más dinero, con menos o con los mismos US$15?",
     predictions: directions,
     reasons: {
       positive: "La tasa es positiva.",
@@ -155,10 +155,10 @@ export const practice: Record<Topic, Practice> = {
       },
     },
     wordHelp:
-      "La comisión es lo que te cobran por la operación. El saldo final es toda la plata que te queda.",
+      "La comisión es lo que te cobran por la operación. El saldo final es toda el dinero que te queda.",
     methodLabel: "Pista para hacer la cuenta",
     methodHelp:
-      "Calcula primero la ganancia del período. Después réstale la comisión. Un resultado negativo indica que terminas con menos plata.",
+      "Calcula primero la ganancia del período. Después réstale la comisión. Un resultado negativo indica que terminas con menos dinero.",
     worked:
       "El 10 % de US$15 son US$1,50. Al descontar US$2, el cambio neto es −US$0,50. Terminas con US$14,50.",
     takeaway:

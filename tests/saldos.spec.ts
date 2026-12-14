@@ -7,7 +7,7 @@ test("completa las lecciones, practica un registro y acredita solo un caso nuevo
   await page.goto("/");
   await page.getByRole("link", { name: "Abrir módulo de saldos" }).click();
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(
-    "¿Dónde está mi plata?",
+    "¿Dónde está mi dinero?",
   );
   await page.getByRole("button", { name: "Empezar las lecciones" }).click();
   await page.getByRole("button", { name: "Siguiente lección" }).click();

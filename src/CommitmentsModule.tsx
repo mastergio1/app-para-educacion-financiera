@@ -25,7 +25,7 @@ function day(iso: string) {
 const content: CourseContent = {
   pillar: "Organiza" as const,
   number: "02",
-  title: "¿Qué plata no debo comprometer?",
+  title: "¿Qué dinero no debo comprometer?",
   intro:
     "Tienes US$95 y esperas cobrar US$60 por un trabajo. Antes de hacer otra compra, revisa qué pagos vencen esta semana y cuánto dinero ya llegó.",
   skill: "Priorizar pagos",

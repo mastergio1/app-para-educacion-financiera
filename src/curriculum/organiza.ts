@@ -382,10 +382,10 @@ export const organiza: CourseUnit[] = [
     lessons: [
       l(
         "Elegir un medio de pago",
-        "En una feria hay mala señal. La compra cuesta Bs 80 y tienes Bs 100 en efectivo. El comercio acepta efectivo con vuelto o pago móvil confirmado.",
+        "En una feria hay mala señal. La compra cuesta Bs 80 y tienes Bs 100 en efectivo. El comercio acepta efectivo con cambio o pago móvil confirmado.",
         q(
           "¿Qué opción permite cerrar la compra ahora sin duplicarla?",
-          "Pagar en efectivo y comprobar el vuelto.",
+          "Pagar en efectivo y comprobar el cambio.",
           [
             "Enviar dos pagos móviles para que llegue uno.",
             "Entregar una foto de una transferencia anterior.",

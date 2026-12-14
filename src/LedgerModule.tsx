@@ -414,7 +414,7 @@ function Assessment({
 const content = {
   pillar: "Organiza" as const,
   number: "01",
-  title: "¿Dónde está mi plata?",
+  title: "¿Dónde está mi dinero?",
   intro:
     "Sigue tu dinero del banco a la cartera y descubre cuánto tienes en total cuando usas dos monedas.",
   skill: "Reconstruir un saldo",

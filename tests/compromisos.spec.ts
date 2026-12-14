@@ -7,7 +7,7 @@ test("organiza la semana, reintenta con otro caso y conserva la competencia sin 
   await page.goto("/");
   await page.getByRole("link", { name: "Abrir módulo de compromisos" }).click();
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(
-    "¿Qué plata no debo comprometer?",
+    "¿Qué dinero no debo comprometer?",
   );
   await page.getByRole("button", { name: "Empezar las lecciones" }).click();
   await page.getByRole("button", { name: "Siguiente lección" }).click();
@@ -94,7 +94,7 @@ test("en pantalla de 320 px se lee la portada y se puede acreditar un margen neg
   await page.setViewportSize({ width: 320, height: 700 });
   await page.goto("/#organiza-compromisos");
   await page
-    .getByRole("heading", { name: "¿Qué plata no debo comprometer?" })
+    .getByRole("heading", { name: "¿Qué dinero no debo comprometer?" })
     .waitFor();
   await page.evaluate(() => document.fonts.ready);
   expect(

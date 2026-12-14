@@ -1,0 +1,536 @@
+/**
+ * Motor de juego de Rubicon: racha flexible, puntos (XP), niveles, meta diaria
+ * y logros. Es puro: recibe el estado y la fecha y devuelve el estado nuevo.
+ * La interfaz lo guarda en el dispositivo (ver useGame.ts).
+ */
+
+export const gameKey = "rubicon:juego:v1";
+
+export type ActivityKind =
+  | "lesson"
+  | "mastered"
+  | "diagnostic"
+  | "lab"
+  | "daily"
+  | "review"
+  | "chest";
+
+/** Puntos por actividad. Nunca dependen de la velocidad. */
+export const xpFor: Record<ActivityKind, number> = {
+  lesson: 10,
+  mastered: 30,
+  diagnostic: 5,
+  lab: 30,
+  daily: 15,
+  review: 5,
+  chest: 50,
+};
+export const perfectBonus = 5;
+
+export const levels = [
+  { name: "Curioso", xp: 0 },
+  { name: "Ordenado", xp: 60 },
+  { name: "Ahorrador", xp: 160 },
+  { name: "Previsor", xp: 320 },
+  { name: "Analista", xp: 540 },
+  { name: "Estratega", xp: 840 },
+  { name: "Inversor informado", xp: 1240 },
+  { name: "Mentor", xp: 1760 },
+] as const;
+
+export const goals = [
+  { value: 1, name: "Relajado", detail: "1 actividad al día" },
+  { value: 2, name: "Normal", detail: "2 actividades al día" },
+  { value: 3, name: "Intenso", detail: "3 actividades al día" },
+] as const;
+export type Goal = 1 | 2 | 3;
+
+export const maxFreezes = 2;
+export const restDaysPerYear = 7;
+export const streakMilestones = [3, 7, 14, 30, 50, 100, 365];
+
+export interface Counters {
+  lessons: number;
+  masteries: number;
+  labs: number;
+  dailies: number;
+  perfectDailies: number;
+  scamsCaught: number;
+  scamRounds: number;
+  perfectScamRounds: number;
+  mythsRight: number;
+  offersRight: number;
+  cartsRight: number;
+  reviewsRescued: number;
+  chests: number;
+  calcStreak: number;
+  bestCalcStreak: number;
+  earlyActivities: number;
+  freezesUsed: number;
+  restUsed: number;
+}
+
+export interface ReviewCard {
+  id: string;
+  due: string;
+  /** 0: vuelve al día siguiente; 1: a los 3 días; 2: a los 7 días. */
+  step: number;
+}
+export const reviewIntervals = [1, 3, 7];
+
+export interface GameState {
+  version: 1;
+  xp: number;
+  goal: Goal;
+  /** Días (AAAA-MM-DD) con al menos una actividad completa. */
+  activeDays: string[];
+  /** Días cubiertos por un protector de racha. */
+  frozenDays: string[];
+  /** Días en modo descanso. */
+  restDays: string[];
+  /** Actividades completadas por día (solo se conservan los últimos 60 días). */
+  perDay: Record<string, number>;
+  freezes: number;
+  bestStreak: number;
+  /** Hitos de racha ya celebrados (para no repetirlos en la misma racha). */
+  celebrated: number[];
+  /** Logro → fecha en que se ganó. */
+  achievements: Record<string, string>;
+  /** Logros ganados que el usuario todavía no ha visto en «Yo». */
+  unseen: string[];
+  counters: Counters;
+  /** Semana (AAAA-MM-DD del lunes) en que se abrió el último cofre. */
+  chestWeek: string | null;
+  /** Domingos con cofre abierto, para «Domingo productivo». */
+  chestSundays: string[];
+  /** Retos del día por mes (AAAA-MM), para las temporadas. */
+  monthly: Record<string, number>;
+  /** Fecha del último reto del día completado. */
+  dailyDone: string | null;
+  /** Tarjetas falladas que vuelven en el repaso (1, 3 y 7 días). */
+  review: ReviewCard[];
+  /** Último día activo de una racha cuya pérdida ya se avisó. */
+  lostAfter: string | null;
+  /** Paquete de país elegido. */
+  country: string;
+  /** Tipo de emprendimiento del metajuego. */
+  venture: string;
+  /** Ya eligió meta y país en la bienvenida. */
+  onboarded: boolean;
+}
+
+export function emptyCounters(): Counters {
+  return {
+    lessons: 0,
+    masteries: 0,
+    labs: 0,
+    dailies: 0,
+    perfectDailies: 0,
+    scamsCaught: 0,
+    scamRounds: 0,
+    perfectScamRounds: 0,
+    mythsRight: 0,
+    offersRight: 0,
+    cartsRight: 0,
+    reviewsRescued: 0,
+    chests: 0,
+    calcStreak: 0,
+    bestCalcStreak: 0,
+    earlyActivities: 0,
+    freezesUsed: 0,
+    restUsed: 0,
+  };
+}
+
+export function newGame(): GameState {
+  return {
+    version: 1,
+    xp: 0,
+    goal: 2,
+    activeDays: [],
+    frozenDays: [],
+    restDays: [],
+    perDay: {},
+    freezes: maxFreezes,
+    bestStreak: 0,
+    celebrated: [],
+    achievements: {},
+    unseen: [],
+    counters: emptyCounters(),
+    chestWeek: null,
+    chestSundays: [],
+    monthly: {},
+    review: [],
+    lostAfter: null,
+    dailyDone: null,
+    country: "neutro",
+    venture: "cafe",
+    onboarded: false,
+  };
+}
+
+/** Lee el estado guardado; si está dañado o es de otra versión, empieza de cero. */
+export function parseGame(raw: string | null): GameState {
+  if (!raw) return newGame();
+  try {
+    const value = JSON.parse(raw) as Partial<GameState>;
+    if (value.version !== 1) return newGame();
+    const base = newGame();
+    return {
+      ...base,
+      ...value,
+      counters: { ...base.counters, ...(value.counters ?? {}) },
+    } as GameState;
+  } catch {
+    return newGame();
+  }
+}
+
+// ---------- Fechas (en la zona horaria del dispositivo) ----------
+
+export function dayOf(date: Date): string {
+  const y = date.getFullYear();
+  const m = String(date.getMonth() + 1).padStart(2, "0");
+  const d = String(date.getDate()).padStart(2, "0");
+  return `${y}-${m}-${d}`;
+}
+function parseDay(day: string) {
+  const [y, m, d] = day.split("-").map(Number);
+  return new Date(y, m - 1, d, 12);
+}
+export function addDays(day: string, n: number): string {
+  const date = parseDay(day);
+  date.setDate(date.getDate() + n);
+  return dayOf(date);
+}
+export function daysBetween(from: string, to: string): number {
+  return Math.round((parseDay(to).getTime() - parseDay(from).getTime()) / 864e5);
+}
+/** Lunes de la semana del día dado. */
+export function weekOf(day: string): string {
+  const date = parseDay(day);
+  const offset = (date.getDay() + 6) % 7;
+  return addDays(day, -offset);
+}
+export function isSunday(day: string) {
+  return parseDay(day).getDay() === 0;
+}
+
+// ---------- Racha ----------
+
+function covered(state: GameState) {
+  return new Set([...state.activeDays, ...state.frozenDays, ...state.restDays]);
+}
+
+/**
+ * Racha actual: días con actividad en una cadena sin cortes. Los días con
+ * protector o en descanso mantienen la cadena pero no suman.
+ * Si hoy todavía no hay actividad, la racha de ayer sigue viva.
+ */
+export function currentStreak(state: GameState, today: string): number {
+  const cover = covered(state);
+  const active = new Set(state.activeDays);
+  let day = cover.has(today) ? today : addDays(today, -1);
+  let count = 0;
+  while (cover.has(day)) {
+    if (active.has(day)) count++;
+    day = addDays(day, -1);
+  }
+  return count;
+}
+
+export function activeToday(state: GameState, today: string) {
+  return state.activeDays.includes(today);
+}
+
+/**
+ * Antes de registrar algo (o al abrir la app), cubre con protectores los días
+ * perdidos desde la última actividad hasta ayer, si alcanzan. Si faltan más
+ * días que protectores, la racha se corta y los protectores se conservan.
+ */
+export function syncDay(state: GameState, today: string): {
+  state: GameState;
+  usedFreezes: number;
+  lostStreak: number;
+} {
+  if (activeToday(state, today))
+    return { state, usedFreezes: 0, lostStreak: 0 };
+  const cover = covered(state);
+  const last = [...cover].filter((d) => d < today).sort().at(-1);
+  if (!last) return { state, usedFreezes: 0, lostStreak: 0 };
+  const gap = daysBetween(last, today) - 1;
+  if (gap <= 0) return { state, usedFreezes: 0, lostStreak: 0 };
+  const before = currentStreak(state, addDays(last, 1));
+  if (before === 0) return { state, usedFreezes: 0, lostStreak: 0 };
+  if (gap <= state.freezes) {
+    const frozen = Array.from({ length: gap }, (_, i) => addDays(last, i + 1));
+    return {
+      state: {
+        ...state,
+        freezes: state.freezes - gap,
+        frozenDays: [...state.frozenDays, ...frozen],
+        counters: {
+          ...state.counters,
+          freezesUsed: state.counters.freezesUsed + gap,
+        },
+      },
+      usedFreezes: gap,
+      lostStreak: 0,
+    };
+  }
+  // La racha se perdió: se avisa una sola vez y se reinician las celebraciones.
+  if (state.lostAfter === last) return { state, usedFreezes: 0, lostStreak: 0 };
+  return {
+    state: { ...state, celebrated: [], lostAfter: last },
+    usedFreezes: 0,
+    lostStreak: before,
+  };
+}
+
+/** Días de descanso usados en el año del día dado. */
+export function restUsedIn(state: GameState, today: string) {
+  const year = today.slice(0, 4);
+  return state.restDays.filter((d) => d.startsWith(year)).length;
+}
+
+/** Activa el modo descanso desde hoy por `days` días (si quedan en el año). */
+export function startRest(state: GameState, today: string, days: number) {
+  const available = restDaysPerYear - restUsedIn(state, today);
+  const n = Math.max(0, Math.min(days, available));
+  const existing = new Set(state.restDays);
+  const added: string[] = [];
+  for (let i = 0; i < n; i++) {
+    const day = addDays(today, i);
+    if (!existing.has(day) && !state.activeDays.includes(day)) added.push(day);
+  }
+  return {
+    ...state,
+    restDays: [...state.restDays, ...added].sort(),
+    counters: { ...state.counters, restUsed: state.counters.restUsed + added.length },
+  };
+}
+
+export function stopRest(state: GameState, today: string) {
+  return {
+    ...state,
+    restDays: state.restDays.filter((d) => d < today),
+  };
+}
+
+export function resting(state: GameState, today: string) {
+  return state.restDays.includes(today) && !activeToday(state, today);
+}
+
+// ---------- Niveles ----------
+
+export function levelOf(xp: number) {
+  let index = 0;
+  for (let i = 0; i < levels.length; i++) if (xp >= levels[i].xp) index = i;
+  const current = levels[index];
+  const next = levels[index + 1];
+  return {
+    index,
+    number: index + 1,
+    name: current.name,
+    next: next?.name ?? null,
+    progress: next ? (xp - current.xp) / (next.xp - current.xp) : 1,
+    toNext: next ? next.xp - xp : 0,
+  };
+}
+
+// ---------- Registro de actividad ----------
+
+export interface ActivityDetail {
+  /** Pilar al que pertenece (para el metajuego y los logros de dominio). */
+  pillar?: string;
+  /** Sin errores (da un bono). */
+  perfect?: boolean;
+  /** Cantidad (por ejemplo, tarjetas de repaso rescatadas). */
+  count?: number;
+  /** Hora local (0-23) para logros como «Madrugador». */
+  hour?: number;
+  /** Contadores adicionales a sumar. */
+  add?: Partial<Counters>;
+}
+
+export interface Reward {
+  xp: number;
+  goalReached: boolean;
+  streak: number;
+  /** Hito de racha alcanzado en esta actividad (3, 7, 14…), si hay. */
+  streakMilestone: number | null;
+  /** Protector ganado en esta actividad. */
+  freezeEarned: boolean;
+  levelUp: string | null;
+  achievements: string[];
+  firstOfDay: boolean;
+  usedFreezes: number;
+  lostStreak: number;
+}
+
+export function record(
+  previous: GameState,
+  kind: ActivityKind,
+  today: string,
+  detail: ActivityDetail = {},
+  evaluate: (state: GameState, today: string) => string[] = () => [],
+): { state: GameState; reward: Reward } {
+  const synced = syncDay(previous, today);
+  let state = synced.state;
+  const firstOfDay = !activeToday(state, today);
+  const count = detail.count ?? 1;
+  const xp = xpFor[kind] * count + (detail.perfect ? perfectBonus : 0);
+  const levelBefore = levelOf(state.xp).index;
+  const counters = { ...state.counters };
+  if (kind === "lesson") counters.lessons++;
+  if (kind === "mastered") counters.masteries++;
+  if (kind === "lab") counters.labs++;
+  let monthly = state.monthly;
+  if (kind === "daily") {
+    counters.dailies++;
+    if (detail.perfect) counters.perfectDailies++;
+    const month = today.slice(0, 7);
+    monthly = { ...monthly, [month]: (monthly[month] ?? 0) + 1 };
+  }
+  if (kind === "review") counters.reviewsRescued += count;
+  if (kind === "chest") counters.chests++;
+  if (detail.hour !== undefined && detail.hour < 7) counters.earlyActivities++;
+  for (const [key, value] of Object.entries(detail.add ?? {}))
+    counters[key as keyof Counters] += value as number;
+  counters.bestCalcStreak = Math.max(counters.bestCalcStreak, counters.calcStreak);
+
+  const activeDays = firstOfDay
+    ? [...state.activeDays, today].sort()
+    : state.activeDays;
+  // Un día en descanso que recibe actividad pasa a ser un día activo normal.
+  const restDays = state.restDays.filter((d) => d !== today);
+  const perDay: Record<string, number> = {};
+  const cutoff = addDays(today, -60);
+  for (const [day, n] of Object.entries(state.perDay))
+    if (day >= cutoff) perDay[day] = n;
+  const doneBefore = perDay[today] ?? 0;
+  perDay[today] = doneBefore + 1;
+
+  state = {
+    ...state,
+    xp: state.xp + xp,
+    activeDays,
+    restDays,
+    perDay,
+    counters,
+    monthly,
+  };
+  const streak = currentStreak(state, today);
+  let freezeEarned = false;
+  let streakMilestone: number | null = null;
+  if (firstOfDay) {
+    if (streak > 0 && streak % 7 === 0 && state.freezes < maxFreezes) {
+      state = { ...state, freezes: state.freezes + 1 };
+      freezeEarned = true;
+    }
+    const milestone = streakMilestones.find(
+      (m) => m === streak && !state.celebrated.includes(m),
+    );
+    if (milestone) {
+      streakMilestone = milestone;
+      state = { ...state, celebrated: [...state.celebrated, milestone] };
+    }
+  }
+  state = { ...state, bestStreak: Math.max(state.bestStreak, streak) };
+  const goalReached = doneBefore < state.goal && perDay[today] >= state.goal;
+  const levelAfter = levelOf(state.xp);
+  const won = evaluate(state, today).filter((id) => !(id in state.achievements));
+  if (won.length) {
+    const achievements = { ...state.achievements };
+    for (const id of won) achievements[id] = today;
+    state = { ...state, achievements, unseen: [...state.unseen, ...won] };
+  }
+  return {
+    state,
+    reward: {
+      xp,
+      goalReached,
+      streak,
+      streakMilestone,
+      freezeEarned,
+      levelUp: levelAfter.index > levelBefore ? levelAfter.name : null,
+      achievements: won,
+      firstOfDay,
+      usedFreezes: synced.usedFreezes,
+      lostStreak: synced.lostStreak,
+    },
+  };
+}
+
+/** Actividades hechas hoy y meta del día. */
+export function todayProgress(state: GameState, today: string) {
+  const done = state.perDay[today] ?? 0;
+  return { done, goal: state.goal, met: done >= state.goal };
+}
+
+/** Últimos `n` días con su estado, para el calendario de la racha. */
+export function calendar(state: GameState, today: string, n = 28) {
+  const active = new Set(state.activeDays);
+  const frozen = new Set(state.frozenDays);
+  const rest = new Set(state.restDays);
+  return Array.from({ length: n }, (_, i) => {
+    const day = addDays(today, i - n + 1);
+    const status = active.has(day)
+      ? "active"
+      : frozen.has(day)
+        ? "frozen"
+        : rest.has(day)
+          ? "rest"
+          : day === today
+            ? "today"
+            : "empty";
+    return { day, status } as const;
+  });
+}
+
+// ---------- Repaso espaciado ----------
+
+/** Agenda para mañana las tarjetas falladas (si ya estaban, reinicia su paso). */
+export function scheduleReview(state: GameState, ids: string[], today: string) {
+  const rest = state.review.filter((r) => !ids.includes(r.id));
+  const due = addDays(today, reviewIntervals[0]);
+  return {
+    ...state,
+    review: [...rest, ...ids.map((id) => ({ id, due, step: 0 }))],
+  };
+}
+
+/** Tarjetas de repaso que vencen hoy o antes. */
+export function dueReviews(state: GameState, today: string) {
+  return state.review.filter((r) => r.due <= today);
+}
+
+/**
+ * Resultado de una tarjeta de repaso. Acertar la rescata (suma XP) y la lleva
+ * al siguiente intervalo; tras el último sale del repaso. Fallar la reinicia.
+ */
+export function resolveReview(
+  state: GameState,
+  id: string,
+  correct: boolean,
+  today: string,
+): { state: GameState; rescued: boolean } {
+  const card = state.review.find((r) => r.id === id);
+  if (!card) return { state, rescued: false };
+  const others = state.review.filter((r) => r.id !== id);
+  if (!correct)
+    return {
+      state: { ...state, review: [...others, { id, due: addDays(today, 1), step: 0 }] },
+      rescued: false,
+    };
+  const step = card.step + 1;
+  if (step >= reviewIntervals.length)
+    return { state: { ...state, review: others }, rescued: true };
+  return {
+    state: {
+      ...state,
+      review: [...others, { id, due: addDays(today, reviewIntervals[step]), step }],
+    },
+    rescued: true,
+  };
+}

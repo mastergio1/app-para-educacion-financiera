@@ -16,14 +16,14 @@ test("comisiones distingue una predicción acertada por una regla equivocada", a
   await page.getByRole("link", { name: "Practicar con repreguntas" }).click();
   await choose(page, "Intentarlo por mi cuenta");
   await expect(page.getByText(/US\$14,50/)).toHaveCount(0);
-  await choose(page, "Con menos plata");
+  await choose(page, "Con menos dinero");
   await choose(page, "Siempre se pierde cuando hay comisión.");
   await expect(
     page.getByRole("heading", { name: /comisión bajara a US\$0,50/ }),
   ).toBeVisible();
-  await choose(page, "Con menos plata");
+  await choose(page, "Con menos dinero");
   await expect(page.getByRole("status")).toContainText("compara");
-  await choose(page, "Con más plata");
+  await choose(page, "Con más dinero");
   await expect(page.getByText(/US\$14,50/)).toBeVisible();
 });
 
@@ -125,7 +125,7 @@ test("la recomendación es por tema y se puede cambiar antes de responder el ret
   await page.getByText("Aclarar una palabra", { exact: true }).click();
   await expect(page.getByText(/La comisión es lo que te cobran/)).toBeVisible();
   await page.getByText("Pista para hacer la cuenta", { exact: true }).click();
-  await choose(page, "Con menos plata");
+  await choose(page, "Con menos dinero");
   await choose(page, "Gané US$1,50 y pagué US$2.");
   await amount(page, "1,50");
   await choose(

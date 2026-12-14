@@ -47,6 +47,17 @@ import { challenges, diagnosticFees, lessons } from "./content";
 import "@fontsource-variable/dm-sans/wght.css";
 import "@fontsource/ibm-plex-mono/latin-500.css";
 import "./style.css";
+import { catalog } from "./curriculum/catalog";
+import { useGame } from "./game/useGame";
+import type { ActivityKind } from "./game/engine";
+import {
+  GameBar,
+  MeScreen,
+  RoundScreen,
+  Toasts,
+  TodayCard,
+  gameRoutes,
+} from "./game/GameUI";
 import { RatesLab, FxLab, LabNavigation, labRoutes } from "./MarketScenarios";
 import { PulsePage } from "./PulsePage";
 import { pulseRoute } from "./pulseCatalog";
@@ -86,7 +97,38 @@ type Screen =
   | "reserve"
   | "instruments"
   | "news"
-  | "decision";
+  | "decision"
+  | "me"
+  | "daily"
+  | "chest"
+  | "review";
+const gameScreens: Record<string, Screen> = {
+  [gameRoutes.me]: "me",
+  [gameRoutes.daily]: "daily",
+  [gameRoutes.chest]: "chest",
+  [gameRoutes.review]: "review",
+};
+const labKeys = new Set([
+  bankMasteryKey,
+  ratesMasteryKey,
+  fxMasteryKey,
+  radarMasteryKey,
+]);
+const labNames: Record<string, string> = {
+  [bankMasteryKey]: "Laboratorio bancario",
+  [ratesMasteryKey]: "Laboratorio de tasas",
+  [fxMasteryKey]: "Laboratorio de devaluación",
+  [radarMasteryKey]: "Radar de Carteras",
+};
+/** Qué actividad del juego representa un hito guardado, y su nombre visible. */
+function activityOf(key: string): { kind: ActivityKind; label: string } {
+  if (labKeys.has(key)) return { kind: "lab", label: labNames[key] };
+  const entry = catalog.find((e) => key.startsWith(e.prefix));
+  const title = entry ? entry.title : "Rubicon";
+  if (key.endsWith("diagnostic")) return { kind: "diagnostic", label: "Diagnóstico" };
+  if (key.endsWith("mastered")) return { kind: "mastered", label: "¡Caso superado! " + title };
+  return { kind: "lesson", label: "Lección · " + title };
+}
 const bankRoute = labRoutes.bank;
 const ledgerRoute = "#organiza-saldos";
 const commitmentsRoute = "#organiza-compromisos";
@@ -139,6 +181,7 @@ function SavingsLink() {
   );
 }
 function hashScreen(): Screen {
+  if (location.hash in gameScreens) return gameScreens[location.hash];
   if (location.hash === "#planes") return "plans";
   if (location.hash === "#pensum") return "curriculum";
   if (location.hash.startsWith("#curso/") || location.hash === "#el-enjambre")
@@ -245,6 +288,10 @@ function App() {
   }
   const [milestones, setMilestones] = useState(storedMilestones);
   const progress = readProgress((key) => milestones.get(key) ?? null);
+  const game = useGame(milestones);
+  const availableModules = reviewMode
+    ? catalog
+    : catalog.filter((entry) => entry.status === "beta");
   const [canSave, setCanSave] = useState(true);
   const pendingWrites = useRef(new Map<string, string>());
   const [lesson, setLesson] = useState(0);
@@ -293,6 +340,14 @@ function App() {
     return () => window.removeEventListener("storage", sync);
   }, []);
   function save(key: string, value = "1") {
+    const before = milestones.get(key);
+    const isNew = diagnosticKeys.has(key)
+      ? before !== "right" && before !== "wrong"
+      : before !== "1" && value === "1";
+    if (isNew) {
+      const { kind, label } = activityOf(key);
+      game.award(kind, label, {}, new Map([[key, value]]));
+    }
     const pending = pendingWrites.current;
     if (!pending.has(key)) pending.set(key, value);
     const updates = new Map(pending);
@@ -370,6 +425,7 @@ function App() {
             </i>
             Rubicon<span>Educación</span>
           </button>
+          <GameBar game={game} />
           <nav aria-label="Navegación principal">
             <button
               aria-current={
@@ -397,6 +453,11 @@ function App() {
         )}
         {screen === "home" ? (
           <>
+            <TodayCard
+              game={game}
+              marks={milestones}
+              available={availableModules}
+            />
             <div className="crumb">
               Mi aula <span>/</span>{" "}
               <a href="#pensum" className="curriculum-jump">
@@ -485,7 +546,7 @@ function App() {
             </div>
             <section className="bank-invite">
               <p className="eyebrow">ORGANIZA · MÓDULO 01</p>
-              <h2>¿Dónde está mi plata?</h2>
+              <h2>¿Dónde está mi dinero?</h2>
               <p>
                 Reconstruye tu saldo entre el banco, el efectivo y los dólares.
               </p>
@@ -493,7 +554,7 @@ function App() {
             </section>
             <section className="bank-invite">
               <p className="eyebrow">ORGANIZA · MÓDULO 02</p>
-              <h2>¿Qué plata no debo comprometer?</h2>
+              <h2>¿Qué dinero no debo comprometer?</h2>
               <p>
                 Ordena los pagos de la semana y calcula cuánto queda libre
                 cuando cambia el ingreso.
@@ -601,6 +662,19 @@ function App() {
             <button className="back" onClick={() => navigate("home")}>
               ← Volver al aula
             </button>
+            {screen === "me" && (
+              <MeScreen game={game} marks={milestones} titleRef={titleRef} />
+            )}
+            {(screen === "daily" ||
+              screen === "chest" ||
+              screen === "review") && (
+              <RoundScreen
+                key={screen}
+                game={game}
+                mode={screen}
+                titleRef={titleRef}
+              />
+            )}
             {screen === "plans" && (
               <PlansPage titleRef={titleRef} reviewMode={reviewMode} />
             )}
@@ -938,7 +1012,7 @@ function App() {
                   Practicar el reto <span aria-hidden="true">→</span>
                 </button>
                 <section className="bank-invite">
-                  <h2>¿Dónde está mi plata?</h2>
+                  <h2>¿Dónde está mi dinero?</h2>
                   {progress.ledgerDiagnostic && (
                     <p>
                       {progress.ledgerDiagnostic === "right"
@@ -958,7 +1032,7 @@ function App() {
                   <LedgerLink />
                 </section>
                 <section className="bank-invite">
-                  <h2>¿Qué plata no debo comprometer?</h2>
+                  <h2>¿Qué dinero no debo comprometer?</h2>
                   {progress.commitmentsDiagnostic && (
                     <p>
                       {progress.commitmentsDiagnostic === "right"
@@ -1118,6 +1192,7 @@ function App() {
           </div>
         )}
       </main>
+      <Toasts game={game} />
       <footer className="shell">
         <span>Rubicon Educación</span>
         <span>

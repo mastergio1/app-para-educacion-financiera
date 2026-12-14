@@ -402,7 +402,7 @@ export const ahorra: CourseUnit[] = [
               "¿Qué información del calendario aporta el nombre de la tienda?",
           },
         ),
-        "Un calendario evita destinar antes al equipo la plata que se necesita para la inscripción. Compara fechas de cobro y pago.",
+        "Un calendario evita destinar antes al equipo el dinero que se necesita para la inscripción. Compara fechas de cobro y pago.",
       ),
       l(
         "Estimar aportes y restricciones",

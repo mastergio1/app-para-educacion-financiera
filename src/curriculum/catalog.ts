@@ -28,11 +28,11 @@ function entry(
   };
 }
 export const catalog: Entry[] = [
-  entry(1, "saldos", "¿Dónde está mi plata?", "#organiza-saldos"),
+  entry(1, "saldos", "¿Dónde está mi dinero?", "#organiza-saldos"),
   entry(
     2,
     "compromisos",
-    "¿Qué plata no debo comprometer?",
+    "¿Qué dinero no debo comprometer?",
     "#organiza-compromisos",
   ),
   entry(3, "presupuesto-mensual", "Mi presupuesto mensual"),

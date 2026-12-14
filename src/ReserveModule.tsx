@@ -25,7 +25,7 @@ const content: CourseContent = {
   caption: "Reparación de una bomba de agua · Bolívares ficticios",
   lessons: [
     {
-      title: "¿Qué compra hoy la misma plata?",
+      title: "¿Qué compra hoy el mismo dinero?",
       body: "En noviembre, Bs 1.000 alcanzaban para reparar la bomba. Si en diciembre el taller cobra 20 % más por el mismo trabajo, esos Bs 1.000 compran menos.",
       example: "Bs 1.000 + Bs 200 = Bs 1.200",
       note: "La inflación mide cómo cambia el nivel general de precios. Un presupuesto del taller sirve para revisar tu reserva frente a ese gasto. Medir la inflación de un país requiere observar muchos bienes y servicios.",
