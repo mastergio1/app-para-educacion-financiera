@@ -391,7 +391,7 @@ function Quests({ game }: { game: Game }) {
       <button className="quests-title" aria-expanded={open} aria-controls="quest-list" onClick={() => setOpen(!open)}>
         <strong>🏅 Misiones de hoy</strong>
         <small>
-          {doneAll ? "¡Completas! ✓" : `${doneCount}/${list.length} · las 3 dan +${questBonus} XP`}
+          {doneAll ? "¡Completas! ✓" : `${doneCount}/${list.length} · +${questBonus}\u00a0XP`}
         </small>
         <span aria-hidden="true">{open ? "▴" : "▾"}</span>
       </button>
