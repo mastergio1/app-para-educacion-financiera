@@ -198,3 +198,21 @@ test("el evento de la semana pide 2 de 3 para el trofeo y se juega una vez", asy
   await expect(page.locator(".venture")).toContainText("1 trofeo de eventos");
   await expect(page.locator(".venture")).toContainText("planta");
 });
+
+test("la temporada del mes tiene su reto semanal y cuenta para la insignia", async ({ page }) => {
+  await page.goto("/?hoy=2026-12-14#reto");
+  await playRound(page);
+  await page.goto("/?hoy=2026-12-14");
+  const strip = page.getByRole("link", { name: /Temporada de diciembre: Bono inteligente/ });
+  await expect(strip).toContainText("Reto especial de la semana");
+  await strip.click();
+  await expect(page.getByRole("heading", { level: 1 })).toContainText("Bono inteligente");
+  await expect(page.locator(".eyebrow").first()).toContainText("TEMPORADA DE DICIEMBRE");
+  await playRound(page);
+  await expect(page.locator(".round-notes")).toContainText("Insignia del mes: 1/5 retos del día y reto de temporada ✓");
+  await page.goto("/?hoy=2026-12-17#temporada");
+  await expect(page.getByRole("heading", { level: 1 })).toContainText("Reto de temporada hecho");
+  // La semana siguiente hay un reto nuevo.
+  await page.goto("/?hoy=2026-12-21");
+  await expect(page.getByRole("link", { name: /Temporada de diciembre/ })).toContainText("Reto especial de la semana");
+});

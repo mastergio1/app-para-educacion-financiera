@@ -4,6 +4,7 @@
  * cambian las cifras en cada partida, así nadie puede copiar la respuesta.
  */
 import { myths, quick, scams } from "./bank.ts";
+import { seasonOf, seasonQuestions } from "./seasons.ts";
 import type { MythItem, QuickQuestion, ScamItem } from "./types.ts";
 
 export type Format = "sort" | "cart" | "emergency" | "offer" | "fee" | "scam" | "myth";
@@ -642,6 +643,14 @@ export function cardFromId(id: string, salt: string, step = 0): Card | null {
   if (myth) return { kind: "myth", id, item: sibling(myths, myth) };
   const q = quick.find((m) => m.id === id);
   if (q) return quickCard(random, sibling(quick, q), id);
+  // Preguntas de temporada: desde el segundo repaso vuelve otra del mismo mes.
+  const month = /^temporada-(\d\d)-/.exec(id)?.[1];
+  const list = month ? (seasonQuestions[Number(month)] ?? []) : [];
+  const sq = list.find((m) => m.id === id);
+  if (sq) {
+    const others = list.filter((o) => o.id !== id);
+    return quickCard(random, step >= 1 && others.length ? pick(random, others) : sq, id);
+  }
   return null;
 }
 
@@ -686,6 +695,21 @@ export function chestRound(week: string, attempt = 0, maxModule = 24): Card[] {
   return shuffle(random, cards);
 }
 export const chestPass = 8;
+
+/** Reto de temporada de la semana: 3 preguntas del tema del mes y una tarjeta del formato destacado. */
+export function seasonRound(day: string, week: string, maxModule = 24): Card[] {
+  const season = seasonOf(day);
+  const random = rng(seedOf(`temporada:${week}`));
+  const themed = sample(random, seasonQuestions[season.month] ?? [], 3).map((q) => quickCard(random, q));
+  const f = season.featured;
+  const featured: Card[] =
+    f === "scam"
+      ? sample(random, upTo(scams, maxModule, 1), 1).map((item) => ({ kind: "scam", id: item.id, item }))
+      : f === "myth"
+        ? sample(random, upTo(myths, maxModule, 1), 1).map((item) => ({ kind: "myth", id: item.id, item }))
+        : numericCards(f, `temporada-${week}`, 1);
+  return [...themed, ...featured];
+}
 
 export const eventPass = 2;
 

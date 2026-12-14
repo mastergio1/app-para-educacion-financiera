@@ -74,11 +74,18 @@ export const achievements: Achievement[] = [
   { id: "glosario-andante", family: "Explorador", icon: "📚", title: "Glosario andante", how: "Abre 25 términos del glosario.", cheer: "Ya hablas el idioma del dinero.", soon: true },
   { id: "profe-por-un-dia", family: "Explorador", icon: "🧑‍🏫", title: "Profe por un día", how: "Invita a un amigo que termine su primera lección.", cheer: "Enseñar es la mejor forma de aprender.", soon: true },
   // Temporadas
-  { id: "temporada-01", family: "Temporada", icon: "🧾", title: "Cuesta de enero", how: "Completa 5 retos del día en enero.", cheer: "Enero no te ganó: presupuesto reconstruido.", month: 1 },
-  { id: "temporada-03", family: "Temporada", icon: "🛡️", title: "Mes del consumidor", how: "Completa 5 retos del día en marzo.", cheer: "Consumidor informado, consumidor protegido.", month: 3 },
-  { id: "temporada-07", family: "Temporada", icon: "⚽", title: "Copa del dinero", how: "Completa 5 retos del día en julio.", cheer: "Gol de media cancha a tus finanzas.", month: 7 },
-  { id: "temporada-11", family: "Temporada", icon: "🏷️", title: "Viernes sin trampa", how: "Completa 5 retos del día en noviembre.", cheer: "Las ofertas pasan; tu presupuesto queda.", month: 11 },
-  { id: "temporada-12", family: "Temporada", icon: "🎁", title: "Bono inteligente", how: "Completa 5 retos del día en diciembre.", cheer: "El bono de fin de año repartido con cabeza: deudas, ahorro y gustos.", month: 12 },
+  { id: "temporada-01", family: "Temporada", icon: "🧾", title: "Cuesta de enero", how: "En enero, completa 5 retos del día y el reto de temporada.", cheer: "Enero no te ganó: presupuesto reconstruido.", month: 1 },
+  { id: "temporada-02", family: "Temporada", icon: "🐜", title: "Cazador de hormigas", how: "En febrero, completa 5 retos del día y el reto de temporada.", cheer: "Los gastos pequeños ya no se esconden de ti.", month: 2 },
+  { id: "temporada-03", family: "Temporada", icon: "🛡️", title: "Mes del consumidor", how: "En marzo, completa 5 retos del día y el reto de temporada.", cheer: "Consumidor informado, consumidor protegido.", month: 3 },
+  { id: "temporada-04", family: "Temporada", icon: "☂️", title: "Colchón armado", how: "En abril, completa 5 retos del día y el reto de temporada.", cheer: "Cuando algo se rompa, tendrás con qué arreglarlo.", month: 4 },
+  { id: "temporada-05", family: "Temporada", icon: "🏷️", title: "Ojo de oferta", how: "En mayo, completa 5 retos del día y el reto de temporada.", cheer: "Sabes distinguir un descuento de un precio inflado.", month: 5 },
+  { id: "temporada-06", family: "Temporada", icon: "💳", title: "Deuda domada", how: "En junio, completa 5 retos del día y el reto de temporada.", cheer: "La deuda trabaja para ti, no al revés.", month: 6 },
+  { id: "temporada-07", family: "Temporada", icon: "⚽", title: "Copa del dinero", how: "En julio, completa 5 retos del día y el reto de temporada.", cheer: "Gol de media cancha a tus finanzas.", month: 7 },
+  { id: "temporada-08", family: "Temporada", icon: "🎒", title: "Útiles sin sustos", how: "En agosto, completa 5 retos del día y el reto de temporada.", cheer: "El regreso a clases cupo en el presupuesto.", month: 8 },
+  { id: "temporada-09", family: "Temporada", icon: "🔎", title: "Lupa en mano", how: "En septiembre, completa 5 retos del día y el reto de temporada.", cheer: "Ningún cobro escondido pasa sin que lo veas.", month: 9 },
+  { id: "temporada-10", family: "Temporada", icon: "🐷", title: "Ahorro primero", how: "En octubre, completa 5 retos del día y el reto de temporada.", cheer: "Primero te pagas a ti, después todo lo demás.", month: 10 },
+  { id: "temporada-11", family: "Temporada", icon: "🛒", title: "Viernes sin trampa", how: "En noviembre, completa 5 retos del día y el reto de temporada.", cheer: "Las ofertas pasan; tu presupuesto queda.", month: 11 },
+  { id: "temporada-12", family: "Temporada", icon: "🎁", title: "Bono inteligente", how: "En diciembre, completa 5 retos del día y el reto de temporada.", cheer: "El bono de fin de año repartido con cabeza: deudas, ahorro y gustos.", month: 12 },
 ];
 
 export const achievementById = new Map(achievements.map((a) => [a.id, a]));
@@ -120,8 +127,9 @@ export function evaluate(state: GameState, today: string, marks: Marks): string[
     emprendedor: pillars.every((n) => n >= 1),
     "proyecto-final": has(marks, "rubicon:proyecto-final:v1:mastered"),
   };
+  const seasonPlayed = state.seasonDay?.slice(0, 7) === today.slice(0, 7);
   for (const a of achievements)
-    if (a.month !== undefined) conditions[a.id] = a.month === month && thisMonth >= 5;
+    if (a.month !== undefined) conditions[a.id] = a.month === month && thisMonth >= 5 && seasonPlayed;
   return achievements
     .filter((a) => !a.soon && conditions[a.id])
     .map((a) => a.id);
@@ -151,7 +159,9 @@ export function progressOf(id: string, state: GameState, today: string, marks: M
   };
   const season = achievementById.get(id);
   if (season?.month !== undefined)
-    return season.month === Number(today.slice(5, 7)) ? [state.monthly[today.slice(0, 7)] ?? 0, 5] : null;
+    return season.month === Number(today.slice(5, 7))
+      ? [Math.min(state.monthly[today.slice(0, 7)] ?? 0, 5) + (state.seasonDay?.slice(0, 7) === today.slice(0, 7) ? 1 : 0), 6]
+      : null;
   const row = table[id];
   return row ? [Math.min(row[0], row[1]), row[1]] : null;
 }

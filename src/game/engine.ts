@@ -15,7 +15,8 @@ export type ActivityKind =
   | "practice"
   | "review"
   | "chest"
-  | "event";
+  | "event"
+  | "season";
 
 /** Puntos por actividad. Nunca dependen de la velocidad. */
 export const xpFor: Record<ActivityKind, number> = {
@@ -28,6 +29,7 @@ export const xpFor: Record<ActivityKind, number> = {
   review: 5,
   chest: 50,
   event: 20,
+  season: 15,
 };
 export const perfectBonus = 5;
 /** En el reto del día y la práctica, cada acierto suma esto además de la base. */
@@ -72,6 +74,7 @@ export interface Counters {
   sortsRight: number;
   practices: number;
   eventsDone: number;
+  seasonRounds: number;
   reviewsRescued: number;
   chests: number;
   calcStreak: number;
@@ -138,6 +141,8 @@ export interface GameState {
   questsDone: string | null;
   /** Semana (lunes) del último evento del emprendimiento resuelto. */
   eventWeek: string | null;
+  /** Último día en que se jugó el reto de temporada (uno por semana). */
+  seasonDay: string | null;
 }
 
 /** Lo hecho en un día: actividades por tipo y aciertos. */
@@ -166,6 +171,7 @@ export function emptyCounters(): Counters {
     sortsRight: 0,
     practices: 0,
     eventsDone: 0,
+    seasonRounds: 0,
     reviewsRescued: 0,
     chests: 0,
     calcStreak: 0,
@@ -205,6 +211,7 @@ export function newGame(): GameState {
     dayStats: {},
     questsDone: null,
     eventWeek: null,
+    seasonDay: null,
   };
 }
 
@@ -492,6 +499,7 @@ export function record(
   if (kind === "chest") counters.chests++;
   if (kind === "practice") counters.practices++;
   if (kind === "event") counters.eventsDone++;
+  if (kind === "season") counters.seasonRounds++;
   if (detail.hour !== undefined && detail.hour < 7) counters.earlyActivities++;
   for (const [key, value] of Object.entries(detail.add ?? {}))
     counters[key as keyof Counters] += value as number;

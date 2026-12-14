@@ -24,6 +24,7 @@ import {
   chestRound,
   dailyRound,
   eventRound,
+  seasonRound,
   formatFor,
   gradeCart,
   makeCart,
@@ -35,6 +36,7 @@ import {
 } from "../src/game/daily.ts";
 import { fill, local, packById, usd } from "../src/game/locale.ts";
 import { myths, quick, scams } from "../src/game/bank.ts";
+import { seasonOf, seasonQuestions, seasons } from "../src/game/seasons.ts";
 
 const day0 = "2026-12-01";
 function playDays(days: string[]) {
@@ -164,11 +166,44 @@ test("hay 30 logros que ya se pueden ganar y cada uno tiene ícono y frase", () 
   assert.equal(new Set(achievements.map((a) => a.id)).size, achievements.length);
 });
 
-test("la temporada solo se gana en su mes", () => {
+test("la temporada solo se gana en su mes, con 5 retos y el reto de temporada", () => {
   let state = newGame();
   for (let i = 0; i < 5; i++) state = record(state, "daily", "2026-12-10").state;
+  assert.ok(!evaluate(state, "2026-12-10", new Map()).includes("temporada-12"));
+  state = record({ ...state, seasonDay: "2026-12-10" }, "season", "2026-12-10").state;
+  assert.equal(state.counters.seasonRounds, 1);
   assert.ok(evaluate(state, "2026-12-10", new Map()).includes("temporada-12"));
   assert.ok(!evaluate(state, "2026-12-10", new Map()).includes("temporada-01"));
+  // Un reto de temporada de noviembre no cuenta para diciembre.
+  assert.ok(!evaluate({ ...state, seasonDay: "2026-11-30" }, "2026-12-10", new Map()).includes("temporada-12"));
+  assert.equal(achievements.filter((a) => a.month !== undefined).length, 12);
+});
+
+test("cada mes tiene su temporada con 4 preguntas y un reto semanal de 4 tarjetas", () => {
+  assert.equal(seasons.length, 12);
+  const ids = Object.values(seasonQuestions).flat().map((q) => q.id);
+  assert.equal(ids.length, 48);
+  assert.equal(new Set([...ids, ...quick.map((q) => q.id)]).size, 48 + quick.length);
+  for (const q of Object.values(seasonQuestions).flat()) {
+    assert.match(q.id, /^temporada-\d\d-[1-4]$/);
+    assert.equal(q.whyWrong?.length, 2, q.id);
+    assert.ok(!/la \{COSTO\}|su \{COSTO\}/.test(JSON.stringify(q)), q.id);
+  }
+  const text = JSON.stringify(seasonQuestions).toLowerCase();
+  for (const word of ["plata", "vuelto", "celular", "lana", "chamo", "pana", "black friday"])
+    assert.ok(!new RegExp(`\\b${word}\\b`, "u").test(text), word);
+  for (let m = 1; m <= 12; m++) {
+    const day = `2026-${String(m).padStart(2, "0")}-15`;
+    const week = weekOf(day);
+    const round = seasonRound(day, week);
+    assert.equal(round.length, 4, day);
+    assert.deepEqual(seasonRound(day, week), round);
+    // Las preguntas del tema vuelven en el repaso, y desde el segundo paso con otra del mismo mes.
+    const themed = round.find((c) => c.kind === "quick")!;
+    assert.equal(cardFromId(themed.id, "x")?.kind, "quick");
+    assert.ok(cardFromId(themed.id, "x", 1));
+  }
+  assert.equal(seasonOf("2026-12-14").name, "Bono inteligente");
 });
 
 test("en el Duelo de ofertas la respuesta es lo pagado en cuotas más cargos menos el contado", () => {
