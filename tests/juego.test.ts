@@ -60,7 +60,7 @@ test("un protector cubre un día perdido y la racha continúa", () => {
   const state = playDays([day0, addDays(day0, 1)]);
   const { state: next, reward } = record(state, "lesson", addDays(day0, 3));
   assert.equal(reward.usedFreezes, 1);
-  assert.equal(next.freezes, 1);
+  assert.equal(next.freezes, 0, "se empieza con un protector");
   assert.equal(currentStreak(next, addDays(day0, 3)), 3);
 });
 
@@ -68,7 +68,7 @@ test("si faltan más días que protectores, la racha se corta y los protectores 
   const state = playDays([day0, addDays(day0, 1)]);
   const { state: next, reward } = record(state, "lesson", addDays(day0, 5));
   assert.equal(reward.lostStreak, 2);
-  assert.equal(next.freezes, 2);
+  assert.equal(next.freezes, 1);
   assert.equal(currentStreak(next, addDays(day0, 5)), 1);
   // Abrir la app otra vez no repite el aviso.
   assert.equal(syncDay(syncDay(state, addDays(day0, 5)).state, addDays(day0, 6)).lostStreak, 0);
@@ -176,7 +176,8 @@ test("en el Duelo de ofertas la respuesta es lo pagado en cuotas más cargos men
     assert.equal(new Set(o.options).size, 3);
     assert.ok(o.options.includes(o.extra));
     assert.deepEqual(o.options, [...o.options].sort((a, b) => a - b));
-    if (o.zeroInterest) assert.equal(o.price % o.installments, 0, "«sin interés» sin dólar de redondeo");
+    if (o.zeroInterest) assert.equal(o.list % o.installments, 0, "«sin interés» sin dólar de redondeo");
+    assert.ok(o.annualRate > 0 && o.annualRate < 400, `costo anual ${o.annualRate}`);
     rank[o.options.indexOf(o.extra)]++;
   }
   // «Elige la mayor» ya no funciona: la correcta cae en cada puesto al menos 1 de cada 5 veces.
@@ -258,9 +259,10 @@ test("abrir el cofre regala un protector de racha", () => {
   const { reward, state } = record({ ...newGame(), freezes: 0 }, "chest", day0);
   assert.equal(reward.freezeEarned, true);
   assert.equal(state.freezes, 1);
-  const full = record(newGame(), "chest", day0).reward;
+  const full = record({ ...newGame(), freezes: 2 }, "chest", day0).reward;
   assert.equal(full.freezeEarned, false);
   assert.equal(full.freezeFull, true);
+  assert.equal(full.xp, record(newGame(), "chest", day0).reward.xp + 20, "con los protectores llenos da puntos extra");
 });
 
 test("una ronda extra suma XP por acierto sin contar para la temporada", () => {
@@ -281,13 +283,16 @@ test("el banco de retos tiene ids únicos y no usa palabras regionales", () => {
 
 test("los paquetes de país muestran la moneda local con la tasa del caso", () => {
   assert.equal(local(12, packById("ve")), "Bs 600");
-  assert.equal(local(1.5, packById("ve")), "Bs 75,00");
-  assert.equal(local(12, packById("es")), "12,00 €");
+  assert.equal(local(1.51, packById("ve")), "Bs 75,50");
+  assert.equal(local(1404, packById("es")), "1404 €");
+  assert.equal(local(12500, packById("es")), "12.500 €");
+  assert.equal(local(28.08, packById("es")), "28,08 €");
+  assert.equal(local(12, packById("es")), "12 €");
   assert.equal(local(450, packById("mx")), "MX$ 9,000");
   assert.equal(local(12, packById("co")), "COP 48.000");
   assert.equal(local(12, packById("neutro")), "US$12");
   assert.equal(usd(1.5), "US$1,50");
-  assert.equal(fill("Pagas {L:3} y {USD:3}", packById("mx")), "Pagas MX$ 60.00 y US$3");
+  assert.equal(fill("Pagas {L:3} y {USD:3}", packById("mx")), "Pagas MX$ 60 y US$3");
   assert.equal(packById("xx").id, "neutro");
 });
 

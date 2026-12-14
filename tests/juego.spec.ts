@@ -7,8 +7,8 @@ async function playRound(page: Page) {
     if (await page.locator(".cart").count()) {
       const items = page.locator(".cart button", { hasText: "marca del súper" });
       for (let j = 0; j < (await items.count()); j++) await items.nth(j).click();
-      await page.getByRole("button", { name: /^Pagar con/ }).click();
-    } else if (await page.locator(".sortlist").count()) {
+      await page.getByRole("button", { name: "Pagar en caja" }).click();
+    } else if (await page.locator(".sortlist .sides").count()) {
       const rows = page.locator(".sortlist li");
       for (let j = 0; j < (await rows.count()); j++) await rows.nth(j).getByRole("button", { name: "Tengo" }).click();
       await page.getByRole("button", { name: "Comprobar" }).click();
@@ -39,10 +39,15 @@ test("el reto del día suma puntos, enciende la racha y otorga el primer logro",
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Ordena el dinero");
   await playRound(page);
   await expect(page.locator(".score")).toContainText("correctas");
-  await expect(page.locator(".toasts")).toContainText("Logro: Primer paso");
+  // El cierre muestra la recompensa sin avisos repetidos encima.
+  await expect(page.locator(".round-notes")).toContainText("Logro: Primer paso");
+  await expect(page.locator(".toasts .toast")).toHaveCount(0);
   await expect(page.locator(".tomorrow")).toContainText("Carrito al límite");
+  // «Otra ronda» nunca adelanta el formato de mañana.
+  await expect(page.getByRole("button", { name: /Otra ronda/ })).not.toContainText("Carrito al límite");
   await page.getByRole("radio", { name: /Venezuela/ }).click();
-  await page.getByRole("button", { name: "Listo" }).click();
+  await page.getByRole("button", { name: /Listo/ }).click();
+  await expect(page.getByRole("button", { name: /Listo/ })).toHaveCount(0);
   await expect(page.getByRole("link", { name: /Mi juego: racha de 1 día/ })).toBeVisible();
   await page.goto("/?hoy=2026-12-14");
   await expect(page.getByRole("link", { name: /Practicar otra ronda/ })).toBeVisible();
@@ -78,7 +83,7 @@ test("el carrito muestra precios en la moneda del país elegido", async ({ page 
   await page.goto("/?hoy=2026-12-15#reto");
   await expect(page.locator(".cart")).toContainText("COP");
   await expect(page.locator(".cart")).toContainText("marca del súper");
-  await expect(page.getByRole("button", { name: "Pagar con Bre-B" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Pagar en caja" })).toBeVisible();
 });
 
 test("Caza la comisión: tocar la línea del costo escondido explica cuánto cuesta al año", async ({ page }) => {
@@ -115,4 +120,27 @@ test("el calendario de Yo va de lunes a domingo", async ({ page }) => {
   await expect(page.locator(".cal")).toHaveCount(28);
   await expect(page.locator(".cal.future")).toHaveCount(4);
   await expect(page.locator(".badge-progress").first()).toBeVisible();
+});
+
+test("un amigo abre el enlace del reto y juega la misma ronda", async ({ page }) => {
+  await page.goto("/?hoy=2026-12-17&duelo=" + encodeURIComponent("offer~2026-12-17~24~2~3") + "#reto");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Duelo de ofertas");
+  await expect(page.locator(".pitch")).toContainText("Tu amigo hizo 2/3");
+  await expect(page.locator(".round-head")).toContainText("RETO DE UN AMIGO");
+  await playRound(page);
+  await expect(page.locator(".duel-result")).toContainText(/amigo|Empate/);
+  // El enlace para retar a otro lleva la misma ronda.
+  const share = await page.getByRole("link", { name: /Reta a un amigo/ }).getAttribute("href");
+  expect(decodeURIComponent(share ?? "")).toContain("offer~2026-12-17~24~");
+});
+
+test("el cofre de un usuario nuevo trae un protector de premio", async ({ page }) => {
+  await page.goto("/?hoy=2026-12-16#cofre");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Cofre semanal");
+  await page.evaluate(() => {
+    const key = "rubicon:juego:v1";
+    const state = JSON.parse(localStorage.getItem(key) ?? "{}");
+    localStorage.setItem(key, JSON.stringify({ ...state, freezes: 1 }));
+  });
+  await expect(page.locator(".round-head")).toContainText("COFRE SEMANAL");
 });

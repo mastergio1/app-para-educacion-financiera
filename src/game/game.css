@@ -918,3 +918,62 @@
     animation: none;
   }
 }
+
+/* Revisión de la fase 2 */
+.toast {
+  font: inherit;
+  text-align: left;
+  border: 0;
+}
+.toast.big {
+  border: 2px solid var(--lime);
+}
+.badge-progress b {
+  display: block;
+  text-align: center;
+}
+.round .primary.next {
+  position: sticky;
+  bottom: 12px;
+  z-index: 5;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.18);
+}
+.cart-total {
+  position: sticky;
+  bottom: 0;
+  z-index: 4;
+  padding: 8px 0;
+  background: #faf9f4;
+}
+.sortlist .tag {
+  padding: 6px 10px;
+  border-radius: 999px;
+  font-size: 0.8rem;
+  font-weight: 700;
+}
+.sortlist .tag.has {
+  background: #e8f6dc;
+}
+.sortlist .tag.owes {
+  background: #fde8e3;
+}
+.duel-result {
+  margin: 4px 0 0;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: #faf9f4;
+  border: 1px solid var(--line);
+  font-weight: 600;
+}
+.duel-result.win {
+  background: #f7fbe9;
+  border-color: #b9d76b;
+}
+.weekstrip {
+  list-style: none;
+  padding: 0;
+}
+.round-next {
+  display: grid;
+  gap: 10px;
+}

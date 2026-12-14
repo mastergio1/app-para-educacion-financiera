@@ -84,6 +84,8 @@ export interface ReviewCard {
   /** 0: vuelve al día siguiente; 1: a los 3 días; 2: a los 7 días. */
   step: number;
 }
+/** Puntos extra del cofre cuando los protectores ya están llenos. */
+export const chestFullBonus = 20;
 export const reviewIntervals = [1, 3, 7, 14, 30];
 
 export interface GameState {
@@ -165,7 +167,8 @@ export function newGame(): GameState {
     frozenDays: [],
     restDays: [],
     perDay: {},
-    freezes: maxFreezes,
+    // Empieza con uno: el segundo se gana con la racha o abriendo el cofre.
+    freezes: 1,
     bestStreak: 0,
     celebrated: [],
     achievements: {},
@@ -450,12 +453,17 @@ export function record(
   let freezeEarned = false;
   let freezeFull = false;
   let streakMilestone: number | null = null;
-  // Abrir el cofre semanal regala un protector de racha.
+  // Abrir el cofre semanal regala un protector de racha o, si ya están llenos, puntos extra.
+  let bonus = 0;
   if (kind === "chest") {
     if (state.freezes < maxFreezes) {
       state = { ...state, freezes: state.freezes + 1 };
       freezeEarned = true;
-    } else freezeFull = true;
+    } else {
+      freezeFull = true;
+      bonus = chestFullBonus;
+      state = { ...state, xp: state.xp + bonus };
+    }
   }
   if (firstOfDay) {
     if (streak > 0 && streak % 7 === 0) {
@@ -484,7 +492,7 @@ export function record(
   return {
     state,
     reward: {
-      xp,
+      xp: xp + bonus,
       goalReached,
       streak,
       streakMilestone,
@@ -537,12 +545,12 @@ export function calendar(state: GameState, today: string, weeks = 4) {
 // ---------- Repaso espaciado ----------
 
 /** Agenda para mañana las tarjetas falladas (si ya estaban, reinicia su paso). */
-export function scheduleReview(state: GameState, ids: string[], today: string) {
+export function scheduleReview(state: GameState, ids: string[], today: string, step = 0) {
   const rest = state.review.filter((r) => !ids.includes(r.id));
-  const due = addDays(today, reviewIntervals[0]);
+  const due = addDays(today, reviewIntervals[step]);
   return {
     ...state,
-    review: [...rest, ...ids.map((id) => ({ id, due, step: 0 }))],
+    review: [...rest, ...ids.map((id) => ({ id, due, step }))],
   };
 }
 

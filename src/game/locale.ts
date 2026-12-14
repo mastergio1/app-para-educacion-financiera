@@ -19,6 +19,10 @@ export interface CountryPack {
   decimals: 0 | 2;
   /** Separador de miles y decimal del país. */
   thousands: "." | ",";
+  /** Cifras desde las que se agrupan los miles (en España, 1404 € pero 12.500 €). */
+  groupFrom?: 4 | 5;
+  /** Nombre local del costo total de un crédito (CAT, TAE, CFT…). */
+  costRate: string;
   instantPay: string;
   /** Pago extra de diciembre que reciben muchos asalariados. */
   yearEndBonus: string;
@@ -38,6 +42,7 @@ export const packs: CountryPack[] = [
     caseRate: 1,
     decimals: 2,
     thousands: ".",
+    costRate: "tasa de costo anual",
     instantPay: "transferencia instantánea",
     yearEndBonus: "bono de fin de año",
     regulator: "el regulador de valores de tu país",
@@ -52,6 +57,7 @@ export const packs: CountryPack[] = [
     caseRate: 50,
     decimals: 2,
     thousands: ".",
+    costRate: "tasa de costo anual",
     instantPay: "Pago Móvil",
     yearEndBonus: "utilidades",
     regulator: "SUNAVAL",
@@ -66,6 +72,7 @@ export const packs: CountryPack[] = [
     caseRate: 4000,
     decimals: 0,
     thousands: ".",
+    costRate: "tasa efectiva anual",
     instantPay: "Bre-B",
     yearEndBonus: "prima de diciembre",
     regulator: "la Superintendencia Financiera",
@@ -80,6 +87,7 @@ export const packs: CountryPack[] = [
     caseRate: 20,
     decimals: 2,
     thousands: ",",
+    costRate: "CAT (costo anual total)",
     instantPay: "transferencia SPEI",
     yearEndBonus: "aguinaldo",
     regulator: "la CNBV",
@@ -94,6 +102,7 @@ export const packs: CountryPack[] = [
     caseRate: 1000,
     decimals: 0,
     thousands: ".",
+    costRate: "CFT (costo financiero total)",
     instantPay: "transferencia o QR",
     yearEndBonus: "aguinaldo de diciembre",
     regulator: "la CNV",
@@ -108,6 +117,7 @@ export const packs: CountryPack[] = [
     caseRate: 4,
     decimals: 2,
     thousands: ",",
+    costRate: "TCEA (tasa de costo efectivo anual)",
     instantPay: "Yape o Plin",
     yearEndBonus: "gratificación de diciembre",
     regulator: "la SMV",
@@ -123,6 +133,8 @@ export const packs: CountryPack[] = [
     caseRate: 1,
     decimals: 2,
     thousands: ".",
+    groupFrom: 5,
+    costRate: "TAE (tasa anual equivalente)",
     instantPay: "Bizum",
     yearEndBonus: "paga extra de diciembre",
     regulator: "la CNMV",
@@ -134,19 +146,19 @@ export const packById = (id: string) =>
   packs.find((p) => p.id === id) ?? packs[0];
 
 /** Formato numérico: punto de miles y coma decimal (o al revés, según el país). */
-export function formatNumber(value: number, decimals: 0 | 2, thousands: "." | "," = ".") {
+export function formatNumber(value: number, decimals: 0 | 2, thousands: "." | "," = ".", groupFrom: 4 | 5 = 4) {
   const fixed = Math.abs(value).toFixed(decimals);
   const [int, dec] = fixed.split(".");
   const decimal = thousands === "." ? "," : ".";
-  const grouped = int.replace(/\B(?=(\d{3})+(?!\d))/g, thousands);
+  const grouped = int.length < groupFrom ? int : int.replace(/\B(?=(\d{3})+(?!\d))/g, thousands);
   return (value < 0 ? "−" : "") + grouped + (dec ? decimal + dec : "");
 }
 
 /** Muestra un importe en US$ sin decimales innecesarios. */
-export function usd(dollars: number) {
+export function usd(dollars: number, pack?: CountryPack) {
   const decimals = Number.isInteger(dollars) ? 0 : 2;
   const sign = dollars < 0 ? "−" : "";
-  return sign + "US$" + formatNumber(Math.abs(dollars), decimals);
+  return sign + "US$" + formatNumber(Math.abs(dollars), decimals, pack?.thousands, pack?.groupFrom);
 }
 
 /**
@@ -154,19 +166,28 @@ export function usd(dollars: number) {
  * paquete internacional devuelve el importe en US$.
  */
 export function local(dollars: number, pack: CountryPack) {
-  if (!pack.symbol) return usd(dollars);
+  if (!pack.symbol) return usd(dollars, pack);
   const amount = dollars * pack.caseRate;
-  const decimals = pack.decimals === 2 && Number.isInteger(amount) && amount >= 100 ? 0 : pack.decimals;
-  const number = formatNumber(amount, decimals, pack.thousands);
+  // Sin «,00» en cifras redondas, para que no convivan «60,00» y «1.200» en la misma tarjeta.
+  const decimals = pack.decimals === 2 && Number.isInteger(Math.round(amount * 100) / 100) ? 0 : pack.decimals;
+  const number = formatNumber(amount, decimals, pack.thousands, pack.groupFrom);
   return pack.symbolAfter ? number + "\u00a0" + pack.symbol : pack.symbol + "\u00a0" + number;
 }
 
 /**
  * Reemplaza las plantillas del texto: {L:n} es un importe de referencia en US$
- * que se muestra en moneda local; {USD:n} siempre en dólares.
+ * que se muestra en moneda local; {USD:n} siempre en dólares. {PAGO} es el pago
+ * instantáneo del país, {SUPERVISOR} a quién reportar fraudes, {REGULADOR} el
+ * regulador de valores, {BONO} el pago extra de diciembre y {COSTO} el nombre
+ * local del costo total de un crédito.
  */
 export function fill(text: string, pack: CountryPack) {
   return text
     .replace(/\{L:(-?[\d.]+)\}/g, (_, n) => local(Number(n), pack))
-    .replace(/\{USD:(-?[\d.]+)\}/g, (_, n) => usd(Number(n)));
+    .replace(/\{USD:(-?[\d.]+)\}/g, (_, n) => usd(Number(n), pack))
+    .replace(/\{PAGO\}/g, pack.instantPay)
+    .replace(/\{SUPERVISOR\}/g, pack.bankRegulator)
+    .replace(/\{REGULADOR\}/g, pack.regulator)
+    .replace(/\{BONO\}/g, pack.yearEndBonus)
+    .replace(/\{COSTO\}/g, pack.costRate);
 }

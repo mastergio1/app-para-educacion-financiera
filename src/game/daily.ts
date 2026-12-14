@@ -15,7 +15,7 @@ export const weekdayNames = ["Lun", "Mar", "Mié", "Jue", "Vie", "Sáb", "Dom"];
 export const formats: Record<Format, { name: string; icon: string; pitch: string }> = {
   sort: { name: "Ordena el dinero", icon: "🗂️", pitch: "¿Lo tienes o lo debes? Ordénalo y mira cuánto vale lo tuyo." },
   cart: { name: "Carrito al límite", icon: "🛒", pitch: "Compra tu lista de la semana sin pasarte del presupuesto." },
-  emergency: { name: "Ruleta de imprevistos", icon: "🎡", pitch: "Gira la ruleta: ¿tu fondo de emergencia aguanta el golpe?" },
+  emergency: { name: "Imprevisto del día", icon: "☂️", pitch: "Pasó algo que no estaba en el plan. ¿Tu fondo de emergencia aguanta?" },
   offer: { name: "Duelo de ofertas", icon: "⚔️", pitch: "Contado contra cuotas: descubre cuánto pagas de más." },
   fee: { name: "Caza la comisión", icon: "🔎", pitch: "Toca la línea que esconde el costo antes de firmar." },
   scam: { name: "¿Estafa o no?", icon: "🚨", pitch: "Clasifica los mensajes antes de que te vacíen la cuenta." },
@@ -23,13 +23,23 @@ export const formats: Record<Format, { name: string; icon: string; pitch: string
 };
 
 export interface OfferData {
+  /** «surcharge»: cuotas con recargo. «discount»: descuento de contado contra cuotas «sin interés» al precio de lista. */
+  variant: "surcharge" | "discount";
+  /** Lo que pagas hoy de contado. */
   price: number;
+  /** Precio de lista (solo en «discount»). */
+  list: number;
+  /** Descuento de contado en % (solo en «discount»). */
+  discount: number;
   installments: number;
   payment: number;
+  /** Cargo único de gestión. */
   fee: number;
   /** true si el vendedor la anuncia «sin interés». */
   zeroInterest: boolean;
   extra: number;
+  /** Costo anual equivalente del financiamiento, en %. */
+  annualRate: number;
   /** Opciones en orden creciente. */
   options: number[];
 }
@@ -80,6 +90,10 @@ export interface SortItem {
 export interface SortData {
   items: SortItem[];
 }
+export interface WorthData extends SortData {
+  answer: number;
+  options: number[];
+}
 
 export type Card =
   | { kind: "scam"; id: string; item: ScamItem }
@@ -89,7 +103,8 @@ export type Card =
   | { kind: "cart"; id: string; data: CartData }
   | { kind: "fee"; id: string; data: FeeData }
   | { kind: "emergency"; id: string; data: EmergencyData }
-  | { kind: "sort"; id: string; data: SortData };
+  | { kind: "sort"; id: string; data: SortData }
+  | { kind: "worth"; id: string; data: WorthData };
 
 // ---------- Azar con semilla (misma ronda para el mismo día) ----------
 
@@ -130,8 +145,15 @@ function sample<T>(random: () => number, list: readonly T[], n: number) {
  * Tres opciones numéricas en orden creciente. La correcta cae al azar en el
  * puesto bajo, medio o alto, para que «elige la mayor» no funcione como truco.
  */
-export function numericOptions(random: () => number, answer: number, below: number[], above: number[], step = 10) {
-  const low = [...new Set(below.filter((v) => v >= 0 && v < answer))];
+export function numericOptions(
+  random: () => number,
+  answer: number,
+  below: number[],
+  above: number[],
+  step = 10,
+  allowZero = false,
+) {
+  const low = [...new Set(below.filter((v) => (allowZero ? v >= 0 : v > 0) && v < answer))];
   const high = [...new Set(above.filter((v) => v > answer))];
   const rank = Math.floor(random() * 3); // 0: la correcta es la menor; 2: la mayor
   const wantLow = rank;
@@ -145,44 +167,92 @@ export function numericOptions(random: () => number, answer: number, below: numb
 
 // ---------- Duelo de ofertas ----------
 
+/**
+ * Costo anual equivalente de recibir hoy `principal` y pagar `payment` durante
+ * `n` meses (la primera cuota en un mes). En %, redondeado a entero.
+ */
+export function annualCost(principal: number, payment: number, n: number) {
+  if (payment * n <= principal) return 0;
+  let lo = 0;
+  let hi = 1;
+  for (let k = 0; k < 60; k++) {
+    const r = (lo + hi) / 2;
+    let value = 0;
+    for (let t = 1; t <= n; t++) value += payment / (1 + r) ** t;
+    if (value > principal) lo = r;
+    else hi = r;
+  }
+  return Math.round(((1 + lo) ** 12 - 1) * 100);
+}
+
 export function makeOffer(seed: number): OfferData {
   const random = rng(seed);
   const installments = pick(random, [3, 6, 12] as const);
-  const surcharge = pick(random, [0, 0, 10, 15, 20, 25] as const);
-  const zeroInterest = surcharge === 0;
-  // «Sin interés» con un precio divisible entre las cuotas: así no aparece un dólar de redondeo.
-  const price = zeroInterest ? between(random, 120, 480, 60) : between(random, 100, 500, 20);
-  let fee = pick(random, [0, 5, 10, 15] as const) as number;
-  if (zeroInterest && fee === 0) fee = 8;
+  if (random() < 0.45) {
+    // Lo más común en la región: descuento por pagar de contado o cuotas «sin interés» al precio de lista.
+    const list = between(random, 120, 600, 60);
+    const discount = pick(random, [10, 15, 20] as const);
+    const price = (list * (100 - discount)) / 100;
+    const payment = list / installments;
+    const extra = list - price;
+    return {
+      variant: "discount",
+      price,
+      list,
+      discount,
+      installments,
+      payment,
+      fee: 0,
+      zeroInterest: true,
+      extra,
+      annualRate: annualCost(price, payment, installments),
+      options: numericOptions(random, extra, [0, Math.round(extra / 2)], [2 * extra, extra + payment, list], 10, true),
+    };
+  }
+  // Cuotas con recargo: más cuotas, más recargo.
+  const surcharge = pick(random, { 3: [5, 8, 10], 6: [10, 12, 15], 12: [18, 24, 30] }[installments]);
+  const price = between(random, 100, 500, 20);
+  const fee = pick(random, [0, 0, 5, 10] as const) as number;
   const payment = Math.ceil((price * (1 + surcharge / 100)) / installments);
   const interest = installments * payment - price;
   const extra = interest + fee;
-  const options = numericOptions(
-    random,
+  return {
+    variant: "surcharge",
+    price,
+    list: price,
+    discount: 0,
+    installments,
+    payment,
+    fee,
+    zeroInterest: false,
     extra,
-    [interest, fee, 0, Math.round(extra / 2)],
-    [extra + fee, extra + payment, 2 * extra, installments * payment + fee],
-  );
-  return { price, installments, payment, fee, zeroInterest, extra, options };
+    annualRate: annualCost(price - fee, payment, installments),
+    options: numericOptions(
+      random,
+      extra,
+      [interest, fee, Math.round(extra / 2)],
+      [extra + fee, extra + payment, 2 * extra, installments * payment + fee],
+    ),
+  };
 }
 
 // ---------- Carrito al límite ----------
 
 const groceries = [
-  { name: "Arroz", icon: "🍚", brand: 3, store: 2 },
-  { name: "Huevos", icon: "🥚", brand: 5, store: 4 },
+  { name: "Arroz", icon: "🍚", brand: 4, store: 2 },
+  { name: "Huevos", icon: "🥚", brand: 6, store: 4 },
   { name: "Leche", icon: "🥛", brand: 5, store: 3 },
-  { name: "Pan de molde", icon: "🍞", brand: 4, store: 3 },
-  { name: "Pasta", icon: "🍝", brand: 3, store: 2 },
-  { name: "Aceite", icon: "🫒", brand: 6, store: 4 },
-  { name: "Café", icon: "☕", brand: 7, store: 5 },
-  { name: "Detergente", icon: "🧺", brand: 8, store: 5 },
+  { name: "Pan", icon: "🍞", brand: 5, store: 3 },
+  { name: "Pasta", icon: "🍝", brand: 4, store: 2 },
+  { name: "Aceite", icon: "🫒", brand: 7, store: 4 },
+  { name: "Café", icon: "☕", brand: 8, store: 5 },
+  { name: "Detergente", icon: "🧺", brand: 9, store: 5 },
 ];
 const treats: CartItem[] = [
-  { name: "Galletas (3 paquetes)", icon: "🍪", price: 6, deal: "3×2: pagas 2" },
+  { name: "Galletas (3 paquetes)", icon: "🍪", price: 6, deal: "3×2: llevas 3 y pagas 2" },
   { name: "Bebida gaseosa", icon: "🥤", price: 3 },
-  { name: "Helado", icon: "🍨", price: 6, deal: "2×1 solo hoy" },
-  { name: "Papas fritas", icon: "🥔", price: 4 },
+  { name: "Helado (2 potes)", icon: "🍨", price: 6, deal: "2×1: llevas 2 y pagas 1" },
+  { name: "Bolsa de snacks", icon: "🥨", price: 3 },
   { name: "Chocolate", icon: "🍫", price: 4 },
 ];
 
@@ -191,8 +261,8 @@ export function makeCart(seed: number): CartData {
   const list = sample(random, groceries, 3);
   const cheapest = list.reduce((s, g) => s + g.store, 0);
   const priciest = list.reduce((s, g) => s + g.brand, 0);
-  // Alcanza con las marcas del súper, nunca con todas las marcas conocidas.
-  const budget = cheapest + Math.floor(random() * (priciest - cheapest));
+  // Alcanza con las marcas del súper y deja algo para un gusto, nunca para todas las marcas conocidas.
+  const budget = between(random, cheapest + 2, priciest - 1);
   const pairs = list.map((g) =>
     shuffle(random, [
       { name: `${g.name} · marca conocida`, icon: g.icon, price: g.brand, need: g.name },
@@ -226,13 +296,13 @@ const feeMakers: FeeMaker[] = [
       icon: "🏦",
       lines: [
         { label: "Depósito de sueldo", amount: between(random, 400, 900, 50), sign: "+" },
-        { label: "Compra en el supermercado", amount: between(random, 30, 80), sign: "−" },
-        { label: "Cuota de manejo de la cuenta", amount: fee, sign: "−" },
-        { label: "Transferencia a Ana", amount: between(random, 20, 60, 5), sign: "−" },
+        { label: "Compra en el supermercado (impuestos incluidos)", amount: between(random, 30, 80), sign: "−" },
+        { label: "Mantenimiento mensual de la cuenta", amount: fee, sign: "−" },
+        { label: "Transferencia a Ana · comisión 0", amount: between(random, 20, 60, 5), sign: "−" },
         { label: "Pago del recibo de luz", amount: between(random, 15, 40), sign: "−" },
       ],
       hidden: 2,
-      clue: `Una cuota de manejo de {L:${fee}} cada mes.`,
+      clue: `Un cargo de {L:${fee}} cada mes solo por mantener la cuenta.`,
       explanation: `Parece poco, pero son {L:${fee * 12}} al año solo por tener la cuenta. Compara: muchas cuentas digitales no cobran mantenimiento.`,
     };
   },
@@ -248,11 +318,11 @@ const feeMakers: FeeMaker[] = [
         { label: `Plazo: ${n} cuotas mensuales` },
         { label: "Tasa de interés: 0 %" },
         { label: "Cargo de gestión por cada cuota", amount: fee },
-        { label: "Primera cuota en 30 días" },
+        { label: "Sin comisión por pagar antes" },
       ],
       hidden: 3,
       clue: `El cargo de gestión se cobra en cada una de las ${n} cuotas.`,
-      explanation: `${n} × {L:${fee}} = {L:${n * fee}} de más. «0 % de interés» no siempre es gratis: suma todos los cargos antes de firmar.`,
+      explanation: `${n} × {L:${fee}} = {L:${n * fee}} de más. «0 % de interés» no siempre es gratis: compara la {COSTO}, que suma todos los cargos.`,
     };
   },
   (random) => {
@@ -261,14 +331,14 @@ const feeMakers: FeeMaker[] = [
       title: "Compra en una tienda del exterior",
       icon: "🌐",
       lines: [
-        { label: "Audífonos inalámbricos", amount: price },
-        { label: "Envío gratis" },
-        { label: "Comisión por compra internacional: 3 %" },
+        { label: "Auriculares inalámbricos", amount: price },
+        { label: "Impuestos incluidos en el precio" },
+        { label: "Comisión de tu tarjeta por compra internacional: 3 %" },
         { label: "Entrega en 10 días hábiles" },
       ],
       hidden: 2,
-      clue: "La tarjeta cobra un porcentaje extra por pagar en otro país.",
-      explanation: `El 3 % de {USD:${price}} se suma al precio. Revisa la letra chica de tu tarjeta antes de comprar en el exterior.`,
+      clue: "Tu tarjeta cobra un porcentaje extra por pagar en otra moneda.",
+      explanation: `El 3 % de {L:${price}} son {L:${Math.round(price * 3) / 100}} más. Revisa también si la aduana cobra al recibir el paquete.`,
     };
   },
   (random) => {
@@ -280,7 +350,7 @@ const feeMakers: FeeMaker[] = [
         { label: "Retiro en efectivo", amount: between(random, 40, 200, 20) },
         { label: "Cajero de otro banco: cargo por uso", amount: fee },
         { label: "Saldo disponible después del retiro", amount: between(random, 100, 500, 10) },
-        { label: "Gracias por usar nuestra red" },
+        { label: "Consulta de saldo: sin costo" },
       ],
       hidden: 1,
       clue: "Usar un cajero de otro banco tiene un cargo.",
@@ -294,7 +364,7 @@ const feeMakers: FeeMaker[] = [
       icon: "🎧",
       lines: [
         { label: "Prueba gratis por 7 días" },
-        { label: "Cancela cuando quieras" },
+        { label: "Cancela cuando quieras, sin cargo" },
         { label: "Luego se renueva sola cada mes", amount: monthly },
         { label: "Sin anuncios y con descargas" },
       ],
@@ -312,8 +382,8 @@ const feeMakers: FeeMaker[] = [
       lines: [
         { label: "Televisor de 43 pulgadas", amount: between(random, 250, 450, 10) },
         { label: `${n} cuotas mensuales` },
-        { label: "Seguro de protección de pagos (incluido)", amount: insurance },
-        { label: "Instalación gratis" },
+        { label: "Seguro de protección de pagos por cuota (incluido)", amount: insurance },
+        { label: "Garantía de fábrica de 1 año: incluida" },
       ],
       hidden: 2,
       clue: "Un seguro agregado por defecto que nadie te pidió elegir.",
@@ -334,9 +404,9 @@ const events = [
   { event: "Se rompió la pantalla del teléfono", icon: "📱", min: 60, max: 150 },
   { event: "Consulta médica y medicinas", icon: "🩺", min: 40, max: 120 },
   { event: "Reparación de la bicicleta", icon: "🚲", min: 30, max: 90 },
-  { event: "Este mes sube el alquiler", icon: "🏠", min: 30, max: 80 },
-  { event: "Se dañó la nevera", icon: "🧊", min: 150, max: 300 },
-  { event: "Hay que reemplazar la laptop para estudiar", icon: "💻", min: 200, max: 400 },
+  { event: "Pasaje urgente para visitar a un familiar", icon: "🚌", min: 40, max: 120 },
+  { event: "Se dañó el refrigerador", icon: "🧊", min: 150, max: 300 },
+  { event: "Hay que reemplazar la computadora portátil para estudiar", icon: "💻", min: 200, max: 400 },
 ];
 
 export function makeEmergency(seed: number): EmergencyData {
@@ -373,7 +443,7 @@ export function makeEmergency(seed: number): EmergencyData {
 // ---------- Ordena el dinero ----------
 
 const owned = [
-  { name: "Efectivo en la cartera", min: 10, max: 60 },
+  { name: "Efectivo en la billetera", min: 10, max: 60 },
   { name: "Saldo de la cuenta de ahorro", min: 100, max: 400 },
   { name: "Bicicleta que podrías vender", min: 80, max: 200 },
   { name: "Dinero que te debe un amigo", min: 20, max: 60 },
@@ -403,6 +473,16 @@ export function netWorth(data: SortData) {
   return { has, owes, net: has - owes };
 }
 
+/** Con lo que tienes y lo que debes ya ordenado, ¿cuánto es tu patrimonio? */
+export function makeWorth(seed: number): WorthData {
+  const random = rng(seed);
+  const data = makeSort(seed);
+  const { has, owes, net } = netWorth(data);
+  const pool = [-net, has, has + owes, net + 10, net - 10, net + 20].filter((v) => v !== net);
+  const picked = sample(random, [...new Set(pool)], 2);
+  return { ...data, answer: net, options: [net, ...picked].sort((a, b) => a - b) };
+}
+
 // ---------- Rondas ----------
 
 /** Formato del reto de un día según el día de la semana (lunes = Ordena el dinero). */
@@ -428,6 +508,7 @@ const numeric: Record<string, (seed: number) => Card> = {
   fee: (seed) => ({ kind: "fee", id: "", data: makeFee(seed) }),
   emergency: (seed) => ({ kind: "emergency", id: "", data: makeEmergency(seed) }),
   sort: (seed) => ({ kind: "sort", id: "", data: makeSort(seed) }),
+  worth: (seed) => ({ kind: "worth", id: "", data: makeWorth(seed) }),
 };
 
 /**
@@ -470,7 +551,7 @@ export function dailyRound(day: string, format = formatFor(day), maxModule = 24)
     return sample(random, upTo(myths, maxModule, 5), 5).map((item) => ({ kind: "myth", id: item.id, item }));
   const quickOnes = (n: number) => sample(random, upTo(quick, maxModule, n), n).map((q) => quickCard(random, q));
   if (format === "cart") return [...numericCards("cart", day, 1), ...quickOnes(2)];
-  if (format === "sort") return [...numericCards("sort", day, 2), ...quickOnes(1)];
+  if (format === "sort") return [...numericCards("sort", day, 2), ...numericCards("worth", day, 1)];
   if (format === "fee") {
     // Tres casos distintos de comisión escondida.
     const variants = sample(random, feeMakers.map((_, i) => i), 3);

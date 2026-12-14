@@ -86,7 +86,7 @@ export function useGame(marks: Marks) {
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   const award = useCallback(
-    (kind: ActivityKind, label: string, detail: ActivityDetail = {}, extraMarks?: Marks) => {
+    (kind: ActivityKind, label: string, detail: ActivityDetail = {}, extraMarks?: Marks, silent = false) => {
       const merged = extraMarks ? new Map([...marksRef.current, ...extraMarks]) : marksRef.current;
       const { state: next, reward } = record(
         stateRef.current,
@@ -96,6 +96,8 @@ export function useGame(marks: Marks) {
         (s, d) => evaluate(s, d, merged),
       );
       commit(next);
+      // En el cierre de una ronda la pantalla ya muestra la recompensa: sin avisos repetidos.
+      if (silent) return reward;
       const id = nextId.current++;
       setToasts((list) => [...list.slice(-2), { id, reward, label }]);
       window.setTimeout(() => setToasts((list) => list.filter((t) => t.id !== id)), 3200);

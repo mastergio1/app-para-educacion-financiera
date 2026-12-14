@@ -2,16 +2,26 @@
  * Banco de contenido de los formatos de juego de Rubicon:
  * «¿Estafa o no?», «¿Mito o realidad?» y las preguntas rápidas del Cofre semanal.
  *
- * Español neutro, importes solo en US$, nombres y entidades ficticias.
- * Contenido educativo: no es una recomendación de inversión.
+ * Español neutro, nombres y entidades ficticias. Contenido educativo: no es una
+ * recomendación de inversión.
+ *
+ * Plantillas (las reemplaza fill() en locale.ts según el país):
+ * - {L:n}: importe de referencia en US$ que se muestra en moneda local.
+ * - {USD:n}: importe que siempre se muestra en dólares.
+ * - {PAGO}, {SUPERVISOR}, {REGULADOR}, {BONO} y {COSTO}: nombres locales del pago
+ *   instantáneo, de a quién reportar fraudes, del regulador de valores, del pago
+ *   extra de diciembre y de la tasa de costo total de un crédito.
+ * No escribas importes literales («US$1.404»): en algunos países se leen como decimales.
+ * Evita poner artículos o «a» justo antes de una plantilla de nombre (el género cambia).
  *
  * Criterios para no regalar la respuesta:
  * - En «¿Estafa o no?», el remitente nunca delata si es legítimo (se puede falsificar)
  *   y el contexto que hace falta va en una línea «Contexto: …», escrita igual en
- *   estafas y en mensajes seguros.
+ *   estafas y en mensajes seguros. Hay mensajes seguros con enlaces.
  * - En «¿Mito o realidad?», hay realidades con palabras absolutas y mitos con
  *   palabras prudentes, para que el tono no indique la respuesta.
- * - En las preguntas rápidas, la opción correcta casi nunca es la más larga.
+ * - En las preguntas rápidas, la opción correcta es la más corta, la del medio o la
+ *   más larga en partes parecidas.
  */
 import type { ScamItem, MythItem, QuickQuestion } from "./types.ts";
 
@@ -33,11 +43,11 @@ export const scams: ScamItem[] = [
     channel: "SMS",
     from: "Banco Horizonte",
     message:
-      "Compra aprobada: US$11 en Comidas Lía con tu tarjeta terminada en 4821. Si no la reconoces, llama al número que está al reverso de tu tarjeta.",
+      "Compra aprobada: {L:11} en Comidas Lía con tu tarjeta terminada en 4821. Si no la reconoces, llama al número que está al reverso de tu tarjeta.",
     scam: false,
     clue: "Solo informa, no trae enlace y te remite al número de tu tarjeta.",
     explanation:
-      "Una alerta segura informa y te deja llamar tú por un canal que ya conoces. Ojo: el nombre del remitente se puede falsificar; nunca llames a un número que venga en el mensaje.",
+      "Una alerta segura informa y te deja llamar tú por un canal que ya conoces. Ojo: el remitente se puede falsificar; nunca llames a un número del mensaje.",
     module: 6,
   },
   {
@@ -49,7 +59,7 @@ export const scams: ScamItem[] = [
     scam: true,
     clue: "Te piden el código que acaba de llegar a tu teléfono.",
     explanation:
-      "Ese código autoriza operaciones y el número que ves en pantalla se puede falsificar. Nadie del banco lo necesita: cuelga y llama tú al de tu tarjeta.",
+      "Nadie del banco pide ese código, y el número en pantalla se falsifica. Cuelga. Si caíste, avisa a tu banco y repórtalo ante {SUPERVISOR}.",
     module: 6,
   },
   {
@@ -69,11 +79,11 @@ export const scams: ScamItem[] = [
     channel: "WhatsApp",
     from: "+1 555 0142",
     message:
-      "Hola, soy Sofía, cambié de número. Estoy en apuros: ¿me transfieres US$150 ya? Mañana te devuelvo, no me llames que no puedo hablar.",
+      "Hola, soy Sofía, cambié de número. Estoy en apuros: ¿me mandas {L:150} por {PAGO} ya? Mañana te devuelvo, no me llames que no puedo hablar.",
     scam: true,
     clue: "Número nuevo, urgencia y te pide que no llames.",
     explanation:
-      "Es el clásico «familiar en apuros». Llama al número de siempre de Sofía o hazle una pregunta que solo ella sabría antes de enviar nada.",
+      "Es el clásico «familiar en apuros»: llama al número de siempre de Sofía. Si ya pagaste, avisa a tu banco y repórtalo ante {SUPERVISOR}.",
     module: 6,
   },
   {
@@ -81,11 +91,11 @@ export const scams: ScamItem[] = [
     channel: "Correo",
     from: "StreamPlus",
     message:
-      "Contexto: pagas StreamPlus cada mes. Recibo: renovamos tu plan mensual por US$9. Puedes cancelarlo cuando quieras desde Ajustes > Suscripción en la app.",
+      "Contexto: pagas StreamPlus cada mes desde streamplus.com. Recibo: renovamos tu plan mensual por {L:9}. Ves el detalle en streamplus.com/cuenta o en la app. No necesitas hacer nada.",
     scam: false,
-    clue: "Es un recibo esperado y te manda a la app, no a un enlace.",
+    clue: "Recibo esperado, enlace al dominio de siempre y no te pide nada.",
     explanation:
-      "Un recibo de algo que sí pagas es normal. Buena excusa para preguntarte: ¿sigues usando esa suscripción?",
+      "El enlace va al dominio oficial, sin guiones ni palabras añadidas, y no pide datos. Para ir a lo seguro, abre tú la app en vez de tocar el enlace.",
     module: 6,
   },
   {
@@ -93,7 +103,7 @@ export const scams: ScamItem[] = [
     channel: "Correo",
     from: "TiendaYa",
     message:
-      "¡Ganaste un teléfono nuevo en nuestro sorteo de aniversario! Para enviártelo solo debes pagar US$12 de envío con tu tarjeta en tiendaya-ganadores.net.",
+      "¡Ganaste un teléfono nuevo en nuestro sorteo de aniversario! Para enviártelo solo debes pagar {L:12} de envío con tu tarjeta en tiendaya-ganadores.net.",
     scam: true,
     clue: "Para recibir un premio te piden pagar primero.",
     explanation:
@@ -105,7 +115,7 @@ export const scams: ScamItem[] = [
     channel: "WhatsApp",
     from: "Carla",
     message:
-      "Contexto: anoche dividiste la cuenta de una pizza con Carla. «Ya te transferí los US$12 de la pizza. Revísalo cuando puedas.»",
+      "Contexto: anoche dividiste la cuenta de una pizza con Carla. «Ya te mandé los {L:12} de la pizza por {PAGO}. Revísalo cuando puedas.»",
     scam: false,
     clue: "Alguien conocido que no pide nada; puedes confirmarlo en tu app.",
     explanation:
@@ -117,7 +127,7 @@ export const scams: ScamItem[] = [
     channel: "Red social",
     from: "Empleos Remotos Global",
     message:
-      "Contexto: publicaste tu currículum en una bolsa de empleo. «Trabaja desde casa: US$300 semanales calificando productos. Solo paga US$25 por tu kit de inscripción y empieza hoy.»",
+      "Contexto: publicaste tu currículum en una bolsa de empleo. «Trabaja desde casa: {L:300} semanales calificando productos. Solo paga {L:25} por tu kit de inscripción y empieza hoy.»",
     scam: true,
     clue: "Un empleo que te cobra por entrar.",
     explanation:
@@ -141,7 +151,7 @@ export const scams: ScamItem[] = [
     channel: "WhatsApp",
     from: "Grupo Familia y amigos",
     message:
-      "Contexto: un primo te agregó a un grupo. «Inversión garantizada: 20 % semanal. Entra con US$100 y trae a 3 amigos para subir de nivel.»",
+      "Contexto: un primo te agregó a un grupo. «Inversión garantizada: 20 % semanal. Entra con {L:100} y trae a 3 amigos para subir de nivel.»",
     scam: true,
     clue: "Ganancia altísima «garantizada» y premios por reclutar gente.",
     explanation:
@@ -165,7 +175,7 @@ export const scams: ScamItem[] = [
     channel: "App",
     from: "Mercado Vecino",
     message:
-      "Contexto: vendes tu bicicleta en Mercado Vecino por US$200. «Te pagué US$250, me equivoqué. Te mando la captura: devuélveme los US$50 de diferencia a esta cuenta, por favor.»",
+      "Contexto: vendes tu bicicleta en Mercado Vecino por {L:200}. «Te pagué {L:250} por {PAGO}, me equivoqué. Te mando la captura: devuélveme los {L:50} de diferencia a esta cuenta, por favor.»",
     scam: true,
     clue: "Paga de más y te pide devolver la diferencia.",
     explanation:
@@ -177,7 +187,7 @@ export const scams: ScamItem[] = [
     channel: "App",
     from: "Mercado Vecino",
     message:
-      "Contexto: vendes tu bicicleta en Mercado Vecino por US$200. «Hola, me interesa. ¿Nos vemos en un lugar público y te pago por transferencia instantánea al recibirla?»",
+      "Contexto: vendes tu bicicleta en Mercado Vecino por {L:200}. «Hola, me interesa. ¿Nos vemos en un lugar público y te pago por {PAGO} al recibirla?»",
     scam: false,
     clue: "Paga al recibir, en persona y sin pedirte datos.",
     explanation:
@@ -193,7 +203,7 @@ export const scams: ScamItem[] = [
     scam: true,
     clue: "Una cuenta de «soporte» que pide tu clave por privado.",
     explanation:
-      "El soporte real nunca pide tu clave. Las cuentas falsas buscan a quien se queja en público. Escribe solo por los canales de la app oficial.",
+      "El soporte real nunca pide tu clave por privado. Si la diste, cámbiala, avisa a tu banco y repórtalo ante {SUPERVISOR}.",
     module: 6,
   },
   {
@@ -225,7 +235,7 @@ export const scams: ScamItem[] = [
     channel: "SMS",
     from: "Telefonía Nube",
     message:
-      "Contexto: tu plan de teléfono cuesta US$15 al mes. Tu factura del mes por US$15 ya está disponible en la app. Recuerda: nunca te pediremos claves por SMS.",
+      "Contexto: tu plan de teléfono cuesta {L:15} al mes. Tu factura del mes por {L:15} ya está disponible en la app. Recuerda: nunca te pediremos claves por SMS.",
     scam: false,
     clue: "Monto esperado, sin enlace y sin pedirte nada.",
     explanation:
@@ -237,11 +247,11 @@ export const scams: ScamItem[] = [
     channel: "App",
     from: "Café Brisa",
     message:
-      "Contexto: pagas tu café escaneando el QR pegado en la mesa de Café Brisa. Tu app muestra: «Pagar US$9 a Juan P.».",
+      "Contexto: en Café Brisa, el cartel de la caja dice «Paga a Café Brisa S.A.». Escaneas el QR pegado en tu mesa y tu app muestra: «Pagar {L:9} a Juan P.».",
     scam: true,
-    clue: "El nombre de quien cobra no coincide con el del negocio.",
+    clue: "El QR cobra a otra persona, no a la que indica el cartel de la caja.",
     explanation:
-      "Hay quien pega su propio QR encima del original. Antes de confirmar, revisa el nombre del destinatario y, si dudas, pregunta en caja.",
+      "Hay quien pega su propio QR encima del original. Antes de confirmar, compara el destinatario con el cartel y, si dudas, pregunta en caja.",
     module: 6,
   },
   {
@@ -249,11 +259,11 @@ export const scams: ScamItem[] = [
     channel: "Correo",
     from: "Banco Horizonte",
     message:
-      "Actualizamos el contrato de tu tarjeta. Puedes leerlo cuando quieras en tu app o en cualquier oficina. No necesitas hacer nada.",
+      "Contexto: la web de tu banco es bancohorizonte.com. Actualizamos el contrato de tu tarjeta. Puedes leerlo en bancohorizonte.com/contratos o en tu app. No necesitas hacer nada.",
     scam: false,
-    clue: "No pide datos, no trae enlace ni plazo urgente.",
+    clue: "Enlace al dominio exacto del banco, sin urgencia y sin pedir datos.",
     explanation:
-      "Los avisos legítimos te mandan a la app oficial que ya tienes, sin presionarte. Si no pide nada, no hay nada que robar.",
+      "Revisa que la dirección sea exactamente la del banco, sin letras ni palabras de más, y que no pida claves. Si dudas, escríbela tú o abre la app.",
     module: 6,
   },
   {
@@ -261,9 +271,9 @@ export const scams: ScamItem[] = [
     channel: "Correo",
     from: "StreamPlus",
     message:
-      "Contexto: pagas StreamPlus cada mes. No pudimos cobrar tu suscripción. Actualiza tu tarjeta en 24 horas o perderás tu cuenta: streamplus-pagos.co/actualizar",
+      "Contexto: pagas StreamPlus cada mes desde streamplus.com. No pudimos cobrar tu suscripción. Actualiza tu tarjeta en 24 horas o perderás tu cuenta: streamplus-pagos.co/actualizar",
     scam: true,
-    clue: "Te apura con 24 horas y te manda a un enlace para poner tu tarjeta.",
+    clue: "Te apura con 24 horas y el enlace no es streamplus.com.",
     explanation:
       "Si de verdad hay un problema de pago, lo verás al entrar a la app oficial. No actualices tarjetas desde enlaces que te apuran.",
     module: 6,
@@ -297,7 +307,7 @@ export const scams: ScamItem[] = [
     channel: "SMS",
     from: "RepartoExpress",
     message:
-      "Contexto: esperas un paquete de una compra por internet. Tu paquete está retenido. Paga US$2 de tasa de reenvío aquí: reparto-express-entregas.info",
+      "Contexto: esperas un paquete de una compra por internet. Tu paquete está retenido. Paga {L:2} de tasa de reenvío aquí: reparto-express-entregas.info",
     scam: true,
     clue: "Cobro pequeño con un enlace que no es el de la tienda donde compraste.",
     explanation:
@@ -309,11 +319,11 @@ export const scams: ScamItem[] = [
     channel: "SMS",
     from: "Banco Horizonte",
     message:
-      "Compra de US$480 en ElectroMax. Si no la reconoces, llama ya al 0800-555-0199.",
+      "Compra de {L:480} en ElectroMax. Si no la reconoces, llama ya al 0800-555-0199.",
     scam: true,
     clue: "Te da su propio número en vez del de tu tarjeta.",
     explanation:
-      "Llamarías a los estafadores. Usa solo el número impreso en tu tarjeta o el de la app oficial.",
+      "Llamarías a los estafadores. Usa solo el número de tu tarjeta o de la app. Si llamaste, avisa a tu banco y repórtalo ante {SUPERVISOR}.",
     module: 6,
   },
 ];
@@ -334,16 +344,16 @@ export const myths: MythItem[] = [
       "Todo el saldo que muestra tu app del banco es dinero libre para gastar.",
     truth: false,
     explanation:
-      "Parte de ese saldo ya tiene dueño: el alquiler de la próxima semana o un cargo pendiente. Primero resta lo comprometido.",
+      "Parte de ese saldo ya tiene dueño: el pago de la vivienda de la próxima semana o un cargo pendiente. Primero resta lo comprometido.",
     module: 2,
   },
   {
     id: "myth-03",
     statement:
-      "Las suscripciones de pocos dólares nunca llegan a pesar de verdad en tu presupuesto.",
+      "Las suscripciones baratas nunca llegan a pesar de verdad en tu presupuesto.",
     truth: false,
     explanation:
-      "Cuatro suscripciones de US$8 son US$32 al mes y US$384 al año. Lo pequeño y repetido pesa más de lo que parece.",
+      "Cuatro suscripciones de {L:8} son {L:32} al mes y {L:384} al año. Lo pequeño y repetido pesa más de lo que parece.",
     module: 3,
   },
   {
@@ -352,7 +362,7 @@ export const myths: MythItem[] = [
       "Pagar al menos el mínimo de la tarjeta de crédito normalmente te libra de pagar intereses ese mes.",
     truth: false,
     explanation:
-      "El mínimo te evita el cargo por atraso, pero el saldo que queda sigue generando intereses, y suelen ser altos.",
+      "El mínimo solo evita el cargo por atraso. Lo pendiente genera intereses, y muchas tarjetas, si no pagas el total, los cobran sobre el saldo completo.",
     module: 4,
   },
   {
@@ -379,7 +389,7 @@ export const myths: MythItem[] = [
       "Tu patrimonio siempre se calcula igual: lo que tienes menos lo que debes.",
     truth: true,
     explanation:
-      "Si tienes US$900 entre cuenta y ahorro y debes US$300 en la tarjeta, tu patrimonio es US$600.",
+      "Si tienes {L:900} entre cuenta y ahorro y debes {L:300} en la tarjeta, tu patrimonio es {L:600}.",
     module: 5,
   },
   {
@@ -394,10 +404,10 @@ export const myths: MythItem[] = [
   {
     id: "myth-09",
     statement:
-      "Si solo puedes ahorrar US$5 a la semana, probablemente convenga esperar a ganar más para empezar.",
+      "Si solo puedes ahorrar {L:5} a la semana, probablemente convenga esperar a ganar más para empezar.",
     truth: false,
     explanation:
-      "US$5 a la semana son US$260 al año. Al principio importa más el hábito que el monto; el monto puede crecer después.",
+      "{L:5} a la semana son {L:260} al año. Al principio importa más el hábito que el monto; el monto puede crecer después.",
     module: 7,
   },
   {
@@ -424,7 +434,7 @@ export const myths: MythItem[] = [
       "Con el interés compuesto, todos los intereses que dejas invertidos empiezan a generar intereses también.",
     truth: true,
     explanation:
-      "US$100 al 10 % anual: US$110 el primer año y US$121 el segundo. Ese US$1 extra es interés sobre interés.",
+      "{L:100} al 10 % anual: {L:110} el primer año y {L:121} el segundo. Ese {L:1} extra es interés sobre interés.",
     module: 9,
   },
   {
@@ -595,51 +605,51 @@ export const quick: QuickQuestion[] = [
   {
     id: "quick-01",
     prompt:
-      "Tienes US$20 en efectivo, US$45 en la cuenta y US$10 en una billetera digital. ¿Cuánto dinero tienes en total?",
-    correct: "US$75",
-    wrong: ["US$65", "US$55"],
+      "Tienes {L:20} en efectivo, {L:75} en la cuenta y {L:10} en una billetera digital. ¿Cuánto dinero tienes en total?",
+    correct: "{L:105}",
+    wrong: ["{L:95}", "{L:85}"],
     whyWrong: [
-      "Olvidaste sumar los US$10 de la billetera digital: también son tu dinero.",
-      "Dejaste fuera los US$20 en efectivo; el dinero en mano también cuenta.",
+      "Olvidaste sumar los {L:10} de la billetera digital: también son tu dinero.",
+      "Dejaste fuera los {L:20} en efectivo; el dinero en mano también cuenta.",
     ],
     explanation:
-      "20 + 45 + 10 = US$75. Saber dónde está cada parte te ayuda a no olvidar ninguna.",
+      "{L:20} + {L:75} + {L:10} = {L:105}. Saber dónde está cada parte te ayuda a no olvidar ninguna.",
     module: 1,
   },
   {
     id: "quick-02",
     prompt:
-      "Tu app muestra US$80, pero todavía no descuenta una compra de US$15 que hiciste ayer. ¿Cuánto tienes disponible de verdad?",
-    correct: "US$65",
-    wrong: ["US$80", "US$50"],
+      "Tu app muestra {L:110}, pero todavía no descuenta una compra de {L:15} que hiciste ayer. ¿Cuánto tienes disponible de verdad?",
+    correct: "{L:95}",
+    wrong: ["{L:110}", "{L:125}"],
     whyWrong: [
-      "Es lo que muestra la app, pero esos US$15 ya los gastaste aunque no aparezcan.",
-      "Restaste la compra dos veces; solo se descuenta una vez: US$80 − US$15.",
+      "Es lo que muestra la app, pero esos {L:15} ya los gastaste aunque no aparezcan.",
+      "Sumaste la compra en vez de restarla: gastar te deja con menos, no con más.",
     ],
     explanation:
-      "Esa compra ya está gastada aunque la app aún no la reste: US$80 − US$15 = US$65.",
+      "Esa compra ya está gastada aunque la app aún no la reste: {L:110} − {L:15} = {L:95}.",
     module: 1,
   },
   {
     id: "quick-03",
     prompt:
-      "Cobras US$400 y el alquiler de US$180 vence en 5 días. ¿Cuánto te queda para el resto de tus gastos del mes?",
-    correct: "US$220",
-    wrong: ["US$400", "US$180"],
+      "Cobras {L:1200} y el pago de tu vivienda, de {L:450}, vence en 5 días. ¿Cuánto te queda para el resto de tus gastos del mes?",
+    correct: "{L:750}",
+    wrong: ["{L:1200}", "{L:1650}"],
     whyWrong: [
-      "El alquiler vence pronto: esos US$180 ya tienen dueño aunque sigan en tu cuenta.",
-      "US$180 es lo que pagas de alquiler, no lo que te queda después de pagarlo.",
+      "La vivienda vence pronto: esos {L:450} ya tienen dueño aunque sigan en tu cuenta.",
+      "Sumaste el pago de la vivienda; es dinero que sale, no dinero que entra.",
     ],
     explanation:
-      "Los US$180 del alquiler ya tienen dueño aunque sigan en tu cuenta. Lo libre es US$400 − US$180 = US$220.",
+      "Los {L:450} de la vivienda ya tienen dueño aunque sigan en tu cuenta. Lo libre es {L:1200} − {L:450} = {L:750}.",
     module: 2,
   },
   {
     id: "quick-04",
     prompt:
-      "Haces entregas por app y ganaste US$60, US$110 y US$85 las últimas tres semanas. ¿Con qué monto semanal conviene cubrir tus gastos fijos?",
-    correct: "US$60, la semana más baja",
-    wrong: ["US$110, la mejor semana", "US$85, el de la semana más reciente"],
+      "Haces entregas por app y ganaste {L:60}, {L:110} y {L:85} las últimas tres semanas. ¿Con qué monto semanal conviene cubrir tus gastos fijos?",
+    correct: "{L:60}, la semana más baja",
+    wrong: ["{L:110}, la mejor semana", "{L:85}, el de la semana más reciente"],
     whyWrong: [
       "Si cuentas con tu mejor semana, una semana baja te deja sin pagar algo fijo.",
       "La más reciente puede ser alta o baja por azar. Lo seguro es planear con la peor.",
@@ -651,71 +661,71 @@ export const quick: QuickQuestion[] = [
   {
     id: "quick-05",
     prompt:
-      "Pagas música por US$6, almacenamiento en la nube por US$3 y dos servicios de video de US$9 cada uno. ¿Cuánto pagas al año?",
-    correct: "US$324",
-    wrong: ["US$27", "US$1.404"],
+      "Pagas música por {L:6}, almacenamiento en la nube por {L:3} y dos servicios de video de {L:9} cada uno. ¿Cuánto pagas al año?",
+    correct: "{L:324}",
+    wrong: ["{L:27}", "{L:1404}"],
     whyWrong: [
-      "US$27 es lo que pagas al mes; la pregunta es por el año entero.",
+      "{L:27} es lo que pagas al mes; la pregunta es por el año entero.",
       "Multiplicaste por 52 semanas, pero son cobros mensuales: se multiplica por 12.",
     ],
     explanation:
-      "6 + 3 + 9 + 9 = US$27 al mes, y por 12 meses son US$324. Las suscripciones hormiga suman.",
+      "{L:6} + {L:3} + {L:9} + {L:9} = {L:27} al mes, y por 12 meses son {L:324}. Las suscripciones hormiga suman.",
     module: 3,
   },
   {
     id: "quick-06",
     prompt:
-      "Ganas US$600 al mes. Con la regla 50/30/20, ¿cuánto iría a ahorro y pago de deudas?",
-    correct: "US$120",
-    wrong: ["US$180", "US$300"],
+      "Ganas {L:450} al mes. Con la regla 50/30/20, ¿cuánto iría a ahorro y pago de deudas?",
+    correct: "{L:90}",
+    wrong: ["{L:135}", "{L:225}"],
     whyWrong: [
-      "US$180 es el 30 %, la parte que la regla deja para gustos y deseos.",
-      "US$300 es el 50 %, la parte que la regla reserva para necesidades.",
+      "{L:135} es el 30 %, la parte que la regla deja para gustos y deseos.",
+      "{L:225} es el 50 %, la parte que la regla reserva para necesidades.",
     ],
     explanation:
-      "El 20 % de US$600 es US$120. La regla 50/30/20 es un punto de partida: ajústala a tu realidad.",
+      "El 20 % de {L:450} es {L:90}. La regla 50/30/20 es un punto de partida: ajústala a tu realidad.",
     module: 3,
   },
   {
     id: "quick-07",
     prompt:
-      "Debes US$500 en la tarjeta y pagas solo el mínimo. ¿Qué pasa con el resto de la deuda?",
-    correct: "Sigue generando intereses",
-    wrong: ["Queda congelado sin costo", "Se perdona al mes siguiente"],
+      "Debes {L:500} en la tarjeta y pagas solo el mínimo. ¿Qué pasa con la deuda?",
+    correct: "Genera intereses, quizá sobre el saldo completo",
+    wrong: ["Queda congelada sin costo", "Se perdona al mes siguiente"],
     whyWrong: [
-      "Nada se congela: el banco cobra intereses sobre todo lo que no pagaste.",
+      "Nada se congela: el banco cobra intereses sobre lo que no pagaste, o sobre todo el saldo.",
       "Una deuda no se perdona sola; si no la pagas, crece con intereses y cargos.",
     ],
     explanation:
-      "El mínimo evita el atraso, no los intereses. Lo que queda pendiente crece cada mes hasta que lo pagues.",
+      "El mínimo evita el atraso, no los intereses. Y si no pagas el total, muchas tarjetas quitan el periodo sin intereses y cobran sobre el saldo completo.",
     module: 4,
   },
   {
     id: "quick-08",
     prompt:
-      "Un teléfono cuesta US$300 de contado o 6 cuotas «sin interés» de US$55. ¿Cuánto pagas de más en cuotas?",
-    correct: "US$30",
-    wrong: ["US$0", "US$55"],
+      "Un teléfono cuesta {L:300} de contado o 6 cuotas «sin interés» de {L:55}. ¿Cuánto pagas de más en cuotas?",
+    correct: "{L:30}",
+    wrong: ["{L:0}", "{L:330}"],
     whyWrong: [
       "«Sin interés» no significa sin costo: suma las 6 cuotas y compara con el contado.",
-      "US$55 es una cuota. La diferencia es el total en cuotas menos el precio de contado.",
+      "{L:330} es el total en cuotas; lo que pagas de más es la diferencia con el contado.",
     ],
     explanation:
-      "6 × US$55 = US$330: pagas US$30 más, aunque digan «sin interés». Solo convendría si los precios suben más de un 10 % en esos 6 meses.",
+      "6 × {L:55} = {L:330}: pagas {L:30} más, aunque digan «sin interés». Las cuotas solo ganan si la inflación supera el 3 % mensual (unos 18 % en 6 meses).",
     module: 4,
   },
   {
     id: "quick-09",
     prompt:
-      "Tienes US$700 entre cuenta y ahorros, y debes US$250 en la tarjeta. ¿Cuál es tu patrimonio?",
-    correct: "US$450",
-    wrong: ["US$700", "US$950"],
+      "Tienes {L:1100} entre cuenta y ahorros, y debes {L:250} en la tarjeta. ¿Cuál es tu patrimonio?",
+    correct: "{L:850}",
+    wrong: ["{L:1100}", "{L:1350}"],
     whyWrong: [
-      "Eso es solo lo que tienes; falta restar los US$250 que debes.",
+      "Eso es solo lo que tienes; falta restar los {L:250} que debes.",
       "Sumaste la deuda: lo que debes se resta de lo que tienes, no se suma.",
     ],
     explanation:
-      "Patrimonio = lo que tienes − lo que debes. US$700 − US$250 = US$450.",
+      "Patrimonio = lo que tienes − lo que debes. {L:1100} − {L:250} = {L:850}.",
     module: 5,
   },
   {
@@ -731,7 +741,7 @@ export const quick: QuickQuestion[] = [
       "Sumas una deuda y un bien que pierde valor: con el tiempo tu patrimonio baja.",
     ],
     explanation:
-      "Guardar dinero nuevo lo sube. Pagar deuda con ahorro baja por igual lo que tienes y lo que debes. La consola a crédito suma una deuda y un bien que pierde valor.",
+      "Guardar dinero nuevo lo sube. Pagar deuda con ahorro baja igual lo que tienes y lo que debes. La consola a crédito suma deuda y un bien que se deprecia.",
     module: 5,
   },
   {
@@ -754,15 +764,15 @@ export const quick: QuickQuestion[] = [
   {
     id: "quick-12",
     prompt:
-      "Quieres juntar US$240 para un curso dentro de 6 meses. ¿Cuánto apartas cada mes?",
-    correct: "US$40",
-    wrong: ["US$24", "US$1.440"],
+      "Quieres juntar {L:600} para un curso dentro de 6 meses. ¿Cuánto apartas cada mes?",
+    correct: "{L:100}",
+    wrong: ["{L:60}", "{L:3600}"],
     whyWrong: [
       "Dividiste entre 10; la meta se reparte entre los 6 meses que tienes.",
       "Multiplicaste en vez de dividir: la meta total se reparte entre los meses.",
     ],
     explanation:
-      "US$240 ÷ 6 = US$40. Partir la meta en cuotas mensuales la vuelve alcanzable.",
+      "{L:600} ÷ 6 = {L:100}. Partir la meta en cuotas mensuales la vuelve alcanzable.",
     module: 7,
   },
   {
@@ -784,71 +794,71 @@ export const quick: QuickQuestion[] = [
   {
     id: "quick-14",
     prompt:
-      "Tus gastos esenciales son US$300 al mes. ¿De cuánto sería un fondo de emergencia de 3 meses?",
-    correct: "US$900",
-    wrong: ["US$300", "US$1.800"],
+      "Tus gastos esenciales son {L:350} al mes. ¿De cuánto sería un fondo de emergencia de 3 meses?",
+    correct: "{L:1050}",
+    wrong: ["{L:350}", "{L:700}"],
     whyWrong: [
-      "US$300 cubre solo un mes de gastos esenciales; la meta era de 3.",
-      "US$1.800 alcanza para 6 meses: es una meta mayor, no la de 3.",
+      "{L:350} cubre solo un mes de gastos esenciales; la meta era de 3.",
+      "{L:700} alcanza para 2 meses; te falta uno para llegar a 3.",
     ],
     explanation:
-      "3 × US$300 = US$900. Muchas guías sugieren de 3 a 6 meses de gastos esenciales, en un lugar de fácil acceso.",
+      "3 × {L:350} = {L:1050}. Muchas guías sugieren de 3 a 6 meses de gastos esenciales, en un lugar de fácil acceso.",
     module: 8,
   },
   {
     id: "quick-15",
     prompt:
-      "Inviertes US$200 al 5 % anual compuesto. ¿Cuánto tienes al terminar el segundo año?",
-    correct: "US$220,50",
-    wrong: ["US$220", "US$210"],
+      "Inviertes {L:200} al 5 % anual compuesto. ¿Cuánto tienes al terminar el segundo año?",
+    correct: "{L:220.5}",
+    wrong: ["{L:220}", "{L:210}"],
     whyWrong: [
-      "Eso es interés simple: el segundo año también ganas sobre los US$10 del primero.",
-      "US$210 es lo que tienes al terminar el primer año, no el segundo.",
+      "Eso es interés simple: el segundo año también ganas sobre los {L:10} del primero.",
+      "{L:210} es lo que tienes al terminar el primer año, no el segundo.",
     ],
     explanation:
-      "Año 1: US$210. Año 2: 5 % de US$210 = US$10,50. Total US$220,50.",
+      "Año 1: {L:210}. Año 2: 5 % de {L:210} = {L:10.5}. Total {L:220.5}.",
     module: 9,
   },
   {
     id: "quick-16",
     prompt:
-      "Envías US$200 a tu familia. La app cobra US$5 de comisión y usa un tipo de cambio 3 % peor que el de referencia. ¿Qué te cuesta más?",
+      "Envías {USD:200} a tu familia. La app cobra {USD:5} de comisión y cambia el resto a un tipo 3 % peor que el de referencia. ¿Qué te cuesta más?",
     correct: "El tipo de cambio",
-    wrong: ["La comisión de US$5", "Cuestan exactamente lo mismo"],
+    wrong: ["La comisión de {USD:5}", "Cuestan exactamente lo mismo"],
     whyWrong: [
-      "La comisión se ve más, pero el tipo de cambio peor te cuesta casi US$6.",
-      "Un 3 % de unos US$195 es casi US$6: más que los US$5 de comisión.",
+      "La comisión se ve más, pero el tipo de cambio peor te cuesta {USD:5.85}.",
+      "3 % de {USD:195} ≈ {USD:5.85}: algo más que los {USD:5} de comisión.",
     ],
     explanation:
-      "Un 3 % sobre unos US$200 son casi US$6, más que la comisión visible. Compara siempre cuánto recibe tu familia al final.",
+      "3 % de {USD:195} ≈ {USD:5.85}, más que la comisión visible de {USD:5}. Compara siempre cuánto recibe tu familia al final.",
     module: 10,
   },
   {
     id: "quick-17",
     prompt:
-      "Cada viernes pides comida por app y gastas US$12. ¿Cuánto suma ese hábito en un año?",
-    correct: "US$624",
-    wrong: ["US$144", "US$4.380"],
+      "Cada viernes pides comida por app y gastas {L:12}. ¿Cuánto suma ese hábito en un año?",
+    correct: "{L:624}",
+    wrong: ["{L:48}", "{L:4380}"],
     whyWrong: [
-      "Contaste 12 viernes, uno por mes; un año tiene unos 52 viernes.",
+      "{L:48} es solo un mes (4 viernes); un año tiene unos 52 viernes.",
       "Multiplicaste por 365 días, pero solo pides los viernes: unas 52 veces al año.",
     ],
     explanation:
-      "52 viernes × US$12 = US$624. Pedir comida no es pecado: solo vale saber cuánto cuesta el hábito.",
+      "52 viernes × {L:12} = {L:624}. Pedir comida no es pecado: solo vale saber cuánto cuesta el hábito.",
     module: 11,
   },
   {
     id: "quick-18",
     prompt:
-      "Pagas US$60 una vez al año para renovar documentos. ¿Cuánto conviene apartar cada mes?",
-    correct: "US$5",
-    wrong: ["US$6", "US$10"],
+      "Pagas {L:90} una vez al año para renovar documentos. ¿Cuánto conviene apartar cada mes?",
+    correct: "{L:7.5}",
+    wrong: ["{L:9}", "{L:15}"],
     whyWrong: [
       "Dividiste entre 10, pero el año tiene 12 meses para repartir el gasto.",
-      "Con US$10 al mes juntarías US$120, el doble de lo que necesitas.",
+      "Dividiste entre 6: con {L:15} al mes juntarías el doble de lo que necesitas.",
     ],
     explanation:
-      "US$60 ÷ 12 = US$5. Así el gasto anual no te toma por sorpresa.",
+      "{L:90} ÷ 12 = {L:7.5}. Así el gasto anual no te toma por sorpresa.",
     module: 12,
   },
   {
@@ -857,7 +867,7 @@ export const quick: QuickQuestion[] = [
       "¿Qué riesgo tiene guardar tus ahorros en una stablecoin dentro de una plataforma?",
     correct: "Que el emisor o la plataforma fallen",
     wrong: [
-      "Ninguno, porque siempre vale exactamente US$1",
+      "Ninguno, porque siempre vale exactamente {USD:1}",
       "Solo el riesgo de olvidar tu contraseña de acceso",
     ],
     whyWrong: [
@@ -871,15 +881,15 @@ export const quick: QuickQuestion[] = [
   {
     id: "quick-20",
     prompt:
-      "Un fondo rinde 8 % al año antes de comisiones y cobra 2 % anual. ¿Cuánto rinde para ti, aproximadamente?",
-    correct: "6 %",
-    wrong: ["8 %", "10 %"],
+      "Un fondo rinde 9 % al año antes de comisiones y cobra 1,5 % anual. ¿Cuánto rinde para ti, aproximadamente?",
+    correct: "7,5 %",
+    wrong: ["9 %", "10,5 %"],
     whyWrong: [
-      "8 % es antes de comisiones; la comisión se paga de esa ganancia.",
+      "9 % es antes de comisiones; la comisión se paga de esa ganancia.",
       "La comisión se resta, no se suma: es un costo para ti, no un premio.",
     ],
     explanation:
-      "La comisión se resta de lo que ganas: 8 % − 2 % ≈ 6 %. Lo que ganas no siempre es lo que te queda.",
+      "La comisión se resta de lo que ganas: 9 % − 1,5 % ≈ 7,5 %. Lo que ganas no siempre es lo que te queda.",
     module: 14,
   },
   {
@@ -902,8 +912,8 @@ export const quick: QuickQuestion[] = [
     id: "quick-22",
     prompt:
       "Si las tasas de interés del mercado suben, ¿qué suele pasar con el precio de un bono que ya tienes?",
-    correct: "Baja",
-    wrong: ["Sube", "No cambia nunca"],
+    correct: "Suele bajar de precio",
+    wrong: ["Sube con las tasas", "No cambia nunca"],
     whyWrong: [
       "Al revés: los bonos nuevos pagan más, así que el tuyo atrae menos y baja.",
       "Su precio de mercado cambia con las tasas; lo fijo son sus pagos pactados.",
@@ -916,7 +926,7 @@ export const quick: QuickQuestion[] = [
     id: "quick-23",
     prompt:
       "¿Qué ofrece un ETF de un índice amplio frente a comprar una sola acción?",
-    correct: "Diversificación con una compra",
+    correct: "Diversificación con una sola compra",
     wrong: ["Una ganancia garantizada cada año", "Cero riesgo de perder tu dinero"],
     whyWrong: [
       "Un ETF sube y baja con el mercado; nadie puede garantizar ganancias.",
@@ -929,15 +939,15 @@ export const quick: QuickQuestion[] = [
   {
     id: "quick-24",
     prompt:
-      "La inflación del año fue 5 % y tu cuenta te pagó 2 %. ¿Cuál fue tu rendimiento real, aproximadamente?",
-    correct: "Cerca de −3 %",
-    wrong: ["Cerca de +2 %", "Cerca de +7 %"],
+      "La inflación del año fue 10,5 % y tu cuenta te pagó 2,5 %. ¿Cuál fue tu rendimiento real, aproximadamente?",
+    correct: "Cerca de −8 %",
+    wrong: ["Cerca de +2,5 %", "Cerca de +13 %"],
     whyWrong: [
-      "+2 % es lo que pagó la cuenta; falta restarle la inflación del 5 %.",
+      "+2,5 % es lo que pagó la cuenta; falta restarle la inflación del 10,5 %.",
       "Sumaste la inflación, pero hay que restarla: reduce lo que puedes comprar.",
     ],
     explanation:
-      "Aproximadamente 2 % − 5 % = −3 %. Tu dinero creció, pero ahora compra menos que antes.",
+      "Aproximadamente 2,5 % − 10,5 % = −8 %. Tu dinero creció, pero ahora compra menos que antes.",
     module: 18,
   },
   {
@@ -946,7 +956,7 @@ export const quick: QuickQuestion[] = [
       "Lees: «Empresa Lumo anuncia ganancias récord». ¿Qué es lo más sensato?",
     correct: "Investigar más antes de decidir",
     wrong: [
-      "Comprar ya, antes de que los demás se enteren",
+      "Comprar ya, antes que el resto",
       "Vender tus otras inversiones para comprar Lumo",
     ],
     whyWrong: [
@@ -962,8 +972,8 @@ export const quick: QuickQuestion[] = [
     prompt: "Antes de tu primera inversión, ¿qué conviene tener resuelto?",
     correct: "Un fondo de emergencia y sin deudas caras",
     wrong: [
-      "Un dato de un amigo sobre qué acción va a subir",
-      "La app de inversión con más notificaciones y alertas",
+      "Un dato de un amigo sobre qué va a subir",
+      "La app con más notificaciones",
     ],
     whyWrong: [
       "Nadie sabe con certeza qué va a subir; un dato suelto no reemplaza un plan.",
@@ -992,7 +1002,7 @@ export const quick: QuickQuestion[] = [
     prompt:
       "Un dado justo salió 6 tres veces seguidas. ¿Qué probabilidad hay de que salga 6 en el próximo tiro?",
     correct: "1 de 6, igual que siempre",
-    wrong: ["Menos, porque ya salió mucho", "Más, porque está en racha"],
+    wrong: ["Menos, porque ya salió mucho", "Más, porque va en racha"],
     whyWrong: [
       "El dado no recuerda tiros anteriores; creer que «ya no toca» es la falacia del jugador.",
       "Las rachas no cambian la probabilidad de un dado justo: sigue siendo 1 de 6.",
@@ -1003,12 +1013,9 @@ export const quick: QuickQuestion[] = [
   },
   {
     id: "quick-29",
-    prompt: "¿Cuál de estas carteras está más diversificada?",
+    prompt: "¿Cuál de estas combinaciones de inversiones está más diversificada?",
     correct: "Acciones de muchos países, bonos y efectivo",
-    wrong: [
-      "Tres acciones de empresas tecnológicas grandes",
-      "Cinco criptomonedas distintas, en dos billeteras",
-    ],
+    wrong: ["Tres acciones tecnológicas grandes", "Cinco criptomonedas distintas"],
     whyWrong: [
       "Son del mismo sector: si a la tecnología le va mal, suelen caer juntas.",
       "Las criptomonedas suelen subir y bajar juntas; tener varias reparte poco el riesgo.",
@@ -1021,11 +1028,8 @@ export const quick: QuickQuestion[] = [
     id: "quick-30",
     prompt:
       "Tu meta cambió: necesitarás tu dinero en 6 meses, no en 5 años. ¿Qué ajuste tiene más sentido?",
-    correct: "Pasarlo a algo de menor riesgo",
-    wrong: [
-      "Arriesgar más para llegar más rápido a la meta",
-      "No cambiar nada y esperar a que todo salga bien",
-    ],
+    correct: "Pasarlo a opciones de menor riesgo y fácil acceso",
+    wrong: ["Arriesgar más para llegar más rápido", "No cambiar nada"],
     whyWrong: [
       "Con 6 meses no hay tiempo de recuperarte si cae justo antes de que lo necesites.",
       "Si cae poco antes de usarlo, no tendrás tiempo para esperar que se recupere.",
@@ -1033,5 +1037,53 @@ export const quick: QuickQuestion[] = [
     explanation:
       "Con poco plazo no hay tiempo para recuperarse de una caída. Cuando la meta se acerca, se prioriza proteger el dinero.",
     module: 24,
+  },
+  {
+    id: "quick-31",
+    prompt:
+      "Recibes {L:600} de {BONO}. Debes {L:400} en una tarjeta al 60 % anual y no tienes fondo de emergencia. ¿Qué reparto tiene más sentido?",
+    correct: "Pagar la tarjeta, empezar tu fondo y guardar algo para gustos",
+    wrong: [
+      "Todo en regalos y salidas de fin de año",
+      "Todo a una inversión y seguir pagando solo el mínimo de la tarjeta",
+    ],
+    whyWrong: [
+      "Si todo se va en gastos, la deuda al 60 % sigue creciendo en enero.",
+      "Ninguna inversión segura rinde 60 % al año, y eso es lo que te cobra la tarjeta.",
+    ],
+    explanation:
+      "Pagar una deuda al 60 % equivale a ganar 60 % seguro. Con lo que sobra, empieza tu fondo y date un gusto planeado.",
+    module: 3,
+  },
+  {
+    id: "quick-32",
+    prompt:
+      "Cobras {L:800} de {BONO} en diciembre y sabes que en enero llegan gastos fuertes: impuestos, un seguro y la matrícula de un curso. ¿Qué conviene hacer?",
+    correct: "Apartar ya una parte para enero",
+    wrong: [
+      "Gastarlo en diciembre y ver en enero cómo se resuelve",
+      "Pagar enero con la tarjeta y saldarla poco a poco",
+    ],
+    whyWrong: [
+      "Los gastos de enero llegan igual, y sin dinero apartado terminas en deuda cara.",
+      "Financiar con tarjeta gastos que ya conocías te hace pagar intereses evitables.",
+    ],
+    explanation:
+      "Un pago extra es buen momento para cubrir gastos que ya sabes que vienen. Separarlo antes de gastar evita empezar el año con deudas.",
+    module: 3,
+  },
+  {
+    id: "quick-33",
+    prompt:
+      "Dos préstamos cobran la misma tasa de interés mensual, pero uno suma comisiones y un seguro obligatorio. ¿Qué comparas para elegir?",
+    correct: "Comparar su {COSTO}",
+    wrong: ["Comparar la tasa mensual", "Comparar solo la cuota"],
+    whyWrong: [
+      "La tasa mensual es igual en los dos: no muestra las comisiones ni el seguro.",
+      "Una cuota baja puede esconder más meses o cargos; mira el costo total.",
+    ],
+    explanation:
+      "Solo con {COSTO} ves intereses, comisiones y seguros juntos en una cifra. Si la tasa es igual, el préstamo con cargos sale más caro.",
+    module: 4,
   },
 ];
