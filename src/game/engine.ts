@@ -12,6 +12,7 @@ export type ActivityKind =
   | "diagnostic"
   | "lab"
   | "daily"
+  | "practice"
   | "review"
   | "chest";
 
@@ -21,11 +22,14 @@ export const xpFor: Record<ActivityKind, number> = {
   mastered: 30,
   diagnostic: 5,
   lab: 30,
-  daily: 15,
+  daily: 5,
+  practice: 0,
   review: 5,
   chest: 50,
 };
 export const perfectBonus = 5;
+/** En el reto del día y la práctica, cada acierto suma esto además de la base. */
+export const xpPerCorrect = 2;
 
 export const levels = [
   { name: "Curioso", xp: 0 },
@@ -61,6 +65,10 @@ export interface Counters {
   mythsRight: number;
   offersRight: number;
   cartsRight: number;
+  feesRight: number;
+  emergenciesRight: number;
+  sortsRight: number;
+  practices: number;
   reviewsRescued: number;
   chests: number;
   calcStreak: number;
@@ -76,7 +84,7 @@ export interface ReviewCard {
   /** 0: vuelve al día siguiente; 1: a los 3 días; 2: a los 7 días. */
   step: number;
 }
-export const reviewIntervals = [1, 3, 7];
+export const reviewIntervals = [1, 3, 7, 14, 30];
 
 export interface GameState {
   version: 1;
@@ -134,6 +142,10 @@ export function emptyCounters(): Counters {
     mythsRight: 0,
     offersRight: 0,
     cartsRight: 0,
+    feesRight: 0,
+    emergenciesRight: 0,
+    sortsRight: 0,
+    practices: 0,
     reviewsRescued: 0,
     chests: 0,
     calcStreak: 0,
@@ -283,6 +295,9 @@ export function syncDay(state: GameState, today: string): {
   }
   // La racha se perdió: se avisa una sola vez y se reinician las celebraciones.
   if (state.lostAfter === last) return { state, usedFreezes: 0, lostStreak: 0 };
+  // Perder una racha de un solo día no merece aviso.
+  if (before < 2)
+    return { state: { ...state, celebrated: [], lostAfter: last }, usedFreezes: 0, lostStreak: 0 };
   return {
     state: { ...state, celebrated: [], lostAfter: last },
     usedFreezes: 0,
@@ -352,6 +367,8 @@ export interface ActivityDetail {
   count?: number;
   /** Hora local (0-23) para logros como «Madrugador». */
   hour?: number;
+  /** Aciertos de la ronda (reto del día y práctica): suman XP por acierto. */
+  correct?: number;
   /** Contadores adicionales a sumar. */
   add?: Partial<Counters>;
 }
@@ -364,6 +381,8 @@ export interface Reward {
   streakMilestone: number | null;
   /** Protector ganado en esta actividad. */
   freezeEarned: boolean;
+  /** Llegó a un múltiplo de 7 pero ya tenía el máximo de protectores. */
+  freezeFull: boolean;
   levelUp: string | null;
   achievements: string[];
   firstOfDay: boolean;
@@ -382,7 +401,10 @@ export function record(
   let state = synced.state;
   const firstOfDay = !activeToday(state, today);
   const count = detail.count ?? 1;
-  const xp = xpFor[kind] * count + (detail.perfect ? perfectBonus : 0);
+  const xp =
+    xpFor[kind] * count +
+    (detail.correct ?? 0) * xpPerCorrect +
+    (detail.perfect && kind !== "practice" ? perfectBonus : 0);
   const levelBefore = levelOf(state.xp).index;
   const counters = { ...state.counters };
   if (kind === "lesson") counters.lessons++;
@@ -397,6 +419,7 @@ export function record(
   }
   if (kind === "review") counters.reviewsRescued += count;
   if (kind === "chest") counters.chests++;
+  if (kind === "practice") counters.practices++;
   if (detail.hour !== undefined && detail.hour < 7) counters.earlyActivities++;
   for (const [key, value] of Object.entries(detail.add ?? {}))
     counters[key as keyof Counters] += value as number;
@@ -425,11 +448,21 @@ export function record(
   };
   const streak = currentStreak(state, today);
   let freezeEarned = false;
+  let freezeFull = false;
   let streakMilestone: number | null = null;
-  if (firstOfDay) {
-    if (streak > 0 && streak % 7 === 0 && state.freezes < maxFreezes) {
+  // Abrir el cofre semanal regala un protector de racha.
+  if (kind === "chest") {
+    if (state.freezes < maxFreezes) {
       state = { ...state, freezes: state.freezes + 1 };
       freezeEarned = true;
+    } else freezeFull = true;
+  }
+  if (firstOfDay) {
+    if (streak > 0 && streak % 7 === 0) {
+      if (state.freezes < maxFreezes) {
+        state = { ...state, freezes: state.freezes + 1 };
+        freezeEarned = true;
+      } else freezeFull = true;
     }
     const milestone = streakMilestones.find(
       (m) => m === streak && !state.celebrated.includes(m),
@@ -456,6 +489,7 @@ export function record(
       streak,
       streakMilestone,
       freezeEarned,
+      freezeFull,
       levelUp: levelAfter.index > levelBefore ? levelAfter.name : null,
       achievements: won,
       firstOfDay,
@@ -471,22 +505,31 @@ export function todayProgress(state: GameState, today: string) {
   return { done, goal: state.goal, met: done >= state.goal };
 }
 
-/** Últimos `n` días con su estado, para el calendario de la racha. */
-export function calendar(state: GameState, today: string, n = 28) {
+/**
+ * Calendario de la racha en semanas completas de lunes a domingo: las 3
+ * semanas anteriores y la actual. Los días que aún no llegan salen como «future».
+ */
+export function calendar(state: GameState, today: string, weeks = 4) {
   const active = new Set(state.activeDays);
   const frozen = new Set(state.frozenDays);
   const rest = new Set(state.restDays);
-  return Array.from({ length: n }, (_, i) => {
-    const day = addDays(today, i - n + 1);
-    const status = active.has(day)
-      ? "active"
-      : frozen.has(day)
-        ? "frozen"
-        : rest.has(day)
-          ? "rest"
-          : day === today
-            ? "today"
-            : "empty";
+  const [y, m, d] = today.split("-").map(Number);
+  const weekday = (new Date(Date.UTC(y, m - 1, d)).getUTCDay() + 6) % 7; // lunes = 0
+  const start = addDays(today, -weekday - 7 * (weeks - 1));
+  return Array.from({ length: weeks * 7 }, (_, i) => {
+    const day = addDays(start, i);
+    const status =
+      day > today
+        ? "future"
+        : active.has(day)
+          ? "active"
+          : frozen.has(day)
+            ? "frozen"
+            : rest.has(day)
+              ? "rest"
+              : day === today
+                ? "today"
+                : "empty";
     return { day, status } as const;
   });
 }

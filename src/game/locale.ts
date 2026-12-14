@@ -10,14 +10,22 @@ export interface CountryPack {
   flag: string;
   /** Símbolo de la moneda local, o null si el paquete usa solo US$. */
   symbol: string | null;
+  /** El símbolo va después de la cifra (por ejemplo, «12 €»). */
+  symbolAfter?: boolean;
   currency: string;
   /** Unidades de moneda local por US$ en los casos (ficticia, con fines didácticos). */
   caseRate: number;
   /** Decimales que se muestran en moneda local. */
   decimals: 0 | 2;
+  /** Separador de miles y decimal del país. */
+  thousands: "." | ",";
   instantPay: string;
+  /** Pago extra de diciembre que reciben muchos asalariados. */
   yearEndBonus: string;
+  /** Regulador del mercado de valores. */
   regulator: string;
+  /** Supervisor de bancos o protección al usuario financiero (a quien reportar estafas). */
+  bankRegulator: string;
 }
 
 export const packs: CountryPack[] = [
@@ -29,9 +37,11 @@ export const packs: CountryPack[] = [
     currency: "dólar",
     caseRate: 1,
     decimals: 2,
+    thousands: ".",
     instantPay: "transferencia instantánea",
     yearEndBonus: "bono de fin de año",
     regulator: "el regulador de valores de tu país",
+    bankRegulator: "el supervisor bancario de tu país",
   },
   {
     id: "ve",
@@ -41,9 +51,11 @@ export const packs: CountryPack[] = [
     currency: "bolívar",
     caseRate: 50,
     decimals: 2,
-    instantPay: "pago móvil",
+    thousands: ".",
+    instantPay: "Pago Móvil",
     yearEndBonus: "utilidades",
     regulator: "SUNAVAL",
+    bankRegulator: "SUDEBAN",
   },
   {
     id: "co",
@@ -53,21 +65,25 @@ export const packs: CountryPack[] = [
     currency: "peso",
     caseRate: 4000,
     decimals: 0,
-    instantPay: "transferencia inmediata",
-    yearEndBonus: "prima",
+    thousands: ".",
+    instantPay: "Bre-B",
+    yearEndBonus: "prima de diciembre",
     regulator: "la Superintendencia Financiera",
+    bankRegulator: "la Superintendencia Financiera",
   },
   {
     id: "mx",
     name: "México",
     flag: "🇲🇽",
-    symbol: "MXN",
+    symbol: "MX$",
     currency: "peso",
     caseRate: 20,
     decimals: 2,
+    thousands: ",",
     instantPay: "transferencia SPEI",
     yearEndBonus: "aguinaldo",
     regulator: "la CNBV",
+    bankRegulator: "la CONDUSEF",
   },
   {
     id: "ar",
@@ -77,21 +93,53 @@ export const packs: CountryPack[] = [
     currency: "peso",
     caseRate: 1000,
     decimals: 0,
+    thousands: ".",
     instantPay: "transferencia o QR",
-    yearEndBonus: "aguinaldo",
+    yearEndBonus: "aguinaldo de diciembre",
     regulator: "la CNV",
+    bankRegulator: "el BCRA",
+  },
+  {
+    id: "pe",
+    name: "Perú",
+    flag: "🇵🇪",
+    symbol: "S/",
+    currency: "sol",
+    caseRate: 4,
+    decimals: 2,
+    thousands: ",",
+    instantPay: "Yape o Plin",
+    yearEndBonus: "gratificación de diciembre",
+    regulator: "la SMV",
+    bankRegulator: "la SBS",
+  },
+  {
+    id: "es",
+    name: "España",
+    flag: "🇪🇸",
+    symbol: "€",
+    symbolAfter: true,
+    currency: "euro",
+    caseRate: 1,
+    decimals: 2,
+    thousands: ".",
+    instantPay: "Bizum",
+    yearEndBonus: "paga extra de diciembre",
+    regulator: "la CNMV",
+    bankRegulator: "el Banco de España",
   },
 ];
 
 export const packById = (id: string) =>
   packs.find((p) => p.id === id) ?? packs[0];
 
-/** Formato numérico de Rubicon: punto de miles y coma decimal. */
-export function formatNumber(value: number, decimals: 0 | 2) {
+/** Formato numérico: punto de miles y coma decimal (o al revés, según el país). */
+export function formatNumber(value: number, decimals: 0 | 2, thousands: "." | "," = ".") {
   const fixed = Math.abs(value).toFixed(decimals);
   const [int, dec] = fixed.split(".");
-  const grouped = int.replace(/\B(?=(\d{3})+(?!\d))/g, ".");
-  return (value < 0 ? "−" : "") + grouped + (dec ? "," + dec : "");
+  const decimal = thousands === "." ? "," : ".";
+  const grouped = int.replace(/\B(?=(\d{3})+(?!\d))/g, thousands);
+  return (value < 0 ? "−" : "") + grouped + (dec ? decimal + dec : "");
 }
 
 /** Muestra un importe en US$ sin decimales innecesarios. */
@@ -107,7 +155,10 @@ export function usd(dollars: number) {
  */
 export function local(dollars: number, pack: CountryPack) {
   if (!pack.symbol) return usd(dollars);
-  return pack.symbol + " " + formatNumber(dollars * pack.caseRate, pack.decimals);
+  const amount = dollars * pack.caseRate;
+  const decimals = pack.decimals === 2 && Number.isInteger(amount) && amount >= 100 ? 0 : pack.decimals;
+  const number = formatNumber(amount, decimals, pack.thousands);
+  return pack.symbolAfter ? number + "\u00a0" + pack.symbol : pack.symbol + "\u00a0" + number;
 }
 
 /**

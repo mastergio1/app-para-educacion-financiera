@@ -55,7 +55,7 @@ export const achievements: Achievement[] = [
   { id: "colchon-listo", family: "Dominio", icon: "🛏️", title: "Colchón listo", how: "Supera los 6 casos de Ahorra.", cheer: "Los imprevistos ya no te toman por sorpresa." },
   { id: "letra-chica", family: "Dominio", icon: "🔍", title: "Lector de letra chica", how: "Supera los 6 casos de Aprende.", cheer: "Sabes qué compras, cuánto cuesta y cómo podrías perder." },
   { id: "mano-firme", family: "Dominio", icon: "🧭", title: "Mano firme", how: "Supera los 6 casos de Practica.", cheer: "Decides con datos, no con corazonadas." },
-  { id: "detective-comisiones", family: "Dominio", icon: "🕵️", title: "Detective de comisiones", how: "Gana 5 Duelos de ofertas.", cheer: "Ves el costo que otros no ven: la cuota, el cargo, la comisión." },
+  { id: "detective-comisiones", family: "Dominio", icon: "🕵️", title: "Detective de comisiones", how: "Descubre 5 costos escondidos en Duelo de ofertas o Caza la comisión.", cheer: "Ves el costo que otros no ven: la cuota, el cargo, la comisión." },
   { id: "calculadora-humana", family: "Dominio", icon: "🧮", title: "Calculadora humana", how: "Acierta 10 cálculos seguidos en los retos.", cheer: "Diez de diez. Tu calculadora mental está afinada." },
   { id: "ni-un-centavo", family: "Dominio", icon: "💱", title: "Ni un centavo perdido", how: "Supera un caso con dos monedas.", cheer: "Pensar en dos monedas es un superpoder en Latinoamérica." },
   { id: "sabio", family: "Dominio", icon: "🦉", title: "Sabio", how: "Rescata 20 errores en el repaso.", cheer: "Aprender de lo que fallaste vale más que acertar de entrada." },
@@ -88,7 +88,7 @@ const twoCurrencyModules = [1, 8, 10, 24];
 /** Logros que se cumplen con el estado y las marcas actuales. */
 export function evaluate(state: GameState, today: string, marks: Marks): string[] {
   const c = state.counters;
-  const total = c.lessons + c.masteries + c.labs + c.dailies + c.chests + c.reviewsRescued;
+  const total = c.lessons + c.masteries + c.labs + c.dailies + c.chests + c.reviewsRescued + c.practices;
   const pillars = [0, 1, 2, 3].map((p) => masteredInPillar(marks, p));
   const anyMastered = catalog.some((e) => has(marks, e.prefix + "mastered"));
   const month = Number(today.slice(5, 7));
@@ -107,7 +107,7 @@ export function evaluate(state: GameState, today: string, marks: Marks): string[
     "colchon-listo": pillars[1] >= 6,
     "letra-chica": pillars[2] >= 6,
     "mano-firme": pillars[3] >= 6,
-    "detective-comisiones": c.offersRight >= 5,
+    "detective-comisiones": c.offersRight + c.feesRight >= 5,
     "calculadora-humana": c.bestCalcStreak >= 10,
     "ni-un-centavo": masteredKeys(twoCurrencyModules).some((k) => has(marks, k)),
     sabio: c.reviewsRescued >= 20,
@@ -125,4 +125,33 @@ export function evaluate(state: GameState, today: string, marks: Marks): string[
   return achievements
     .filter((a) => !a.soon && conditions[a.id])
     .map((a) => a.id);
+}
+
+/** Avance hacia un logro que se gana por conteo: [actual, meta], o null si no aplica. */
+export function progressOf(id: string, state: GameState, today: string, marks: Marks): [number, number] | null {
+  const c = state.counters;
+  const pillars = [0, 1, 2, 3].map((p) => masteredInPillar(marks, p));
+  const mastered = catalog.filter((e) => has(marks, e.prefix + "mastered")).length;
+  const table: Record<string, [number, number]> = {
+    "tres-al-hilo": [state.bestStreak, 3],
+    "semana-redonda": [state.bestStreak, 7],
+    "mes-de-hierro": [state.bestStreak, 30],
+    "domingo-productivo": [state.chestSundays.filter(isSunday).length, 4],
+    ordenado: [pillars[0], 6],
+    "colchon-listo": [pillars[1], 6],
+    "letra-chica": [pillars[2], 6],
+    "mano-firme": [pillars[3], 6],
+    "detective-comisiones": [c.offersRight + c.feesRight, 5],
+    "calculadora-humana": [c.bestCalcStreak, 10],
+    sabio: [c.reviewsRescued, 20],
+    cazamitos: [c.mythsRight, 20],
+    "abogado-del-diablo": [mastered, 5],
+    laboratorista: [["banco", "tasas", "devaluacion"].filter((l) => has(marks, `rubicon:${l}:v1:mastered`)).length, 3],
+    emprendedor: [pillars.filter((n) => n >= 1).length, 4],
+  };
+  const season = achievementById.get(id);
+  if (season?.month !== undefined)
+    return season.month === Number(today.slice(5, 7)) ? [state.monthly[today.slice(0, 7)] ?? 0, 5] : null;
+  const row = table[id];
+  return row ? [Math.min(row[0], row[1]), row[1]] : null;
 }

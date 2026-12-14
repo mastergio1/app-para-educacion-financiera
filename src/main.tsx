@@ -429,7 +429,11 @@ function App() {
           <nav aria-label="Navegación principal">
             <button
               aria-current={
-                screen !== "progress" && screen !== "plans" ? "page" : undefined
+                screen !== "progress" &&
+                screen !== "plans" &&
+                !Object.values(gameScreens).includes(screen)
+                  ? "page"
+                  : undefined
               }
               onClick={() => navigate("home")}
             >
@@ -673,6 +677,7 @@ function App() {
                 game={game}
                 mode={screen}
                 titleRef={titleRef}
+                marks={milestones}
               />
             )}
             {screen === "plans" && (

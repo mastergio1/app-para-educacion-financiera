@@ -73,6 +73,7 @@ export function useGame(marks: Marks) {
       streak: 0,
       streakMilestone: null,
       freezeEarned: false,
+      freezeFull: false,
       levelUp: null,
       achievements: [],
       firstOfDay: false,
@@ -97,7 +98,7 @@ export function useGame(marks: Marks) {
       commit(next);
       const id = nextId.current++;
       setToasts((list) => [...list.slice(-2), { id, reward, label }]);
-      window.setTimeout(() => setToasts((list) => list.filter((t) => t.id !== id)), 4200);
+      window.setTimeout(() => setToasts((list) => list.filter((t) => t.id !== id)), 3200);
       return reward;
     },
     [commit],

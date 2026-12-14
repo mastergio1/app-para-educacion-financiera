@@ -7,9 +7,11 @@ import {
   achievements,
   masteredInPillar,
   pillarNames,
+  progressOf,
 } from "./achievements.ts";
 import type { Marks } from "./achievements.ts";
 import {
+  addDays,
   calendar,
   currentStreak,
   dueReviews,
@@ -36,9 +38,12 @@ import {
   formatFor,
   formats,
   gradeCart,
+  netWorth,
+  weekdayNames,
+  weekPlan,
 } from "./daily.ts";
-import type { Card, Format } from "./daily.ts";
-import { fill, local, packById, packs, usd } from "./locale.ts";
+import type { Card, CartData, FeeData, Format, SortData } from "./daily.ts";
+import { fill, local, packById, packs } from "./locale.ts";
 import type { CountryPack } from "./locale.ts";
 import { today } from "./useGame.ts";
 import { challengeText, reminderIcs, whatsappLink } from "./social.ts";
@@ -95,22 +100,23 @@ export function Toasts({ game }: { game: Game }) {
   return (
     <div className="toasts" aria-live="polite">
       {game.toasts.map((t) => (
-        <ToastCard key={t.id} toast={t} />
+        <ToastCard key={t.id} toast={t} onClose={() => game.dismiss(t.id)} />
       ))}
     </div>
   );
 }
 
-function ToastCard({ toast }: { toast: Toast }) {
+function ToastCard({ toast, onClose }: { toast: Toast; onClose: () => void }) {
   const { reward } = toast;
   const lines: string[] = [];
-  if (reward.lostStreak > 0) lines.push(`Tu racha anterior fue de ${reward.lostStreak} días. ¡Arrancamos otra!`);
+  if (reward.lostStreak > 0) lines.push(`Tu racha anterior fue de ${reward.lostStreak} ${reward.lostStreak === 1 ? "día" : "días"}. ¡Arrancamos otra!`);
   if (reward.usedFreezes > 0)
     lines.push(`🛡️ ${reward.usedFreezes === 1 ? "Un protector salvó" : `${reward.usedFreezes} protectores salvaron`} tu racha.`);
   if (reward.streakMilestone) lines.push(`🔥 ¡${reward.streakMilestone} días de racha!`);
   else if (reward.firstOfDay) lines.push(`🔥 Racha: ${reward.streak} ${reward.streak === 1 ? "día" : "días"}`);
   if (reward.goalReached) lines.push("🎯 ¡Meta del día cumplida!");
   if (reward.freezeEarned) lines.push("🛡️ Ganaste un protector de racha");
+  if (reward.freezeFull) lines.push(`🛡️ Tienes ${maxFreezes} protectores, el máximo`);
   if (reward.levelUp) lines.push(`⬆️ Subiste a nivel ${reward.levelUp}`);
   for (const id of reward.achievements) {
     const a = achievementById.get(id);
@@ -118,7 +124,7 @@ function ToastCard({ toast }: { toast: Toast }) {
   }
   const big = reward.streakMilestone || reward.levelUp || reward.achievements.length > 0;
   return (
-    <div className={big ? "toast big" : "toast"}>
+    <div className={big ? "toast big" : "toast"} onClick={onClose}>
       {reward.xp > 0 && (
         <strong>
           +{reward.xp} XP <span>· {toast.label}</span>
@@ -177,9 +183,10 @@ export function TodayCard({ game, marks, available }: { game: Game; marks: Marks
       <p className="today-meta">
         Meta de hoy: {Math.min(goal.done, goal.goal)}/{goal.goal} · 🛡️ {state.freezes} {state.freezes === 1 ? "protector" : "protectores"} · Nivel {levelOf(state.xp).name}
       </p>
-      {!state.onboarded && <Onboarding game={game} />}
-      <div className="today-actions">
-        <a className="today-main" href={gameRoutes.daily}>
+      {!state.onboarded && state.activeDays.length > 0 && <Onboarding game={game} />}
+      <WeekPlan day={day} />
+      <div className={dailyDone ? "today-actions route-first" : "today-actions"}>
+        <a className={dailyDone ? "today-next" : "today-main"} href={gameRoutes.daily}>
           <span className="big-icon" aria-hidden="true">{format.icon}</span>
           <span>
             <strong>{dailyDone ? "Practicar otra ronda" : "Reto del día"}</strong>
@@ -188,7 +195,7 @@ export function TodayCard({ game, marks, available }: { game: Game; marks: Marks
           <span aria-hidden="true">→</span>
         </a>
         {next && (
-          <a className="today-next" href={next.route}>
+          <a className={dailyDone ? "today-main" : "today-next"} href={next.route}>
             <span className="big-icon" aria-hidden="true">📘</span>
             <span>
               <strong>Continuar mi ruta</strong>
@@ -224,11 +231,27 @@ export function TodayCard({ game, marks, available }: { game: Game; marks: Marks
   );
 }
 
+/** Qué formato toca cada día de esta semana. */
+function WeekPlan({ day }: { day: string }) {
+  const todayFormat = formatFor(day);
+  return (
+    <ol className="weekplan" aria-label="Retos de la semana">
+      {weekPlan.map((f, i) => (
+        <li key={f} className={f === todayFormat ? "is-today" : ""} title={formats[f].name}>
+          <small>{weekdayNames[i]}</small>
+          <span aria-hidden="true">{formats[f].icon}</span>
+          <span className="sr-only">{formats[f].name}</span>
+        </li>
+      ))}
+    </ol>
+  );
+}
+
 function Onboarding({ game }: { game: Game }) {
   return (
     <div className="onboarding">
       <p>
-        <strong>Personaliza tu ruta en 10 segundos.</strong> ¿Cuánto quieres practicar cada día?
+        <strong>¡Buen comienzo! Personaliza tu ruta en 10 segundos.</strong> ¿Cuánto quieres practicar cada día?
       </p>
       <GoalPicker game={game} />
       <p>¿Dónde vives? Así mostramos tu moneda en los retos.</p>
@@ -346,6 +369,7 @@ export function MeScreen({ game, marks, titleRef }: { game: Game; marks: Marks; 
   const streak = currentStreak(state, day);
   const restLeft = restDaysPerYear - restUsedIn(state, day);
   const unseen = useRef(new Set(state.unseen));
+  const [showSoon, setShowSoon] = useState(false);
   useEffect(() => {
     if (state.unseen.length) game.update((s) => ({ ...s, unseen: [] }));
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
@@ -397,6 +421,11 @@ export function MeScreen({ game, marks, titleRef }: { game: Game; marks: Marks; 
       <section aria-labelledby="cal-title">
         <h2 id="cal-title">Últimas 4 semanas</h2>
         <div className="calendar">
+          {weekdayNames.map((w) => (
+            <small key={w} className="cal-head" aria-hidden="true">
+              {w}
+            </small>
+          ))}
           {calendar(state, day).map((c) => (
             <span key={c.day} className={`cal ${c.status}`} title={c.day}>
               {c.status === "active" ? "🔥" : c.status === "frozen" ? "🛡️" : c.status === "rest" ? "😴" : ""}
@@ -446,22 +475,26 @@ export function MeScreen({ game, marks, titleRef }: { game: Game; marks: Marks; 
             <h3>{family}</h3>
             <ul className="badges">
               {achievements
-                .filter((a) => a.family === family)
+                .filter((a) => a.family === family && !a.soon)
                 .map((a) => {
                   const date = state.achievements[a.id];
                   const hidden = a.secret && !date;
+                  const progress = date || hidden ? null : progressOf(a.id, state, day, marks);
                   return (
-                    <li
-                      key={a.id}
-                      className={`${date ? "won" : "locked"}${unseen.current.has(a.id) ? " new" : ""}${a.soon ? " soon" : ""}`}
-                    >
+                    <li key={a.id} className={`${date ? "won" : "locked"}${unseen.current.has(a.id) ? " new" : ""}`}>
                       <span className="badge-icon" aria-hidden="true">
                         {hidden ? "❔" : a.icon}
                       </span>
                       <strong>{hidden ? "Logro secreto" : a.title}</strong>
-                      <small>
-                        {date ? a.cheer : hidden ? "Sigue jugando para descubrirlo." : a.soon ? `Próximamente · ${a.how}` : a.how}
-                      </small>
+                      <small>{date ? a.cheer : hidden ? "Sigue jugando para descubrirlo." : a.how}</small>
+                      {progress && (
+                        <span className="badge-progress" aria-label={`${progress[0]} de ${progress[1]}`}>
+                          <span style={{ width: `${(progress[0] / progress[1]) * 100}%` }} />
+                          <b aria-hidden="true">
+                            {progress[0]}/{progress[1]}
+                          </b>
+                        </span>
+                      )}
                       {unseen.current.has(a.id) && <em>¡Nuevo!</em>}
                     </li>
                   );
@@ -469,6 +502,26 @@ export function MeScreen({ game, marks, titleRef }: { game: Game; marks: Marks; 
             </ul>
           </div>
         ))}
+        <div className="soon-list">
+          <button className="textbtn" aria-expanded={showSoon} onClick={() => setShowSoon(!showSoon)}>
+            Próximamente ({achievements.filter((a) => a.soon && !a.secret).length}) {showSoon ? "▴" : "▾"}
+          </button>
+          {showSoon && (
+            <ul className="badges">
+              {achievements
+                .filter((a) => a.soon && !a.secret)
+                .map((a) => (
+                  <li key={a.id} className="locked soon">
+                    <span className="badge-icon" aria-hidden="true">
+                      {a.icon}
+                    </span>
+                    <strong>{a.title}</strong>
+                    <small>{a.how}</small>
+                  </li>
+                ))}
+            </ul>
+          )}
+        </div>
       </section>
 
       <section aria-labelledby="country-title">
@@ -514,42 +567,78 @@ function Reminder({ game }: { game: Game }) {
 // ---------- Rondas: reto del día, cofre y repaso ----------
 
 type Mode = "daily" | "chest" | "review";
+type Reward = ReturnType<Game["award"]>;
 
 function cardIsCalc(card: Card) {
-  return card.kind === "offer" || card.kind === "cart";
+  return card.kind === "offer" || card.kind === "cart" || card.kind === "emergency" || card.kind === "fee";
 }
 
-export function RoundScreen({ game, mode, titleRef }: { game: Game; mode: Mode; titleRef: TitleRef }) {
+/** Hasta qué módulo llegan las preguntas del banco: lo dominado más un poco por delante. */
+export function reachOf(marks: Marks) {
+  const done = catalog.filter((e) => marks.get(e.prefix + "mastered") === "1").map((e) => e.number);
+  return Math.max(6, ...done.map((n) => n + 3));
+}
+
+/** Una semana de lunes a domingo con los días de racha. */
+function WeekStrip({ game }: { game: Game }) {
+  const day = today();
+  return (
+    <div className="weekstrip" aria-label="Tu semana">
+      {calendar(game.state, day, 1).map((c, i) => (
+        <span key={c.day} className={`wk ${c.status}${c.day === day ? " is-today" : ""}`}>
+          <small>{weekdayNames[i]}</small>
+          <b aria-hidden="true">{c.status === "active" ? "🔥" : c.status === "frozen" ? "🛡️" : c.status === "rest" ? "😴" : "·"}</b>
+        </span>
+      ))}
+    </div>
+  );
+}
+
+interface Summary {
+  right: number;
+  total: number;
+  passed: boolean;
+  reward: Reward | null;
+  retried: number;
+  fixed: number;
+}
+
+export function RoundScreen({ game, mode, titleRef, marks }: { game: Game; mode: Mode; titleRef: TitleRef; marks: Marks }) {
   const day = today();
   const pack = packById(game.state.country);
+  const reach = reachOf(marks);
   const [format, setFormat] = useState<Format>(() => {
     if (game.state.dailyDone !== day) return formatFor(day);
-    const all = Object.keys(formats) as Format[];
-    return all[(all.indexOf(formatFor(day)) + 1) % all.length];
+    return weekPlan[(weekPlan.indexOf(formatFor(day)) + 1) % weekPlan.length];
   });
   const [round, setRound] = useState(0);
   const cards = useMemo<Card[]>(() => {
-    if (mode === "chest") return chestRound(weekOf(day));
+    if (mode === "chest") return chestRound(weekOf(day), round, reach);
     if (mode === "review")
       return dueReviews(game.state, day)
         .slice(0, 6)
-        .map((r) => cardFromId(r.id, day))
+        .map((r) => cardFromId(r.id, day, r.step))
         .filter((c): c is Card => c !== null);
-    return dailyRound(day + (round ? `#${round}` : ""), format);
+    return dailyRound(day + (round ? `#${round}` : ""), format, reach);
     // La ronda se arma una vez por formato y número de ronda.
   }, [mode, format, round]); // eslint-disable-line react-hooks/exhaustive-deps
+  const [retries, setRetries] = useState<Card[]>([]);
   const [index, setIndex] = useState(0);
   const [results, setResults] = useState<boolean[]>([]);
+  const [fixed, setFixed] = useState(0);
   const [answered, setAnswered] = useState<boolean | null>(null);
-  const [summary, setSummary] = useState<null | { right: number; total: number; passed: boolean; xp: number }>(null);
-  const card = cards[index];
-  const title =
-    mode === "chest" ? "Cofre semanal" : mode === "review" ? "Repaso exprés" : formats[format].name;
+  const [summary, setSummary] = useState<Summary | null>(null);
+  const deck = [...cards, ...retries];
+  const card = deck[index];
+  const retrying = index >= cards.length;
+  const title = mode === "chest" ? "Cofre semanal" : mode === "review" ? "Repaso exprés" : formats[format].name;
 
   function answer(correct: boolean) {
     if (answered !== null) return;
     setAnswered(correct);
-    setResults((r) => [...r, correct]);
+    if (retrying) {
+      if (correct) setFixed((n) => n + 1);
+    } else setResults((r) => [...r, correct]);
   }
 
   function finish(all: boolean[]) {
@@ -561,16 +650,21 @@ export function RoundScreen({ game, mode, titleRef }: { game: Game; mode: Mode; 
     cards.forEach((c, i) => {
       if (cardIsCalc(c)) calc = all[i] ? calc + 1 : 0;
     });
+    const rightOf = (kind: Card["kind"]) => cards.filter((c, i) => c.kind === kind && all[i]).length;
     const scamCards = cards.map((c, i) => [c, all[i]] as const).filter(([c]) => c.kind === "scam");
     const add = {
       calcStreak: calc - game.state.counters.calcStreak,
       scamsCaught: scamCards.filter(([c, ok]) => ok && c.kind === "scam" && c.item.scam).length,
       scamRounds: mode === "daily" && format === "scam" ? 1 : 0,
       perfectScamRounds: scamCards.length >= 3 && scamCards.every(([, ok]) => ok) ? 1 : 0,
-      mythsRight: cards.filter((c, i) => c.kind === "myth" && all[i]).length,
-      offersRight: cards.filter((c, i) => c.kind === "offer" && all[i]).length,
-      cartsRight: cards.filter((c, i) => c.kind === "cart" && all[i]).length,
+      mythsRight: rightOf("myth"),
+      offersRight: rightOf("offer"),
+      cartsRight: rightOf("cart"),
+      feesRight: rightOf("fee"),
+      emergenciesRight: rightOf("emergency"),
+      sortsRight: rightOf("sort"),
     };
+    const base = { right, total, retried: retries.length, fixed };
     if (mode === "review") {
       let rescued = 0;
       game.update((s) => {
@@ -582,36 +676,50 @@ export function RoundScreen({ game, mode, titleRef }: { game: Game; mode: Mode; 
         });
         return next;
       });
-      const reward = rescued > 0 ? game.award("review", "Repaso", { count: rescued, add }) : null;
-      setSummary({ right, total, passed: right === total, xp: reward?.xp ?? 0 });
+      // Repasar cuenta para la racha aunque no se rescate ninguna tarjeta.
+      const reward = game.award("review", "Repaso exprés", { count: rescued, add });
+      setSummary({ ...base, passed: right === total, reward });
       return;
     }
     if (wrongIds.length) game.update((s) => scheduleReview(s, wrongIds, day));
     if (mode === "chest") {
       const passed = right >= chestPass;
-      let xp = 0;
-      if (passed) {
+      if (passed)
         game.update((s) => ({
           ...s,
           chestWeek: weekOf(day),
           chestSundays: isSunday(day) && !s.chestSundays.includes(day) ? [...s.chestSundays, day] : s.chestSundays,
         }));
-        xp = game.award("chest", "Cofre semanal", { add }).xp;
-      }
-      setSummary({ right, total, passed, xp });
+      const reward = game.award(passed ? "chest" : "practice", "Cofre semanal", { correct: right, add });
+      setSummary({ ...base, passed, reward });
       return;
     }
-    game.update((s) => ({ ...s, dailyDone: day }));
-    const reward = game.award("daily", formats[format].name, { perfect: right === total, add });
-    setSummary({ right, total, passed: true, xp: reward.xp });
+    const first = game.state.dailyDone !== day;
+    if (first) game.update((s) => ({ ...s, dailyDone: day }));
+    const reward = game.award(first ? "daily" : "practice", formats[format].name, {
+      perfect: right === total,
+      correct: right,
+      add,
+    });
+    setSummary({ ...base, passed: true, reward });
   }
 
   function next() {
-    if (index + 1 >= cards.length) finish(results);
-    else {
+    setAnswered(null);
+    if (index + 1 < deck.length) {
       setIndex(index + 1);
-      setAnswered(null);
+      return;
     }
+    // Segunda oportunidad: los que fallaste vuelven una vez, con otras cifras si hay números.
+    const wrong = cards.filter((_, i) => !results[i]);
+    if (!retrying && wrong.length && mode !== "review") {
+      setRetries(
+        wrong.map((c) => cardFromId(c.id, `${day}:otra:${round}`) ?? c),
+      );
+      setIndex(index + 1);
+      return;
+    }
+    finish(results);
   }
 
   function restart(nextFormat?: Format) {
@@ -619,6 +727,8 @@ export function RoundScreen({ game, mode, titleRef }: { game: Game; mode: Mode; 
     setRound((r) => r + 1);
     setIndex(0);
     setResults([]);
+    setRetries([]);
+    setFixed(0);
     setAnswered(null);
     setSummary(null);
   }
@@ -644,7 +754,7 @@ export function RoundScreen({ game, mode, titleRef }: { game: Game; mode: Mode; 
         </h1>
         <p>
           {mode === "review"
-            ? "No tienes tarjetas pendientes. Los errores de los retos vuelven aquí al día siguiente, a los 3 días y a los 7."
+            ? "No tienes tarjetas pendientes. Los errores de los retos vuelven aquí al día siguiente y después a los 3, 7, 14 y 30 días."
             : "No hay tarjetas para esta ronda."}
         </p>
         <a className="primary" href={gameRoutes.daily}>
@@ -654,18 +764,35 @@ export function RoundScreen({ game, mode, titleRef }: { game: Game; mode: Mode; 
     );
 
   if (summary) {
+    const { reward } = summary;
     const streak = currentStreak(game.state, day);
     const goal = todayProgress(game.state, day);
-    const others = (Object.keys(formats) as Format[]).filter((f) => f !== format);
+    const chestFailed = mode === "chest" && !summary.passed;
+    const celebrate = summary.right > 0 && !chestFailed;
+    const tomorrow = formats[formatFor(addDays(day, 1))];
+    const others = [1, 2, 3].map((k) => weekPlan[(weekPlan.indexOf(format) + k) % weekPlan.length]);
+    const heading = reward?.streakMilestone
+      ? `¡${reward.streakMilestone} días de racha!`
+      : reward?.levelUp
+        ? `¡Subiste a ${reward.levelUp}!`
+        : chestFailed
+          ? "¡Casi! El cofre sigue cerrado"
+          : summary.right === summary.total
+            ? "¡Perfecto!"
+            : summary.right === 0
+              ? "Hoy tocó aprender"
+              : "¡Ronda completa!";
     return (
-      <article className="round done">
-        <div className="confetti" aria-hidden="true">
-          {Array.from("🎉✨💰🎯⭐").map((e, i) => (
-            <span key={i}>{e}</span>
-          ))}
-        </div>
+      <article className={reward?.streakMilestone || reward?.levelUp ? "round done big" : "round done"}>
+        {celebrate && (
+          <div className="confetti" aria-hidden="true">
+            {Array.from(reward?.streakMilestone ? "🔥🎉🔥✨🔥" : "🎉✨💰🎯⭐").map((e, i) => (
+              <span key={i}>{e}</span>
+            ))}
+          </div>
+        )}
         <h1 ref={titleRef} tabIndex={-1}>
-          {mode === "chest" && !summary.passed ? "¡Casi! El cofre sigue cerrado" : summary.right === summary.total ? "¡Perfecto!" : "¡Ronda completa!"}
+          {heading}
         </h1>
         <p className="score">
           {summary.right}/{summary.total} correctas
@@ -673,13 +800,13 @@ export function RoundScreen({ game, mode, titleRef }: { game: Game; mode: Mode; 
         <div className="me-grid">
           <div className="stat">
             <span aria-hidden="true">⚡</span>
-            <strong>+{summary.xp}</strong>
+            <strong>+{reward?.xp ?? 0}</strong>
             <small>XP</small>
           </div>
           <div className="stat">
             <span aria-hidden="true">🔥</span>
             <strong>{streak}</strong>
-            <small>racha</small>
+            <small>{streak === 1 ? "día de racha" : "días de racha"}</small>
           </div>
           <div className="stat">
             <span aria-hidden="true">🎯</span>
@@ -689,13 +816,39 @@ export function RoundScreen({ game, mode, titleRef }: { game: Game; mode: Mode; 
             <small>meta de hoy</small>
           </div>
         </div>
-        {summary.right < summary.total && mode !== "review" && (
-          <p>🔁 Tus errores vuelven mañana en el Repaso exprés, con otras cifras cuando hay números. Así se aprenden.</p>
+        <WeekStrip game={game} />
+        <ul className="round-notes">
+          {reward?.goalReached && <li>🎯 ¡Meta del día cumplida!</li>}
+          {mode === "chest" && reward?.freezeEarned && <li>🛡️ El cofre trae un protector de racha.</li>}
+          {reward?.freezeFull && <li>🛡️ Ya tienes {maxFreezes} protectores, el máximo. ¡Tu racha está bien cubierta!</li>}
+          {reward?.achievements.map((id) => {
+            const a = achievementById.get(id);
+            return a ? (
+              <li key={id}>
+                {a.icon} Logro: <strong>{a.title}</strong>. {a.cheer}
+              </li>
+            ) : null;
+          })}
+          {summary.retried > 0 && (
+            <li>
+              💪 En la segunda oportunidad corregiste {summary.fixed} de {summary.retried}.
+            </li>
+          )}
+          {summary.right < summary.total && mode !== "review" && (
+            <li>🔁 Tus errores vuelven mañana en el Repaso exprés, con otras cifras cuando hay números. Así se aprende.</li>
+          )}
+          {mode === "review" && (reward?.xp ?? 0) > 0 && <li>🦉 Cada tarjeta que aciertas vuelve más adelante, hasta 30 días.</li>}
+          {chestFailed && <li>Necesitas {chestPass} de 10. Puedes intentarlo otra vez con preguntas nuevas.</li>}
+        </ul>
+        {!game.state.onboarded && <Onboarding game={game} />}
+        {mode === "daily" && (
+          <p className="tomorrow">
+            Mañana toca {tomorrow.icon} <strong>{tomorrow.name}</strong>. ¡Te esperamos!
+          </p>
         )}
-        {mode === "chest" && !summary.passed && <p>Necesitas {chestPass} de 10. Puedes intentarlo de nuevo cuando quieras.</p>}
         <div className="round-next">
           {mode === "daily" &&
-            others.slice(0, 2).map((f) => (
+            others.map((f) => (
               <button key={f} className="ghost" onClick={() => restart(f)}>
                 {formats[f].icon} Jugar {formats[f].name}
               </button>
@@ -717,7 +870,7 @@ export function RoundScreen({ game, mode, titleRef }: { game: Game; mode: Mode; 
               💬 Retar a un amigo por WhatsApp
             </a>
           )}
-          {mode === "chest" && !summary.passed && (
+          {chestFailed && (
             <button className="ghost" onClick={() => restart()}>
               Intentar otra vez
             </button>
@@ -730,6 +883,7 @@ export function RoundScreen({ game, mode, titleRef }: { game: Game; mode: Mode; 
     );
   }
 
+  const done = index + (answered === null ? 0 : 1);
   return (
     <article className="round">
       <div className="round-head">
@@ -740,49 +894,51 @@ export function RoundScreen({ game, mode, titleRef }: { game: Game; mode: Mode; 
           className="roundbar"
           role="progressbar"
           aria-valuemin={0}
-          aria-valuemax={cards.length}
-          aria-valuenow={index + (answered === null ? 0 : 1)}
+          aria-valuemax={deck.length}
+          aria-valuenow={done}
           aria-label="Avance de la ronda"
         >
-          <span style={{ width: `${((index + (answered === null ? 0 : 1)) / cards.length) * 100}%` }} />
+          <span style={{ width: `${(done / deck.length) * 100}%` }} />
         </div>
       </div>
       <h1 ref={titleRef} tabIndex={-1}>
         {title}
       </h1>
       {mode === "daily" && index === 0 && answered === null && <p className="pitch">{formats[format].pitch}</p>}
+      {retrying && (
+        <p className="retry-banner">🔁 Segunda oportunidad con lo que fallaste. No cambia tu puntaje, pero sí lo que aprendes.</p>
+      )}
       <CardView key={card.id + index + round} card={card} pack={pack} answered={answered} onAnswer={answer} />
       {answered !== null && (
         <button className="primary next" onClick={next}>
-          {index + 1 >= cards.length ? "Ver resultado" : "Siguiente"} <span aria-hidden="true">→</span>
+          {index + 1 >= deck.length && (retrying || mode === "review" || results.every(Boolean)) ? "Ver resultado" : "Siguiente"}{" "}
+          <span aria-hidden="true">→</span>
         </button>
       )}
     </article>
   );
 }
 
-function Feedback({ correct, title, text }: { correct: boolean; title?: string; text: string }) {
+function Feedback({ correct, title, text, extra }: { correct: boolean; title?: string; text: string; extra?: string }) {
   return (
     <div className={correct ? "feedback right" : "feedback wrong"} role="status">
       <strong>{correct ? "✓ ¡Bien!" : "✗ Esta vez no"}</strong>
+      {extra && <span className="why">{extra}</span>}
       {title && <span className="clue">{title}</span>}
       <span>{text}</span>
     </div>
   );
 }
 
-function CardView({
-  card,
-  pack,
-  answered,
-  onAnswer,
-}: {
-  card: Card;
+interface ViewProps {
   pack: CountryPack;
   answered: boolean | null;
   onAnswer: (correct: boolean) => void;
-}) {
+}
+
+function CardView({ card, pack, answered, onAnswer }: ViewProps & { card: Card }) {
   const [choice, setChoice] = useState<string | null>(null);
+  const money = (dollars: number) => local(dollars, pack);
   const choose = (value: string, correct: boolean) => {
     if (answered !== null) return;
     setChoice(value);
@@ -791,9 +947,7 @@ function CardView({
   const btn = (value: string, label: string, correct: boolean) => (
     <button
       key={value}
-      className={
-        answered === null ? "" : correct ? "is-right" : choice === value ? "is-wrong" : "is-faded"
-      }
+      className={answered === null ? "" : correct ? "is-right" : choice === value ? "is-wrong" : "is-faded"}
       disabled={answered !== null}
       onClick={() => choose(value, correct)}
     >
@@ -816,7 +970,7 @@ function CardView({
           {btn("estafa", "🚨 Estafa", item.scam)}
           {btn("seguro", "✅ Seguro", !item.scam)}
         </div>
-        {answered !== null && <Feedback correct={answered} title={item.clue} text={item.explanation} />}
+        {answered !== null && <Feedback correct={answered} title={fill(item.clue, pack)} text={fill(item.explanation, pack)} />}
       </>
     );
   }
@@ -824,24 +978,26 @@ function CardView({
     const { item } = card;
     return (
       <>
-        <blockquote className="statement">«{item.statement}»</blockquote>
+        <blockquote className="statement">«{fill(item.statement, pack)}»</blockquote>
         <div className="choices two">
           {btn("mito", "🙅 Mito", !item.truth)}
           {btn("realidad", "✔️ Realidad", item.truth)}
         </div>
         {answered !== null && (
-          <Feedback correct={answered} title={item.truth ? "Es realidad." : "Es un mito."} text={item.explanation} />
+          <Feedback correct={answered} title={item.truth ? "Es realidad." : "Es un mito."} text={fill(item.explanation, pack)} />
         )}
       </>
     );
   }
   if (card.kind === "quick") {
     const { item } = card;
+    const wrongIndex = choice === null ? -1 : item.wrong.indexOf(choice);
+    const why = wrongIndex >= 0 && item.whyWrong ? fill(item.whyWrong[wrongIndex], pack) : undefined;
     return (
       <>
         <p className="question">{fill(item.prompt, pack)}</p>
         <div className="choices">{card.options.map((o) => btn(o, fill(o, pack), o === item.correct))}</div>
-        {answered !== null && <Feedback correct={answered} text={fill(item.explanation, pack)} />}
+        {answered !== null && <Feedback correct={answered} extra={why} text={fill(item.explanation, pack)} />}
       </>
     );
   }
@@ -853,7 +1009,7 @@ function CardView({
         <div className="duel">
           <div className="side">
             <small>Opción A · Contado</small>
-            <strong>{usd(d.price)}</strong>
+            <strong>{money(d.price)}</strong>
             <span>pagas hoy</span>
           </div>
           <span className="vs" aria-hidden="true">
@@ -862,51 +1018,177 @@ function CardView({
           <div className="side">
             <small>Opción B · Cuotas{d.zeroInterest ? " «sin interés»" : ""}</small>
             <strong>
-              {d.installments} × {usd(d.payment)}
+              {d.installments} × {money(d.payment)}
             </strong>
-            <span>{d.fee > 0 ? `+ cargo de gestión ${usd(d.fee)}` : "sin cargos extra"}</span>
+            <span>{d.fee > 0 ? `+ cargo de gestión ${money(d.fee)}` : "sin cargos extra"}</span>
           </div>
         </div>
         <p className="question">¿Cuánto pagas de más si eliges las cuotas?</p>
-        <div className="choices three">{d.options.map((o) => btn(String(o), usd(o), o === d.extra))}</div>
+        <div className="choices three">{d.options.map((o) => btn(String(o), money(o), o === d.extra))}</div>
         {answered !== null && (
           <Feedback
             correct={answered}
-            title={`${d.installments} × ${usd(d.payment)} = ${usd(total)}${d.fee ? ` + ${usd(d.fee)} = ${usd(total + d.fee)}` : ""}`}
-            text={`Menos ${usd(d.price)} de contado: pagas ${usd(d.extra)} de más.${d.zeroInterest ? " «Sin interés» no siempre significa sin costo." : ""} Las cuotas pueden convenir si no tienes el dinero hoy, pero conviene saber cuánto cuestan.`}
+            title={`${d.installments} × ${money(d.payment)} = ${money(total)}${d.fee ? ` + ${money(d.fee)} = ${money(total + d.fee)}` : ""}`}
+            text={`Menos ${money(d.price)} de contado: pagas ${money(d.extra)} de más.${d.zeroInterest ? " «Sin interés» no siempre significa sin costo." : ""} Las cuotas pueden convenir si hoy no tienes el dinero y el costo extra es pequeño; si lo tienes, el contado gana.`}
           />
         )}
       </>
     );
   }
+  if (card.kind === "fee") return <FeeView data={card.data} pack={pack} answered={answered} onAnswer={onAnswer} />;
+  if (card.kind === "emergency") {
+    const d = card.data;
+    const label = (v: number) => (d.ask === "months" ? `${v} ${v === 1 ? "mes" : "meses"}` : money(v));
+    return (
+      <>
+        <div className="roulette">
+          <span className="wheel" aria-hidden="true">
+            🎡
+          </span>
+          <div>
+            <small>La ruleta cayó en…</small>
+            <strong>
+              {d.icon} {d.event}
+            </strong>
+            <span>Cuesta {money(d.cost)}</span>
+          </div>
+        </div>
+        <p className="facts">
+          Tu fondo de emergencia: <strong>{money(d.fund)}</strong> · Ahorras <strong>{money(d.save)}</strong> al mes
+        </p>
+        <p className="question">
+          {d.ask === "months"
+            ? "El fondo alcanza. Si lo usas, ¿cuántos meses tardas en reponerlo?"
+            : "El fondo no alcanza. ¿Cuánto te falta?"}
+        </p>
+        <div className="choices three">{d.options.map((o) => btn(String(o), label(o), o === d.answer))}</div>
+        {answered !== null && (
+          <Feedback
+            correct={answered}
+            title={
+              d.ask === "months"
+                ? `${money(d.cost)} ÷ ${money(d.save)} al mes = ${label(d.answer)} (redondeando hacia arriba)`
+                : `${money(d.cost)} − ${money(d.fund)} = ${money(d.answer)}`
+            }
+            text={
+              d.ask === "months"
+                ? "Para eso existe el fondo: lo usas sin culpa y lo repones poco a poco. La meta es juntar de 3 a 6 meses de gastos."
+                : "Para lo que falta, busca lo más barato: negociar cuotas sin recargo o recortar gastos del mes antes que una tarjeta o un préstamo caro. Y después, a reconstruir el fondo."
+            }
+          />
+        )}
+      </>
+    );
+  }
+  if (card.kind === "sort") return <SortView data={card.data} pack={pack} answered={answered} onAnswer={onAnswer} />;
   return <CartView data={card.data} pack={pack} answered={answered} onAnswer={onAnswer} />;
 }
 
-function CartView({
-  data,
-  pack,
-  answered,
-  onAnswer,
-}: {
-  data: import("./daily.ts").CartData;
-  pack: CountryPack;
-  answered: boolean | null;
-  onAnswer: (correct: boolean) => void;
-}) {
+function FeeView({ data, pack, answered, onAnswer }: ViewProps & { data: FeeData }) {
+  const [tapped, setTapped] = useState<number | null>(null);
+  return (
+    <>
+      <div className="receipt">
+        <p className="receipt-title">
+          <span aria-hidden="true">{data.icon}</span> {data.title}
+        </p>
+        <p className="question">Toca la línea que esconde un costo.</p>
+        <ul>
+          {data.lines.map((line, i) => (
+            <li key={line.label}>
+              <button
+                className={
+                  answered === null ? "" : i === data.hidden ? "is-right" : tapped === i ? "is-wrong" : "is-faded"
+                }
+                disabled={answered !== null}
+                onClick={() => {
+                  setTapped(i);
+                  onAnswer(i === data.hidden);
+                }}
+              >
+                <span>{line.label}</span>
+                {line.amount !== undefined && (
+                  <strong>
+                    {line.sign ?? ""}
+                    {local(line.amount, pack)}
+                  </strong>
+                )}
+              </button>
+            </li>
+          ))}
+        </ul>
+      </div>
+      {answered !== null && <Feedback correct={answered} title={fill(data.clue, pack)} text={fill(data.explanation, pack)} />}
+    </>
+  );
+}
+
+function SortView({ data, pack, answered, onAnswer }: ViewProps & { data: SortData }) {
+  const [sides, setSides] = useState<Record<string, "tengo" | "debo">>({});
+  const all = data.items.every((i) => sides[i.name]);
+  const worth = netWorth(data);
+  const wrong = data.items.filter((i) => sides[i.name] && sides[i.name] !== i.side);
+  return (
+    <>
+      <p className="question">¿Es algo que tienes o algo que debes? Clasifica cada uno.</p>
+      <ul className="sortlist">
+        {data.items.map((item) => {
+          const mine = sides[item.name];
+          const state = answered === null ? "" : mine === item.side ? " is-right" : " is-wrong";
+          return (
+            <li key={item.name} className={state.trim()}>
+              <span>
+                {item.name}
+                <strong>{local(item.amount, pack)}</strong>
+              </span>
+              <span className="sides" role="group" aria-label={item.name}>
+                {(["tengo", "debo"] as const).map((side) => (
+                  <button
+                    key={side}
+                    aria-pressed={mine === side}
+                    disabled={answered !== null}
+                    onClick={() => setSides({ ...sides, [item.name]: side })}
+                  >
+                    {side === "tengo" ? "Tengo" : "Debo"}
+                  </button>
+                ))}
+              </span>
+            </li>
+          );
+        })}
+      </ul>
+      {answered === null && (
+        <button className="primary" disabled={!all} onClick={() => onAnswer(wrong.length === 0)}>
+          Comprobar
+        </button>
+      )}
+      {answered !== null && (
+        <Feedback
+          correct={answered}
+          extra={wrong.length ? `Revisa: ${wrong.map((i) => `${i.name} es algo que ${i.side === "tengo" ? "tienes" : "debes"}`).join("; ")}.` : undefined}
+          title={`Tienes ${local(worth.has, pack)} − debes ${local(worth.owes, pack)} = patrimonio de ${worth.net < 0 ? "−" : ""}${local(Math.abs(worth.net), pack)}`}
+          text="Lo que te deben cuenta como tuyo porque lo vas a cobrar; un recibo por pagar es deuda aunque todavía no venza. Si el patrimonio sale negativo, bajar deudas vale tanto como ganar más."
+        />
+      )}
+    </>
+  );
+}
+
+function CartView({ data, pack, answered, onAnswer }: ViewProps & { data: CartData }) {
   const [chosen, setChosen] = useState<Set<string>>(new Set());
   const grade = gradeCart(data, chosen);
-  const essentialTotal = data.items.filter((i) => i.essential).reduce((s, i) => s + i.price, 0);
+  const list = data.list.length > 1 ? `${data.list.slice(0, -1).join(", ")} y ${data.list[data.list.length - 1]}` : data.list[0];
   return (
     <>
       <p className="question">
-        Tienes {local(data.budget, pack)} para la semana. Lleva todo lo que marca «necesario». ¿Te alcanza para algún
-        gusto?
+        Tu lista: <strong>{list}</strong>. Tienes {local(data.budget, pack)}. Elige una versión de cada uno y, si
+        sobra, date un gusto.
       </p>
       <ul className="cart">
         {data.items.map((item) => {
           const on = chosen.has(item.name);
           return (
-            <li key={item.name}>
+            <li key={item.name} className={item.need ? "" : "treat"}>
               <button
                 aria-pressed={on}
                 disabled={answered !== null}
@@ -922,7 +1204,6 @@ function CartView({
                 </span>
                 <span>
                   {item.name}
-                  {item.essential && <em className="need">necesario</em>}
                   {item.deal && <em className="deal">{item.deal}</em>}
                 </span>
                 <strong>{local(item.price, pack)}</strong>
@@ -944,12 +1225,12 @@ function CartView({
           correct={answered}
           title={
             grade.missing.length
-              ? `Faltó: ${grade.missing.map((i) => i.name).join(", ")}.`
+              ? `Faltó: ${grade.missing.join(", ")}.`
               : grade.over > 0
                 ? `Te pasaste por ${local(grade.over, pack)}.`
-                : "Todo lo necesario y dentro del presupuesto."
+                : "Toda tu lista y dentro del presupuesto."
           }
-          text={`Lo necesario suma ${local(essentialTotal, pack)}; te quedaban ${local(data.budget - essentialTotal, pack)} para gustos. Primero lo esencial, después las ofertas: un 3×2 solo ahorra si ibas a comprar los tres.`}
+          text={`Con las marcas del súper la lista cuesta ${local(grade.cheapest, pack)}; te quedaban ${local(data.budget - grade.cheapest, pack)} para gustos. Primero la lista, después las ofertas: un 3×2 solo ahorra si ibas a comprar los tres.`}
         />
       )}
     </>

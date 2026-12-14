@@ -23,7 +23,11 @@ import {
   formatFor,
   gradeCart,
   makeCart,
+  makeEmergency,
+  makeFee,
   makeOffer,
+  makeSort,
+  netWorth,
 } from "../src/game/daily.ts";
 import { fill, local, packById, usd } from "../src/game/locale.ts";
 import { myths, quick, scams } from "../src/game/bank.ts";
@@ -122,7 +126,7 @@ test("la meta diaria se puede cambiar", () => {
   assert.deepEqual(todayProgress(state, day0), { done: 1, goal: 1, met: true });
 });
 
-test("el repaso vuelve a 1, 3 y 7 días y un error lo reinicia", () => {
+test("el repaso vuelve a 1, 3, 7, 14 y 30 días y un error lo reinicia", () => {
   let state = scheduleReview(newGame(), ["myth-01"], day0);
   assert.equal(dueReviews(state, day0).length, 0);
   assert.equal(dueReviews(state, addDays(day0, 1)).length, 1);
@@ -132,7 +136,7 @@ test("el repaso vuelve a 1, 3 y 7 días y un error lo reinicia", () => {
   r = resolveReview(r.state, "myth-01", false, addDays(day0, 4));
   assert.equal(r.state.review[0].step, 0);
   state = r.state;
-  for (const d of [5, 8, 15]) state = resolveReview(state, "myth-01", true, addDays(day0, d)).state;
+  for (const d of [5, 8, 15, 29, 59]) state = resolveReview(state, "myth-01", true, addDays(day0, d)).state;
   assert.equal(state.review.length, 0);
 });
 
@@ -164,44 +168,107 @@ test("la temporada solo se gana en su mes", () => {
 });
 
 test("en el Duelo de ofertas la respuesta es lo pagado en cuotas más cargos menos el contado", () => {
-  for (let seed = 1; seed < 300; seed++) {
+  const rank = [0, 0, 0];
+  for (let seed = 1; seed < 600; seed++) {
     const o = makeOffer(seed);
     assert.equal(o.extra, o.installments * o.payment + o.fee - o.price);
     assert.ok(o.extra > 0, "siempre hay un costo extra que descubrir");
-    assert.equal(o.options.length, 3);
     assert.equal(new Set(o.options).size, 3);
     assert.ok(o.options.includes(o.extra));
+    assert.deepEqual(o.options, [...o.options].sort((a, b) => a - b));
+    if (o.zeroInterest) assert.equal(o.price % o.installments, 0, "«sin interés» sin dólar de redondeo");
+    rank[o.options.indexOf(o.extra)]++;
   }
+  // «Elige la mayor» ya no funciona: la correcta cae en cada puesto al menos 1 de cada 5 veces.
+  for (const n of rank) assert.ok(n > 600 / 5, `puestos: ${rank}`);
 });
 
-test("en Carrito al límite lo necesario siempre cabe y no cabe todo", () => {
+test("en Carrito al límite la lista cabe con marcas del súper y nunca con todas las marcas conocidas", () => {
   for (let seed = 1; seed < 300; seed++) {
     const cart = makeCart(seed);
-    const essentials = new Set(cart.items.filter((i) => i.essential).map((i) => i.name));
-    assert.equal(gradeCart(cart, essentials).passed, true);
+    const pick = (label: string) =>
+      new Set(cart.items.filter((i) => i.need && i.name.endsWith(label)).map((i) => i.name));
+    assert.equal(gradeCart(cart, pick("marca del súper")).passed, true);
+    assert.equal(gradeCart(cart, pick("marca conocida")).passed, false);
     const all = new Set(cart.items.map((i) => i.name));
     assert.equal(gradeCart(cart, all).passed, false);
-    const missingOne = new Set([...essentials].slice(1));
+    const missingOne = new Set([...pick("marca del súper")].slice(1));
     assert.equal(gradeCart(cart, missingOne).passed, false);
+    assert.ok(cart.items.every((i) => !("essential" in i)), "sin etiquetas que regalen la respuesta");
   }
 });
 
-test("el reto del día rota formatos y es el mismo para todos en un día", () => {
-  const days = [0, 1, 2, 3].map((i) => formatFor(addDays(day0, i)));
-  assert.equal(new Set(days).size, 4);
-  assert.deepEqual(
-    dailyRound(day0).map((c) => c.id),
-    dailyRound(day0).map((c) => c.id),
-  );
-  assert.equal(chestRound(weekOf(day0)).length, 10);
+test("Caza la comisión, Ruleta de imprevistos y Ordena el dinero calculan bien", () => {
+  for (let seed = 1; seed < 300; seed++) {
+    const f = makeFee(seed);
+    assert.ok(f.hidden >= 0 && f.hidden < f.lines.length);
+    const e = makeEmergency(seed);
+    assert.equal(new Set(e.options).size, 3);
+    assert.ok(e.options.includes(e.answer));
+    if (e.ask === "gap") assert.equal(e.answer, e.cost - e.fund);
+    else assert.equal(e.answer, Math.ceil(e.cost / e.save));
+    assert.ok(e.ask === "gap" ? e.fund < e.cost : e.fund >= e.cost);
+    const sort = makeSort(seed);
+    assert.equal(sort.items.length, 5);
+    assert.ok(sort.items.some((i) => i.side === "tengo") && sort.items.some((i) => i.side === "debo"));
+    const w = netWorth(sort);
+    assert.equal(w.net, w.has - w.owes);
+  }
 });
 
-test("el repaso de un caso numérico trae cifras nuevas", () => {
+test("cada día de la semana tiene su formato y el reto es el mismo para todos en un día", () => {
+  const week = [0, 1, 2, 3, 4, 5, 6].map((i) => formatFor(addDays("2026-12-14", i)));
+  assert.deepEqual(week, ["sort", "cart", "emergency", "offer", "fee", "scam", "myth"]);
+  for (const format of week) {
+    const round = dailyRound(day0, format);
+    assert.ok(round.length >= 3, format);
+    assert.deepEqual(round.map((c) => c.id), dailyRound(day0, format).map((c) => c.id));
+  }
+  const fees = dailyRound(day0, "fee");
+  assert.equal(new Set(fees.map((c) => (c.kind === "fee" ? c.data.title : ""))).size, 3, "tres comisiones distintas");
+  assert.equal(chestRound(weekOf(day0)).length, 10);
+  assert.notDeepEqual(
+    chestRound(weekOf(day0)).map((c) => c.id),
+    chestRound(weekOf(day0), 1).map((c) => c.id),
+    "otro intento del cofre trae otras preguntas",
+  );
+});
+
+test("las preguntas del banco se limitan a lo ya visto cuando alcanzan", () => {
+  const round = dailyRound(day0, "myth", 6);
+  assert.ok(round.every((c) => c.kind === "myth" && c.item.module <= 6));
+});
+
+test("el repaso trae cifras nuevas y, desde el segundo paso, otra tarjeta del mismo módulo", () => {
   const a = cardFromId("offer:2026-12-01:0", "2026-12-02");
   const b = cardFromId("offer:2026-12-01:0", "2026-12-05");
   assert.ok(a && b && a.kind === "offer" && b.kind === "offer");
   assert.notDeepEqual(a.data, b.data);
-  assert.equal(cardFromId("myth-01", "x")?.kind, "myth");
+  assert.equal(cardFromId("fee:2026-12-01:0", "x")?.kind, "fee");
+  const first = cardFromId("myth-01", "x", 0);
+  assert.ok(first?.kind === "myth" && first.item.id === "myth-01");
+  const later = cardFromId("myth-01", "x", 2);
+  assert.ok(later?.kind === "myth" && later.id === "myth-01");
+  const original = myths.find((m) => m.id === "myth-01")!;
+  if (myths.some((m) => m.module === original.module && m.id !== "myth-01"))
+    assert.notEqual(later.item.id, "myth-01");
+});
+
+test("abrir el cofre regala un protector de racha", () => {
+  const { reward, state } = record({ ...newGame(), freezes: 0 }, "chest", day0);
+  assert.equal(reward.freezeEarned, true);
+  assert.equal(state.freezes, 1);
+  const full = record(newGame(), "chest", day0).reward;
+  assert.equal(full.freezeEarned, false);
+  assert.equal(full.freezeFull, true);
+});
+
+test("una ronda extra suma XP por acierto sin contar para la temporada", () => {
+  let state = record(newGame(), "daily", day0, { correct: 5, perfect: true }).state;
+  assert.equal(state.xp, 5 + 10 + 5);
+  const extra = record(state, "practice", day0, { correct: 3, perfect: true });
+  assert.equal(extra.reward.xp, 6);
+  assert.equal(extra.state.monthly[day0.slice(0, 7)], 1);
 });
 
 test("el banco de retos tiene ids únicos y no usa palabras regionales", () => {
@@ -213,11 +280,14 @@ test("el banco de retos tiene ids únicos y no usa palabras regionales", () => {
 });
 
 test("los paquetes de país muestran la moneda local con la tasa del caso", () => {
-  assert.equal(local(12, packById("ve")), "Bs 600,00");
+  assert.equal(local(12, packById("ve")), "Bs 600");
+  assert.equal(local(1.5, packById("ve")), "Bs 75,00");
+  assert.equal(local(12, packById("es")), "12,00 €");
+  assert.equal(local(450, packById("mx")), "MX$ 9,000");
   assert.equal(local(12, packById("co")), "COP 48.000");
   assert.equal(local(12, packById("neutro")), "US$12");
   assert.equal(usd(1.5), "US$1,50");
-  assert.equal(fill("Pagas {L:3} y {USD:3}", packById("mx")), "Pagas MXN 60,00 y US$3");
+  assert.equal(fill("Pagas {L:3} y {USD:3}", packById("mx")), "Pagas MX$ 60.00 y US$3");
   assert.equal(packById("xx").id, "neutro");
 });
 

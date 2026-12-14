@@ -1,18 +1,25 @@
 /**
- * Reto del día, Cofre semanal y repaso: arma rondas cortas con los formatos
- * de la propuesta. Los formatos numéricos cambian las cifras en cada partida,
- * así nadie puede copiar la respuesta.
+ * Reto del día, Cofre semanal y repaso: arma rondas cortas con los 8 formatos
+ * de la propuesta (7 de reto diario más el cofre). Los formatos numéricos
+ * cambian las cifras en cada partida, así nadie puede copiar la respuesta.
  */
 import { myths, quick, scams } from "./bank.ts";
 import type { MythItem, QuickQuestion, ScamItem } from "./types.ts";
 
-export type Format = "scam" | "myth" | "offer" | "cart";
+export type Format = "sort" | "cart" | "emergency" | "offer" | "fee" | "scam" | "myth";
+
+/** Un formato por día de la semana, de lunes a domingo. */
+export const weekPlan: Format[] = ["sort", "cart", "emergency", "offer", "fee", "scam", "myth"];
+export const weekdayNames = ["Lun", "Mar", "Mié", "Jue", "Vie", "Sáb", "Dom"];
 
 export const formats: Record<Format, { name: string; icon: string; pitch: string }> = {
+  sort: { name: "Ordena el dinero", icon: "🗂️", pitch: "¿Lo tienes o lo debes? Ordénalo y mira cuánto vale lo tuyo." },
+  cart: { name: "Carrito al límite", icon: "🛒", pitch: "Compra tu lista de la semana sin pasarte del presupuesto." },
+  emergency: { name: "Ruleta de imprevistos", icon: "🎡", pitch: "Gira la ruleta: ¿tu fondo de emergencia aguanta el golpe?" },
+  offer: { name: "Duelo de ofertas", icon: "⚔️", pitch: "Contado contra cuotas: descubre cuánto pagas de más." },
+  fee: { name: "Caza la comisión", icon: "🔎", pitch: "Toca la línea que esconde el costo antes de firmar." },
   scam: { name: "¿Estafa o no?", icon: "🚨", pitch: "Clasifica los mensajes antes de que te vacíen la cuenta." },
   myth: { name: "¿Mito o realidad?", icon: "🧪", pitch: "Cinco frases que todos repiten. ¿Cuáles son ciertas?" },
-  offer: { name: "Duelo de ofertas", icon: "⚔️", pitch: "Contado contra cuotas: descubre cuánto pagas de más." },
-  cart: { name: "Carrito al límite", icon: "🛒", pitch: "Arma la compra de la semana sin pasarte del presupuesto." },
 };
 
 export interface OfferData {
@@ -23,19 +30,55 @@ export interface OfferData {
   /** true si el vendedor la anuncia «sin interés». */
   zeroInterest: boolean;
   extra: number;
+  /** Opciones en orden creciente. */
   options: number[];
 }
 export interface CartItem {
   name: string;
   icon: string;
   price: number;
-  essential: boolean;
+  /** Producto de la lista que cubre, si es de la lista. */
+  need?: string;
   /** Texto de la oferta trampa, si la tiene. */
   deal?: string;
 }
 export interface CartData {
   budget: number;
+  list: string[];
   items: CartItem[];
+}
+export interface FeeLine {
+  label: string;
+  /** Monto en dólares del caso; se muestra en la moneda del país. */
+  amount?: number;
+  sign?: "+" | "−";
+}
+export interface FeeData {
+  title: string;
+  icon: string;
+  lines: FeeLine[];
+  hidden: number;
+  clue: string;
+  explanation: string;
+}
+export interface EmergencyData {
+  event: string;
+  icon: string;
+  cost: number;
+  fund: number;
+  save: number;
+  /** «months»: cuántos meses para reponer el fondo. «gap»: cuánto falta. */
+  ask: "months" | "gap";
+  answer: number;
+  options: number[];
+}
+export interface SortItem {
+  name: string;
+  amount: number;
+  side: "tengo" | "debo";
+}
+export interface SortData {
+  items: SortItem[];
 }
 
 export type Card =
@@ -43,7 +86,10 @@ export type Card =
   | { kind: "myth"; id: string; item: MythItem }
   | { kind: "quick"; id: string; item: QuickQuestion; options: string[] }
   | { kind: "offer"; id: string; data: OfferData }
-  | { kind: "cart"; id: string; data: CartData };
+  | { kind: "cart"; id: string; data: CartData }
+  | { kind: "fee"; id: string; data: FeeData }
+  | { kind: "emergency"; id: string; data: EmergencyData }
+  | { kind: "sort"; id: string; data: SortData };
 
 // ---------- Azar con semilla (misma ronda para el mismo día) ----------
 
@@ -65,6 +111,9 @@ export function rng(seed: number) {
 function pick<T>(random: () => number, list: readonly T[]) {
   return list[Math.floor(random() * list.length)];
 }
+function between(random: () => number, min: number, max: number, step = 1) {
+  return min + step * Math.floor(random() * (Math.floor((max - min) / step) + 1));
+}
 function shuffle<T>(random: () => number, list: readonly T[]) {
   const copy = [...list];
   for (let i = copy.length - 1; i > 0; i--) {
@@ -77,52 +126,61 @@ function sample<T>(random: () => number, list: readonly T[], n: number) {
   return shuffle(random, list).slice(0, n);
 }
 
+/**
+ * Tres opciones numéricas en orden creciente. La correcta cae al azar en el
+ * puesto bajo, medio o alto, para que «elige la mayor» no funcione como truco.
+ */
+export function numericOptions(random: () => number, answer: number, below: number[], above: number[], step = 10) {
+  const low = [...new Set(below.filter((v) => v >= 0 && v < answer))];
+  const high = [...new Set(above.filter((v) => v > answer))];
+  const rank = Math.floor(random() * 3); // 0: la correcta es la menor; 2: la mayor
+  const wantLow = rank;
+  const picked: number[] = [];
+  picked.push(...low.slice(0, wantLow));
+  picked.push(...high.slice(0, 2 - picked.length));
+  for (const v of [...low, ...high]) if (picked.length < 2 && !picked.includes(v)) picked.push(v);
+  for (let k = 1; picked.length < 2; k++) if (!picked.includes(answer + step * k)) picked.push(answer + step * k);
+  return [answer, ...picked].sort((a, b) => a - b);
+}
+
 // ---------- Duelo de ofertas ----------
 
 export function makeOffer(seed: number): OfferData {
   const random = rng(seed);
-  const price = 100 + 20 * Math.floor(random() * 21); // US$100–500
   const installments = pick(random, [3, 6, 12] as const);
   const surcharge = pick(random, [0, 0, 10, 15, 20, 25] as const);
+  const zeroInterest = surcharge === 0;
+  // «Sin interés» con un precio divisible entre las cuotas: así no aparece un dólar de redondeo.
+  const price = zeroInterest ? between(random, 120, 480, 60) : between(random, 100, 500, 20);
   let fee = pick(random, [0, 5, 10, 15] as const) as number;
-  if (surcharge === 0 && fee === 0) fee = 8;
+  if (zeroInterest && fee === 0) fee = 8;
   const payment = Math.ceil((price * (1 + surcharge / 100)) / installments);
-  const extra = installments * payment + fee - price;
-  const candidates = [
-    installments * payment - price, // olvidó el cargo
-    fee, // solo vio el cargo
-    installments * payment + fee, // total, no lo que paga de más
-    extra + payment, // una cuota de más
-  ];
-  const wrong: number[] = [];
-  for (const c of candidates)
-    if (c !== extra && c > 0 && !wrong.includes(c) && wrong.length < 2) wrong.push(c);
-  while (wrong.length < 2) wrong.push(extra + 10 * (wrong.length + 1));
-  return {
-    price,
-    installments,
-    payment,
-    fee,
-    zeroInterest: surcharge === 0,
+  const interest = installments * payment - price;
+  const extra = interest + fee;
+  const options = numericOptions(
+    random,
     extra,
-    options: shuffle(random, [extra, ...wrong]),
-  };
+    [interest, fee, 0, Math.round(extra / 2)],
+    [extra + fee, extra + payment, 2 * extra, installments * payment + fee],
+  );
+  return { price, installments, payment, fee, zeroInterest, extra, options };
 }
 
 // ---------- Carrito al límite ----------
 
-const essentials: Omit<CartItem, "essential">[] = [
-  { name: "Arroz y granos", icon: "🍚", price: 6 },
-  { name: "Frutas y verduras", icon: "🥦", price: 9 },
-  { name: "Huevos", icon: "🥚", price: 4 },
-  { name: "Pan", icon: "🍞", price: 3 },
-  { name: "Leche", icon: "🥛", price: 5 },
-  { name: "Pollo", icon: "🍗", price: 8 },
-  { name: "Jabón y aseo", icon: "🧼", price: 5 },
+const groceries = [
+  { name: "Arroz", icon: "🍚", brand: 3, store: 2 },
+  { name: "Huevos", icon: "🥚", brand: 5, store: 4 },
+  { name: "Leche", icon: "🥛", brand: 5, store: 3 },
+  { name: "Pan de molde", icon: "🍞", brand: 4, store: 3 },
+  { name: "Pasta", icon: "🍝", brand: 3, store: 2 },
+  { name: "Aceite", icon: "🫒", brand: 6, store: 4 },
+  { name: "Café", icon: "☕", brand: 7, store: 5 },
+  { name: "Detergente", icon: "🧺", brand: 8, store: 5 },
 ];
-const extras: Omit<CartItem, "essential">[] = [
-  { name: "Galletas", icon: "🍪", price: 6, deal: "¡3×2! Llévate 3 paquetes" },
-  { name: "Refresco grande", icon: "🥤", price: 3 },
+const treats: CartItem[] = [
+  { name: "Galletas (3 paquetes)", icon: "🍪", price: 6, deal: "3×2: pagas 2" },
+  { name: "Bebida gaseosa", icon: "🥤", price: 3 },
   { name: "Helado", icon: "🍨", price: 6, deal: "2×1 solo hoy" },
   { name: "Papas fritas", icon: "🥔", price: 4 },
   { name: "Chocolate", icon: "🍫", price: 4 },
@@ -130,79 +188,309 @@ const extras: Omit<CartItem, "essential">[] = [
 
 export function makeCart(seed: number): CartData {
   const random = rng(seed);
-  const need = sample(random, essentials, 4).map((i) => ({ ...i, essential: true }));
-  const want = sample(random, extras, 3).map((i) => ({ ...i, essential: false }));
-  const base = need.reduce((s, i) => s + i.price, 0);
-  const cheapestExtra = Math.min(...want.map((i) => i.price));
-  // Alcanza para lo necesario y, a veces, para un solo gusto barato.
-  const budget = base + Math.floor(random() * (cheapestExtra + 1));
-  return { budget, items: shuffle(random, [...need, ...want]) };
+  const list = sample(random, groceries, 3);
+  const cheapest = list.reduce((s, g) => s + g.store, 0);
+  const priciest = list.reduce((s, g) => s + g.brand, 0);
+  // Alcanza con las marcas del súper, nunca con todas las marcas conocidas.
+  const budget = cheapest + Math.floor(random() * (priciest - cheapest));
+  const pairs = list.map((g) =>
+    shuffle(random, [
+      { name: `${g.name} · marca conocida`, icon: g.icon, price: g.brand, need: g.name },
+      { name: `${g.name} · marca del súper`, icon: g.icon, price: g.store, need: g.name },
+    ]),
+  );
+  const extras = sample(random, treats, 3).map((t) => [t]);
+  return { budget, list: list.map((g) => g.name), items: shuffle(random, [...pairs, ...extras]).flat() };
 }
 
 export function gradeCart(data: CartData, chosen: ReadonlySet<string>) {
-  const total = data.items
-    .filter((i) => chosen.has(i.name))
-    .reduce((s, i) => s + i.price, 0);
-  const missing = data.items.filter((i) => i.essential && !chosen.has(i.name));
-  return { total, missing, over: total - data.budget, passed: missing.length === 0 && total <= data.budget };
+  const picked = data.items.filter((i) => chosen.has(i.name));
+  const total = picked.reduce((s, i) => s + i.price, 0);
+  const missing = data.list.filter((need) => !picked.some((i) => i.need === need));
+  const cheapest = data.list.reduce(
+    (s, need) => s + Math.min(...data.items.filter((i) => i.need === need).map((i) => i.price)),
+    0,
+  );
+  return { total, missing, cheapest, over: total - data.budget, passed: missing.length === 0 && total <= data.budget };
+}
+
+// ---------- Caza la comisión ----------
+
+type FeeMaker = (random: () => number) => FeeData;
+
+const feeMakers: FeeMaker[] = [
+  (random) => {
+    const fee = between(random, 3, 6);
+    return {
+      title: "Estado de cuenta de este mes",
+      icon: "🏦",
+      lines: [
+        { label: "Depósito de sueldo", amount: between(random, 400, 900, 50), sign: "+" },
+        { label: "Compra en el supermercado", amount: between(random, 30, 80), sign: "−" },
+        { label: "Cuota de manejo de la cuenta", amount: fee, sign: "−" },
+        { label: "Transferencia a Ana", amount: between(random, 20, 60, 5), sign: "−" },
+        { label: "Pago del recibo de luz", amount: between(random, 15, 40), sign: "−" },
+      ],
+      hidden: 2,
+      clue: `Una cuota de manejo de {L:${fee}} cada mes.`,
+      explanation: `Parece poco, pero son {L:${fee * 12}} al año solo por tener la cuenta. Compara: muchas cuentas digitales no cobran mantenimiento.`,
+    };
+  },
+  (random) => {
+    const n = pick(random, [6, 12] as const);
+    const fee = between(random, 4, 9);
+    const amount = between(random, 200, 600, 50);
+    return {
+      title: "Préstamo «sin intereses»",
+      icon: "📄",
+      lines: [
+        { label: "Monto que recibes", amount },
+        { label: `Plazo: ${n} cuotas mensuales` },
+        { label: "Tasa de interés: 0 %" },
+        { label: "Cargo de gestión por cada cuota", amount: fee },
+        { label: "Primera cuota en 30 días" },
+      ],
+      hidden: 3,
+      clue: `El cargo de gestión se cobra en cada una de las ${n} cuotas.`,
+      explanation: `${n} × {L:${fee}} = {L:${n * fee}} de más. «0 % de interés» no siempre es gratis: suma todos los cargos antes de firmar.`,
+    };
+  },
+  (random) => {
+    const price = between(random, 20, 80, 5);
+    return {
+      title: "Compra en una tienda del exterior",
+      icon: "🌐",
+      lines: [
+        { label: "Audífonos inalámbricos", amount: price },
+        { label: "Envío gratis" },
+        { label: "Comisión por compra internacional: 3 %" },
+        { label: "Entrega en 10 días hábiles" },
+      ],
+      hidden: 2,
+      clue: "La tarjeta cobra un porcentaje extra por pagar en otro país.",
+      explanation: `El 3 % de {USD:${price}} se suma al precio. Revisa la letra chica de tu tarjeta antes de comprar en el exterior.`,
+    };
+  },
+  (random) => {
+    const fee = between(random, 2, 5);
+    return {
+      title: "Comprobante del cajero automático",
+      icon: "🏧",
+      lines: [
+        { label: "Retiro en efectivo", amount: between(random, 40, 200, 20) },
+        { label: "Cajero de otro banco: cargo por uso", amount: fee },
+        { label: "Saldo disponible después del retiro", amount: between(random, 100, 500, 10) },
+        { label: "Gracias por usar nuestra red" },
+      ],
+      hidden: 1,
+      clue: "Usar un cajero de otro banco tiene un cargo.",
+      explanation: `{L:${fee}} por retiro. Si sacas dinero cada semana son {L:${fee * 52}} al año: usa los cajeros de tu banco o retira menos veces.`,
+    };
+  },
+  (random) => {
+    const monthly = between(random, 5, 15);
+    return {
+      title: "Suscripción a una app de música",
+      icon: "🎧",
+      lines: [
+        { label: "Prueba gratis por 7 días" },
+        { label: "Cancela cuando quieras" },
+        { label: "Luego se renueva sola cada mes", amount: monthly },
+        { label: "Sin anuncios y con descargas" },
+      ],
+      hidden: 2,
+      clue: "La prueba gratis se convierte en un cobro mensual automático.",
+      explanation: `Si olvidas cancelar, pagas {L:${monthly}} cada mes: {L:${monthly * 12}} al año. Anota en tu calendario el día en que termina la prueba.`,
+    };
+  },
+  (random) => {
+    const insurance = between(random, 2, 6);
+    const n = 12;
+    return {
+      title: "Compra a cuotas de un televisor",
+      icon: "📺",
+      lines: [
+        { label: "Televisor de 43 pulgadas", amount: between(random, 250, 450, 10) },
+        { label: `${n} cuotas mensuales` },
+        { label: "Seguro de protección de pagos (incluido)", amount: insurance },
+        { label: "Instalación gratis" },
+      ],
+      hidden: 2,
+      clue: "Un seguro agregado por defecto que nadie te pidió elegir.",
+      explanation: `{L:${insurance}} por cuota son {L:${insurance * n}} en total. Puedes preguntar si es opcional y pedir que lo quiten.`,
+    };
+  },
+];
+
+export function makeFee(seed: number, variant?: number): FeeData {
+  const random = rng(seed);
+  const maker = feeMakers[(variant ?? Math.floor(random() * feeMakers.length)) % feeMakers.length];
+  return maker(random);
+}
+
+// ---------- Ruleta de imprevistos ----------
+
+const events = [
+  { event: "Se rompió la pantalla del teléfono", icon: "📱", min: 60, max: 150 },
+  { event: "Consulta médica y medicinas", icon: "🩺", min: 40, max: 120 },
+  { event: "Reparación de la bicicleta", icon: "🚲", min: 30, max: 90 },
+  { event: "Este mes sube el alquiler", icon: "🏠", min: 30, max: 80 },
+  { event: "Se dañó la nevera", icon: "🧊", min: 150, max: 300 },
+  { event: "Hay que reemplazar la laptop para estudiar", icon: "💻", min: 200, max: 400 },
+];
+
+export function makeEmergency(seed: number): EmergencyData {
+  const random = rng(seed);
+  const e = pick(random, events);
+  const cost = between(random, e.min, e.max, 10);
+  const save = between(random, 20, 60, 10);
+  const covered = random() < 0.55;
+  const fund = covered ? between(random, cost, cost + 200, 10) : between(random, Math.max(10, cost - 120), cost - 10, 10);
+  if (covered) {
+    const months = Math.ceil(cost / save);
+    return {
+      ...e,
+      cost,
+      fund,
+      save,
+      ask: "months",
+      answer: months,
+      options: numericOptions(random, months, [months - 1, months - 2], [months + 1, months + 2, Math.ceil(fund / save)], 1),
+    };
+  }
+  const gap = cost - fund;
+  return {
+    ...e,
+    cost,
+    fund,
+    save,
+    ask: "gap",
+    answer: gap,
+    options: numericOptions(random, gap, [gap - 10, gap - 20, Math.round(gap / 2)], [cost, gap + save, gap + 10]),
+  };
+}
+
+// ---------- Ordena el dinero ----------
+
+const owned = [
+  { name: "Efectivo en la cartera", min: 10, max: 60 },
+  { name: "Saldo de la cuenta de ahorro", min: 100, max: 400 },
+  { name: "Bicicleta que podrías vender", min: 80, max: 200 },
+  { name: "Dinero que te debe un amigo", min: 20, max: 60 },
+  { name: "Saldo en la billetera digital", min: 10, max: 80 },
+];
+const owed = [
+  { name: "Saldo de la tarjeta de crédito", min: 50, max: 300 },
+  { name: "Cuotas pendientes del teléfono", min: 40, max: 160 },
+  { name: "Préstamo de un familiar", min: 50, max: 200 },
+  { name: "Recibo de luz por pagar", min: 15, max: 40 },
+  { name: "Lo que falta del televisor a cuotas", min: 80, max: 250 },
+];
+
+export function makeSort(seed: number): SortData {
+  const random = rng(seed);
+  const nOwned = 2 + Math.floor(random() * 2); // 2 o 3
+  const items: SortItem[] = [
+    ...sample(random, owned, nOwned).map((i) => ({ name: i.name, amount: between(random, i.min, i.max, 5), side: "tengo" as const })),
+    ...sample(random, owed, 5 - nOwned).map((i) => ({ name: i.name, amount: between(random, i.min, i.max, 5), side: "debo" as const })),
+  ];
+  return { items: shuffle(random, items) };
+}
+
+export function netWorth(data: SortData) {
+  const has = data.items.filter((i) => i.side === "tengo").reduce((s, i) => s + i.amount, 0);
+  const owes = data.items.filter((i) => i.side === "debo").reduce((s, i) => s + i.amount, 0);
+  return { has, owes, net: has - owes };
 }
 
 // ---------- Rondas ----------
 
-const order: Format[] = ["scam", "myth", "offer", "cart"];
-
-/** Formato del reto de un día: rota cada día. */
+/** Formato del reto de un día según el día de la semana (lunes = Ordena el dinero). */
 export function formatFor(day: string): Format {
   const [y, m, d] = day.split("-").map(Number);
-  const n = Math.round(Date.UTC(y, m - 1, d) / 864e5);
-  return order[((n % 4) + 4) % 4];
+  const weekday = (new Date(Date.UTC(y, m - 1, d)).getUTCDay() + 6) % 7;
+  return weekPlan[weekday];
 }
 
-function quickCard(random: () => number, item: QuickQuestion): Card {
-  return { kind: "quick", id: item.id, item, options: shuffle(random, [item.correct, ...item.wrong]) };
+function quickCard(random: () => number, item: QuickQuestion, id = item.id): Card {
+  return { kind: "quick", id, item, options: shuffle(random, [item.correct, ...item.wrong]) };
 }
 
-/** Rehace una tarjeta a partir de su id (para el repaso). Los formatos numéricos traen cifras nuevas. */
-export function cardFromId(id: string, salt: string): Card | null {
+/** Del banco, los ítems hasta el módulo indicado; si no alcanzan, todos. */
+function upTo<T extends { module: number }>(list: readonly T[], maxModule: number, need: number) {
+  const open = list.filter((i) => i.module <= maxModule);
+  return open.length >= need ? open : list;
+}
+
+const numeric: Record<string, (seed: number) => Card> = {
+  offer: (seed) => ({ kind: "offer", id: "", data: makeOffer(seed) }),
+  cart: (seed) => ({ kind: "cart", id: "", data: makeCart(seed) }),
+  fee: (seed) => ({ kind: "fee", id: "", data: makeFee(seed) }),
+  emergency: (seed) => ({ kind: "emergency", id: "", data: makeEmergency(seed) }),
+  sort: (seed) => ({ kind: "sort", id: "", data: makeSort(seed) }),
+};
+
+/**
+ * Rehace una tarjeta a partir de su id para el repaso. Los formatos numéricos
+ * traen cifras nuevas. En el primer repaso vuelve la misma tarjeta del banco;
+ * desde el segundo, otra del mismo módulo, para comprobar que se entendió la
+ * idea y no solo se memorizó la respuesta.
+ */
+export function cardFromId(id: string, salt: string, step = 0): Card | null {
   const random = rng(seedOf(id + salt));
-  if (id.startsWith("offer:")) return { kind: "offer", id, data: makeOffer(seedOf(id + salt)) };
-  if (id.startsWith("cart:")) return { kind: "cart", id, data: makeCart(seedOf(id + salt)) };
+  const prefix = id.split(":")[0];
+  if (prefix in numeric) return { ...numeric[prefix](seedOf(id + salt)), id };
+  const sibling = <T extends { id: string; module: number }>(list: readonly T[], item: T) => {
+    if (step < 1) return item;
+    const others = list.filter((o) => o.module === item.module && o.id !== item.id);
+    return others.length ? pick(random, others) : item;
+  };
   const scam = scams.find((s) => s.id === id);
-  if (scam) return { kind: "scam", id, item: scam };
+  if (scam) return { kind: "scam", id, item: sibling(scams, scam) };
   const myth = myths.find((m) => m.id === id);
-  if (myth) return { kind: "myth", id, item: myth };
+  if (myth) return { kind: "myth", id, item: sibling(myths, myth) };
   const q = quick.find((m) => m.id === id);
-  if (q) return quickCard(random, q);
+  if (q) return quickCard(random, sibling(quick, q), id);
   return null;
 }
 
-export function dailyRound(day: string, format = formatFor(day)): Card[] {
-  const random = rng(seedOf("reto:" + day));
-  if (format === "scam")
-    return sample(random, scams, 4).map((item) => ({ kind: "scam", id: item.id, item }));
-  if (format === "myth")
-    return sample(random, myths, 5).map((item) => ({ kind: "myth", id: item.id, item }));
-  if (format === "offer")
-    return [0, 1, 2].map((i) => ({
-      kind: "offer",
-      id: `offer:${day}:${i}`,
-      data: makeOffer(seedOf(`offer:${day}:${i}`)),
-    }));
-  return [
-    { kind: "cart", id: `cart:${day}`, data: makeCart(seedOf(`cart:${day}`)) },
-    ...sample(random, quick, 2).map((q) => quickCard(random, q)),
-  ];
+function numericCards(kind: string, key: string, n: number): Card[] {
+  return Array.from({ length: n }, (_, i) => {
+    const id = `${kind}:${key}:${i}`;
+    return { ...numeric[kind](seedOf(id)), id };
+  });
 }
 
-/** Cofre semanal: 10 tarjetas que mezclan todos los formatos. */
-export function chestRound(week: string): Card[] {
-  const random = rng(seedOf("cofre:" + week));
+/** Ronda del reto del día. `maxModule` limita las preguntas del banco a lo ya visto. */
+export function dailyRound(day: string, format = formatFor(day), maxModule = 24): Card[] {
+  const random = rng(seedOf("reto:" + day + format));
+  if (format === "scam")
+    return sample(random, upTo(scams, maxModule, 5), 5).map((item) => ({ kind: "scam", id: item.id, item }));
+  if (format === "myth")
+    return sample(random, upTo(myths, maxModule, 5), 5).map((item) => ({ kind: "myth", id: item.id, item }));
+  const quickOnes = (n: number) => sample(random, upTo(quick, maxModule, n), n).map((q) => quickCard(random, q));
+  if (format === "cart") return [...numericCards("cart", day, 1), ...quickOnes(2)];
+  if (format === "sort") return [...numericCards("sort", day, 2), ...quickOnes(1)];
+  if (format === "fee") {
+    // Tres casos distintos de comisión escondida.
+    const variants = sample(random, feeMakers.map((_, i) => i), 3);
+    return variants.map((v, i) => {
+      const id = `fee:${day}:${i}`;
+      return { kind: "fee", id, data: makeFee(seedOf(id), v) };
+    });
+  }
+  return numericCards(format, day, 3);
+}
+
+/** Cofre semanal: 10 tarjetas que mezclan los formatos. Cada intento trae otras. */
+export function chestRound(week: string, attempt = 0, maxModule = 24): Card[] {
+  const key = attempt ? `${week}#${attempt}` : week;
+  const random = rng(seedOf("cofre:" + key));
   const cards: Card[] = [
-    ...sample(random, quick, 3).map((q) => quickCard(random, q)),
-    ...sample(random, myths, 2).map((item): Card => ({ kind: "myth", id: item.id, item })),
-    ...sample(random, scams, 2).map((item): Card => ({ kind: "scam", id: item.id, item })),
-    ...[0, 1].map((i): Card => ({ kind: "offer", id: `offer:${week}:c${i}`, data: makeOffer(seedOf(`cofre:${week}:${i}`)) })),
-    { kind: "cart", id: `cart:${week}:c`, data: makeCart(seedOf(`cofre:${week}:cart`)) },
+    ...sample(random, upTo(quick, maxModule, 2), 2).map((q) => quickCard(random, q)),
+    ...sample(random, upTo(myths, maxModule, 2), 2).map((item): Card => ({ kind: "myth", id: item.id, item })),
+    ...sample(random, upTo(scams, maxModule, 1), 1).map((item): Card => ({ kind: "scam", id: item.id, item })),
+    ...(["offer", "fee", "emergency", "cart", "sort"] as const).flatMap((k) => numericCards(k, `c${key}`, 1)),
   ];
   return shuffle(random, cards);
 }
