@@ -345,7 +345,7 @@
   grid-template-columns: repeat(5, 1fr);
   align-items: end;
   gap: 6px;
-  padding: 34px 12px 14px;
+  padding: 34px 12px 34px;
   border-radius: 18px;
   background: linear-gradient(#e7f4ff, #f6f9ee 70%, #dfe7cf 70%);
   font-size: 2rem;
@@ -1048,7 +1048,7 @@
 .venture-scene .shelf {
   position: absolute;
   z-index: 1;
-  bottom: 6px;
+  top: 6px;
   right: 10px;
   font-size: 0.95rem;
   letter-spacing: 2px;
@@ -1064,7 +1064,7 @@
   gap: 10px;
   align-items: center;
   margin-top: 10px;
-  padding: 10px 12px;
+  padding: 6px 12px;
   border-radius: 14px;
   background: linear-gradient(90deg, #fff4dc, #fdf9ef);
   border: 1px solid #ecd9a8;
@@ -1072,7 +1072,10 @@
   text-decoration: none;
 }
 .season-strip .big-icon {
-  font-size: 1.6rem;
+  font-size: 1.3rem;
+}
+.season-strip strong {
+  font-size: 0.95rem;
 }
 .season-strip strong,
 .season-strip small {
@@ -1080,4 +1083,10 @@
 }
 .season-strip small {
   color: #5a4a22;
+}
+.venture-scene .decor.sky {
+  top: 6px;
+}
+.venture-scene .decor.ground {
+  bottom: 6px;
 }

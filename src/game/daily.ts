@@ -696,10 +696,11 @@ export function chestRound(week: string, attempt = 0, maxModule = 24): Card[] {
 }
 export const chestPass = 8;
 
-/** Reto de temporada de la semana: 3 preguntas del tema del mes y una tarjeta del formato destacado. */
-export function seasonRound(day: string, week: string, maxModule = 24): Card[] {
+/** Reto de temporada de la semana: 3 preguntas del tema del mes y una tarjeta del formato destacado.
+ * Cada intento trae otra mezcla y otras cifras. */
+export function seasonRound(day: string, week: string, maxModule = 24, attempt = 0): Card[] {
   const season = seasonOf(day);
-  const random = rng(seedOf(`temporada:${week}`));
+  const random = rng(seedOf(`temporada:${week}${attempt ? `#${attempt}` : ""}`));
   const themed = sample(random, seasonQuestions[season.month] ?? [], 3).map((q) => quickCard(random, q));
   const f = season.featured;
   const featured: Card[] =
@@ -707,11 +708,12 @@ export function seasonRound(day: string, week: string, maxModule = 24): Card[] {
       ? sample(random, upTo(scams, maxModule, 1), 1).map((item) => ({ kind: "scam", id: item.id, item }))
       : f === "myth"
         ? sample(random, upTo(myths, maxModule, 1), 1).map((item) => ({ kind: "myth", id: item.id, item }))
-        : numericCards(f, `temporada-${week}`, 1);
+        : numericCards(f, `temporada-${week}${attempt ? `-${attempt}` : ""}`, 1);
   return [...themed, ...featured];
 }
 
 export const eventPass = 2;
+export const seasonPass = 2;
 
 /** Evento semanal del emprendimiento: un imprevisto del negocio, una comisión y una oferta de proveedor.
  * El negocio va en el id para que la segunda oportunidad y el repaso sigan siendo del negocio. */

@@ -1,6 +1,8 @@
 import { expect, test } from "@playwright/test";
 import type { Page } from "@playwright/test";
-import { eventRound } from "../src/game/daily.ts";
+import { eventRound, seasonRound } from "../src/game/daily.ts";
+import { weekOf } from "../src/game/engine.ts";
+import { fill, packById } from "../src/game/locale.ts";
 
 async function playRound(page: Page) {
   for (let i = 0; i < 20; i++) {
@@ -199,28 +201,51 @@ test("el evento de la semana pide 2 de 3 para el trofeo y se juega una vez", asy
   await expect(page.locator(".venture")).toContainText("planta");
 });
 
+/** Juega el reto de temporada respondiendo bien todo, con las respuestas calculadas aquí. */
+async function playSeason(page: Page, day: string) {
+  for (const card of seasonRound(day, weekOf(day))) {
+    if (card.kind === "quick") {
+      await page.getByRole("button", { name: fill(card.item.correct, packById("neutro")), exact: true }).click();
+    } else if (card.kind === "offer" || card.kind === "emergency") {
+      const answer = card.kind === "offer" ? card.data.extra : card.data.answer;
+      await page.locator(".choices button").nth(card.data.options.indexOf(answer)).click();
+    } else if (card.kind === "scam" || card.kind === "myth" || card.kind === "fee") {
+      // Formatos destacados sin cálculo: basta con responder.
+      await page.locator(".choices button, .receipt li button").first().click();
+    } else {
+      await playRound(page);
+      return;
+    }
+    await page.getByRole("button", { name: /Siguiente|Ver resultado/ }).click();
+  }
+  await playRound(page);
+}
+
 test("la temporada del mes tiene su reto semanal y cuenta para la insignia", async ({ page }) => {
   await page.goto("/?hoy=2026-12-14#reto");
   await playRound(page);
   await page.goto("/?hoy=2026-12-14");
   const strip = page.getByRole("link", { name: /Temporada de diciembre: Pago extra con cabeza/ });
-  await expect(strip).toContainText("Reto especial de la semana");
+  await expect(strip).toContainText("Reto de la semana");
+  await expect(strip).toContainText("insignia: 1/5 retos");
   await strip.click();
   await expect(page.getByRole("heading", { level: 1 })).toContainText("Pago extra con cabeza");
   await expect(page.locator(".eyebrow").first()).toContainText("TEMPORADA DE DICIEMBRE");
-  await playRound(page);
+  await expect(page.locator(".pitch")).toContainText("Insignia del mes");
+  await playSeason(page, "2026-12-14");
   await expect(page.locator(".round-notes")).toContainText("Insignia del mes: 1/5 retos del día y reto de temporada ✓");
   await page.goto("/?hoy=2026-12-17#temporada");
   await expect(page.getByRole("heading", { level: 1 })).toContainText("Reto de temporada hecho");
   // La semana siguiente hay un reto nuevo.
   await page.goto("/?hoy=2026-12-21");
-  await expect(page.getByRole("link", { name: /Temporada de diciembre/ })).toContainText("Reto especial de la semana");
+  await expect(page.getByRole("link", { name: /Temporada de diciembre/ })).toContainText("Reto de la semana");
 });
 
 test("un mes nuevo trae su reto de temporada aunque la semana no haya terminado", async ({ page }) => {
   await page.goto("/?hoy=2026-11-30#temporada");
   await expect(page.getByRole("heading", { level: 1 })).toContainText("Viernes sin trampa");
-  await playRound(page);
+  await playSeason(page, "2026-11-30");
+  await expect(page.locator(".round-notes")).toContainText("reto de temporada ✓");
   await page.goto("/?hoy=2026-12-02#temporada");
   await expect(page.getByRole("heading", { level: 1 })).toContainText("Pago extra con cabeza");
 });
