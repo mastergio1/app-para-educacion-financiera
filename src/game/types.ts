@@ -35,6 +35,8 @@ export interface QuickQuestion {
   prompt: string;
   correct: string;
   wrong: [string, string];
+  /** Por qué cada distractor está mal, en el mismo orden que `wrong` (máx. 20 palabras). */
+  whyWrong?: [string, string];
   explanation: string;
   module: number;
 }
