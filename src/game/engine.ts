@@ -14,7 +14,8 @@ export type ActivityKind =
   | "daily"
   | "practice"
   | "review"
-  | "chest";
+  | "chest"
+  | "event";
 
 /** Puntos por actividad. Nunca dependen de la velocidad. */
 export const xpFor: Record<ActivityKind, number> = {
@@ -26,6 +27,7 @@ export const xpFor: Record<ActivityKind, number> = {
   practice: 0,
   review: 5,
   chest: 50,
+  event: 20,
 };
 export const perfectBonus = 5;
 /** En el reto del día y la práctica, cada acierto suma esto además de la base. */
@@ -69,6 +71,7 @@ export interface Counters {
   emergenciesRight: number;
   sortsRight: number;
   practices: number;
+  eventsDone: number;
   reviewsRescued: number;
   chests: number;
   calcStreak: number;
@@ -129,6 +132,20 @@ export interface GameState {
   venture: string;
   /** Ya eligió meta y país en la bienvenida. */
   onboarded: boolean;
+  /** Qué se hizo cada día, para las misiones del día (últimos 14 días). */
+  dayStats: Record<string, DayStats>;
+  /** Último día con las 3 misiones completas. */
+  questsDone: string | null;
+  /** Semana (lunes) del último evento del emprendimiento resuelto. */
+  eventWeek: string | null;
+}
+
+/** Lo hecho en un día: actividades por tipo y aciertos. */
+export interface DayStats {
+  kinds: Partial<Record<ActivityKind, number>>;
+  correct: number;
+  /** Rondas sin errores. */
+  perfect: number;
 }
 
 export function emptyCounters(): Counters {
@@ -148,6 +165,7 @@ export function emptyCounters(): Counters {
     emergenciesRight: 0,
     sortsRight: 0,
     practices: 0,
+    eventsDone: 0,
     reviewsRescued: 0,
     chests: 0,
     calcStreak: 0,
@@ -184,6 +202,9 @@ export function newGame(): GameState {
     country: "neutro",
     venture: "cafe",
     onboarded: false,
+    dayStats: {},
+    questsDone: null,
+    eventWeek: null,
   };
 }
 
@@ -391,6 +412,56 @@ export interface Reward {
   firstOfDay: boolean;
   usedFreezes: number;
   lostStreak: number;
+  /** Con esta actividad se completaron las 3 misiones del día. */
+  questsComplete: boolean;
+}
+
+// ---------- Misiones del día ----------
+
+export interface Quest {
+  id: string;
+  label: string;
+  target: number;
+}
+const questPool: Quest[] = [
+  { id: "correct", label: "Acierta 10 respuestas", target: 10 },
+  { id: "activities", label: "Completa 3 actividades", target: 3 },
+  { id: "lesson", label: "Avanza en tu ruta: una lección o un caso", target: 1 },
+  { id: "practice", label: "Juega una ronda extra o el cofre", target: 1 },
+  { id: "perfect", label: "Haz una ronda sin errores", target: 1 },
+];
+/** Puntos extra por completar las 3 misiones del día. */
+export const questBonus = 15;
+
+/** Tres misiones por día, las mismas para todos ese día: el reto y dos más. */
+export function questsFor(day: string): Quest[] {
+  let h = 0;
+  for (const ch of day) h = (Math.imul(h, 31) + ch.charCodeAt(0)) >>> 0;
+  const a = h % questPool.length;
+  const b = (a + 1 + ((h >>> 8) % (questPool.length - 1))) % questPool.length;
+  return [{ id: "daily", label: "Haz el reto del día", target: 1 }, questPool[a], questPool[b]];
+}
+
+export function questProgress(state: GameState, day: string, quest: Quest) {
+  const stats = state.dayStats[day] ?? { kinds: {}, correct: 0, perfect: 0 };
+  const k = stats.kinds;
+  const value =
+    quest.id === "daily"
+      ? (k.daily ?? 0)
+      : quest.id === "correct"
+        ? stats.correct
+        : quest.id === "activities"
+          ? Object.values(k).reduce((sum, n) => sum + (n ?? 0), 0)
+          : quest.id === "lesson"
+            ? (k.lesson ?? 0) + (k.mastered ?? 0)
+            : quest.id === "practice"
+              ? (k.practice ?? 0) + (k.chest ?? 0)
+              : stats.perfect;
+  return Math.min(value, quest.target);
+}
+
+export function questsDone(state: GameState, day: string) {
+  return questsFor(day).every((q) => questProgress(state, day, q) >= q.target);
 }
 
 export function record(
@@ -423,6 +494,7 @@ export function record(
   if (kind === "review") counters.reviewsRescued += count;
   if (kind === "chest") counters.chests++;
   if (kind === "practice") counters.practices++;
+  if (kind === "event") counters.eventsDone++;
   if (detail.hour !== undefined && detail.hour < 7) counters.earlyActivities++;
   for (const [key, value] of Object.entries(detail.add ?? {}))
     counters[key as keyof Counters] += value as number;
@@ -439,6 +511,15 @@ export function record(
     if (day >= cutoff) perDay[day] = n;
   const doneBefore = perDay[today] ?? 0;
   perDay[today] = doneBefore + 1;
+  const dayStats: Record<string, DayStats> = {};
+  for (const [day, value] of Object.entries(state.dayStats))
+    if (day >= addDays(today, -14)) dayStats[day] = value;
+  const before = dayStats[today] ?? { kinds: {}, correct: 0, perfect: 0 };
+  dayStats[today] = {
+    kinds: { ...before.kinds, [kind]: (before.kinds[kind] ?? 0) + 1 },
+    correct: before.correct + (detail.correct ?? 0),
+    perfect: before.perfect + (detail.perfect ? 1 : 0),
+  };
 
   state = {
     ...state,
@@ -448,7 +529,14 @@ export function record(
     perDay,
     counters,
     monthly,
+    dayStats,
   };
+  // Las 3 misiones del día completas dan puntos extra una vez al día.
+  let questsComplete = false;
+  if (state.questsDone !== today && questsDone(state, today)) {
+    questsComplete = true;
+    state = { ...state, xp: state.xp + questBonus, questsDone: today };
+  }
   const streak = currentStreak(state, today);
   let freezeEarned = false;
   let freezeFull = false;
@@ -492,7 +580,7 @@ export function record(
   return {
     state,
     reward: {
-      xp: xp + bonus,
+      xp: xp + bonus + (questsComplete ? questBonus : 0),
       goalReached,
       streak,
       streakMilestone,
@@ -503,6 +591,7 @@ export function record(
       firstOfDay,
       usedFreezes: synced.usedFreezes,
       lostStreak: synced.lostStreak,
+      questsComplete,
     },
   };
 }

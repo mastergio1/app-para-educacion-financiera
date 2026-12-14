@@ -144,3 +144,31 @@ test("el cofre de un usuario nuevo trae un protector de premio", async ({ page }
   });
   await expect(page.locator(".round-head")).toContainText("COFRE SEMANAL");
 });
+
+test("las misiones del día se ven en el inicio y avanzan al jugar", async ({ page }) => {
+  await page.goto("/?hoy=2026-12-14");
+  const quests = page.locator(".quests");
+  await expect(quests).toContainText("Misiones de hoy");
+  await expect(quests.locator("li")).toHaveCount(3);
+  await expect(quests.locator("li").first()).toContainText("0/1");
+  await page.goto("/?hoy=2026-12-14#reto");
+  await playRound(page);
+  await page.goto("/?hoy=2026-12-14");
+  await expect(page.locator(".quests li").first()).toContainText("1/1");
+  await expect(page.locator(".quests li.done").first()).toContainText("Haz el reto del día");
+});
+
+test("el evento de la semana se juega una vez y suma un trofeo al emprendimiento", async ({ page }) => {
+  await page.goto("/?hoy=2026-12-14#reto");
+  await playRound(page);
+  await page.goto("/?hoy=2026-12-14");
+  await page.getByRole("link", { name: /Evento de la semana/ }).click();
+  await expect(page.getByRole("heading", { level: 1 })).toContainText("Evento de la semana");
+  await playRound(page);
+  await expect(page.locator(".round-notes")).toContainText("trofeo");
+  await page.goto("/?hoy=2026-12-16#evento");
+  await expect(page.getByRole("heading", { level: 1 })).toContainText("Evento resuelto");
+  await page.goto("/?hoy=2026-12-16#yo");
+  await expect(page.locator(".venture")).toContainText("1 evento superado");
+  await expect(page.locator(".venture")).toContainText("planta");
+});

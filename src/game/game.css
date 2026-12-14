@@ -977,3 +977,58 @@
   display: grid;
   gap: 10px;
 }
+
+/* Fase 3: misiones y emprendimiento */
+.quests {
+  margin-top: 12px;
+  padding: 10px 12px;
+  border-radius: 14px;
+  background: #fff;
+  border: 1px solid var(--line);
+}
+.quests-title {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  margin: 0 0 6px;
+}
+.quests-title small {
+  color: #4b6259;
+}
+.quests ul {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: grid;
+  gap: 4px;
+}
+.quests li {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  gap: 8px;
+  align-items: center;
+  font-size: 0.92rem;
+}
+.quests li.done span:nth-child(2) {
+  text-decoration: line-through;
+  color: #4b6259;
+}
+.quests li small {
+  font-variant-numeric: tabular-nums;
+  color: #4b6259;
+}
+.venture-scene .decor {
+  position: absolute;
+  top: 6px;
+  left: 50%;
+  transform: translateX(-50%);
+  font-size: 1.1rem;
+  letter-spacing: 4px;
+  white-space: nowrap;
+}
+.venture a.ghost {
+  display: inline-block;
+  margin: 4px 0 10px;
+  text-decoration: none;
+  color: var(--ink);
+}

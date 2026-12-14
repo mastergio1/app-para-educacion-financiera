@@ -101,12 +101,14 @@ type Screen =
   | "me"
   | "daily"
   | "chest"
-  | "review";
+  | "review"
+  | "event";
 const gameScreens: Record<string, Screen> = {
   [gameRoutes.me]: "me",
   [gameRoutes.daily]: "daily",
   [gameRoutes.chest]: "chest",
   [gameRoutes.review]: "review",
+  [gameRoutes.event]: "event",
 };
 const labKeys = new Set([
   bankMasteryKey,
@@ -671,7 +673,8 @@ function App() {
             )}
             {(screen === "daily" ||
               screen === "chest" ||
-              screen === "review") && (
+              screen === "review" ||
+              screen === "event") && (
               <RoundScreen
                 key={screen}
                 game={game}

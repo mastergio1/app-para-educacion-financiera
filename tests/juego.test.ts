@@ -7,6 +7,9 @@ import {
   levelOf,
   newGame,
   parseGame,
+  questBonus,
+  questProgress,
+  questsFor,
   record,
   resolveReview,
   scheduleReview,
@@ -20,6 +23,7 @@ import {
   cardFromId,
   chestRound,
   dailyRound,
+  eventRound,
   formatFor,
   gradeCart,
   makeCart,
@@ -305,4 +309,60 @@ test("el recordatorio es un evento diario a la hora elegida y el reto se compart
   const text = challengeText("¿Mito o realidad?", 4, 5, "https://ejemplo.test/#reto");
   assert.ok(text.includes("4/5"));
   assert.ok(whatsappLink(text).startsWith("https://wa.me/?text=Saqu%C3%A9%204%2F5"));
+});
+
+test("misiones del día: tres, estables por día, y el bono se paga una sola vez", () => {
+  const day = "2026-12-14";
+  const quests = questsFor(day);
+  assert.equal(quests.length, 3);
+  assert.equal(quests[0].id, "daily");
+  assert.notEqual(quests[1].id, quests[2].id);
+  assert.deepEqual(questsFor(day), quests);
+  let state = newGame();
+  // Juega hasta completar las tres misiones, sea cual sea la combinación del día.
+  const plays: Array<[Parameters<typeof record>[1], Parameters<typeof record>[3]]> = [
+    ["daily", { correct: 3, perfect: true }],
+    ["lesson", {}],
+    ["practice", { correct: 5, perfect: true }],
+    ["practice", { correct: 5 }],
+  ];
+  let bonuses = 0;
+  for (const [kind, detail] of plays) {
+    const out = record(state, kind, day, detail);
+    state = out.state;
+    if (out.reward.questsComplete) bonuses++;
+  }
+  for (const q of quests) assert.equal(questProgress(state, day, q), q.target, q.id);
+  assert.equal(bonuses, 1);
+  assert.equal(state.questsDone, day);
+  const again = record(state, "practice", day, { correct: 3 });
+  assert.equal(again.reward.questsComplete, false);
+  // Al día siguiente las misiones empiezan de cero.
+  const next = "2026-12-15";
+  for (const q of questsFor(next)) assert.equal(questProgress(again.state, next, q), 0);
+});
+
+test("misiones: el bono suma XP y las tarjetas del día viejo se recortan", () => {
+  const day = "2026-12-14";
+  let state = newGame();
+  const before = state.xp;
+  const out = record(state, "daily", day, { correct: 0 });
+  state = out.state;
+  assert.equal(state.xp - before, out.reward.xp);
+  const later = record(state, "lesson", "2027-01-10").state;
+  assert.equal(later.dayStats[day], undefined);
+  assert.ok(questBonus > 0);
+});
+
+test("evento semanal: 3 tarjetas fijas por semana con un imprevisto del negocio", () => {
+  const cards = eventRound("2026-12-14", "cafe");
+  assert.deepEqual(
+    cards.map((c) => c.kind),
+    ["emergency", "fee", "offer"],
+  );
+  assert.deepEqual(eventRound("2026-12-14", "cafe"), cards);
+  const emergency = cards[0].data as { owner?: string };
+  assert.equal(emergency.owner, "negocio");
+  const done = record(newGame(), "event", "2026-12-14", { correct: 3 }).state;
+  assert.equal(done.counters.eventsDone, 1);
 });

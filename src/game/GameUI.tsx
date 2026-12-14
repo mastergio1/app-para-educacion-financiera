@@ -14,6 +14,9 @@ import {
   addDays,
   calendar,
   chestFullBonus,
+  questBonus,
+  questProgress,
+  questsFor,
   currentStreak,
   dueReviews,
   goals,
@@ -36,6 +39,7 @@ import {
   chestPass,
   chestRound,
   dailyRound,
+  eventRound,
   formatFor,
   formats,
   gradeCart,
@@ -52,7 +56,7 @@ import type { Game, Toast } from "./useGame.ts";
 import "./game.css";
 
 type TitleRef = RefObject<HTMLHeadingElement | null>;
-export const gameRoutes = { me: "#yo", daily: "#reto", chest: "#cofre", review: "#repaso" };
+export const gameRoutes = { me: "#yo", daily: "#reto", chest: "#cofre", review: "#repaso", event: "#evento" };
 
 // ---------- Barra del juego (cabecera) ----------
 
@@ -116,6 +120,7 @@ function ToastCard({ toast, onClose }: { toast: Toast; onClose: () => void }) {
   if (reward.streakMilestone) lines.push(`🔥 ¡${reward.streakMilestone} días de racha!`);
   else if (reward.firstOfDay) lines.push(`🔥 Racha: ${reward.streak} ${reward.streak === 1 ? "día" : "días"}`);
   if (reward.goalReached) lines.push("🎯 ¡Meta del día cumplida!");
+  if (reward.questsComplete) lines.push(`🏅 ¡Misiones del día completas! +${questBonus} XP`);
   if (reward.freezeEarned) lines.push("🛡️ Ganaste un protector de racha");
   if (reward.freezeFull) lines.push(`🛡️ Tienes ${maxFreezes} protectores, el máximo`);
   if (reward.levelUp) lines.push(`⬆️ Subiste a nivel ${reward.levelUp}`);
@@ -192,6 +197,7 @@ export function TodayCard({ game, marks, available }: { game: Game; marks: Marks
         Meta de hoy: {Math.min(goal.done, goal.goal)}/{goal.goal} · 🛡️ {state.freezes} {state.freezes === 1 ? "protector" : "protectores"} · Nivel {levelOf(state.xp).name}
       </p>
       {!state.onboarded && state.activeDays.length > 0 && <Onboarding game={game} />}
+      <Quests game={game} />
       <WeekPlan day={day} />
       <div className={dailyDone ? "today-actions route-first" : "today-actions"}>
         <a className={dailyDone ? "today-next" : "today-main"} href={gameRoutes.daily}>
@@ -236,6 +242,7 @@ export function TodayCard({ game, marks, available }: { game: Game; marks: Marks
           </span>
           <span aria-hidden="true">→</span>
         </a>
+        <MiniVenture game={game} />
       </div>
     </section>
   );
@@ -326,10 +333,79 @@ const ventureParts = [
   { icon: "🏙️", name: "La expansión", detail: "Decides con datos si abrir otra sede." },
 ];
 
+/** Lo que el negocio gana con la constancia: una decoración por días con actividad. */
+export const ventureDecor = [
+  { days: 1, icon: "🪴", name: "Una planta en la entrada" },
+  { days: 3, icon: "🪧", name: "Letrero con el nombre" },
+  { days: 7, icon: "💡", name: "Luces en la vidriera" },
+  { days: 14, icon: "🎨", name: "Mural en la pared" },
+  { days: 30, icon: "⭐", name: "Estrella del barrio" },
+  { days: 60, icon: "🏆", name: "Trofeo de constancia" },
+];
+
+function MiniVenture({ game }: { game: Game }) {
+  const day = today();
+  const venture = ventures.find((v) => v.id === game.state.venture) ?? ventures[0];
+  const days = game.state.activeDays.length;
+  const decor = ventureDecor.filter((d) => days >= d.days);
+  const eventOpen = game.state.eventWeek !== weekOf(day) && days > 0;
+  return (
+    <a className="today-next mini-venture" href={eventOpen ? gameRoutes.event : gameRoutes.me}>
+      <span className="big-icon" aria-hidden="true">
+        {venture.icon}
+      </span>
+      <span>
+        <strong>{eventOpen ? `Evento de la semana en tu ${venture.name.toLowerCase()}` : `Tu ${venture.name.toLowerCase()}`}</strong>
+        <small>
+          {eventOpen
+            ? "Un imprevisto del negocio · 3 preguntas · +20 XP"
+            : decor.length
+              ? `${decor.map((d) => d.icon).join(" ")} · crece con cada día que juegas`
+              : "Crece con cada día que juegas"}
+        </small>
+      </span>
+      <span aria-hidden="true">→</span>
+    </a>
+  );
+}
+
+function Quests({ game }: { game: Game }) {
+  const day = today();
+  const list = questsFor(day);
+  const doneAll = game.state.questsDone === day;
+  return (
+    <div className="quests">
+      <p className="quests-title">
+        <strong>Misiones de hoy</strong>
+        <small>{doneAll ? "¡Completas! ✓" : `Las 3 dan +${questBonus} XP`}</small>
+      </p>
+      <ul>
+        {list.map((q) => {
+          const value = questProgress(game.state, day, q);
+          const done = value >= q.target;
+          return (
+            <li key={q.id} className={done ? "done" : ""}>
+              <span aria-hidden="true">{done ? "✅" : "⬜"}</span>
+              <span>{q.label}</span>
+              <small>
+                {value}/{q.target}
+              </small>
+            </li>
+          );
+        })}
+      </ul>
+    </div>
+  );
+}
+
 export function Venture({ game, marks }: { game: Game; marks: Marks }) {
   const venture = ventures.find((v) => v.id === game.state.venture) ?? ventures[0];
   const unlocked = [0, 1, 2, 3].map((p) => masteredInPillar(marks, p) > 0);
   const count = unlocked.filter(Boolean).length;
+  const days = game.state.activeDays.length;
+  const decor = ventureDecor.filter((d) => days >= d.days);
+  const nextDecor = ventureDecor.find((d) => days < d.days);
+  const trophies = game.state.counters.eventsDone;
   return (
     <section className="venture" aria-labelledby="venture-title">
       <h2 id="venture-title">
@@ -339,6 +415,7 @@ export function Venture({ game, marks }: { game: Game; marks: Marks }) {
         Cada pilar que dominas le suma una parte a tu negocio. {count}/4 partes.
       </p>
       <div className={`venture-scene parts-${count}`} aria-hidden="true">
+        {decor.length > 0 && <span className="decor">{decor.map((d) => d.icon).join(" ")}</span>}
         <span className="shop">{venture.icon}</span>
         {unlocked.map((on, i) => (
           <span key={i} className={on ? "piece on" : "piece"}>
@@ -346,6 +423,18 @@ export function Venture({ game, marks }: { game: Game; marks: Marks }) {
           </span>
         ))}
       </div>
+      <p className="small">
+        {decor.length
+          ? `Con ${days} ${days === 1 ? "día" : "días"} de actividad tu negocio ya tiene: ${decor.map((d) => d.name.toLowerCase()).join(", ")}.`
+          : "Cada día que juegas, tu negocio se ve mejor."}
+        {nextDecor ? ` Con ${nextDecor.days} días llega: ${nextDecor.icon} ${nextDecor.name.toLowerCase()}.` : ""}
+        {trophies > 0 ? ` 🎖️ ${trophies} ${trophies === 1 ? "evento superado" : "eventos superados"}.` : ""}
+      </p>
+      {game.state.eventWeek !== weekOf(today()) && (
+        <a className="ghost" href={gameRoutes.event}>
+          {venture.icon} Resolver el evento de esta semana
+        </a>
+      )}
       <ul className="venture-parts">
         {ventureParts.map((part, i) => (
           <li key={part.name} className={unlocked[i] ? "on" : ""}>
@@ -592,7 +681,7 @@ function Reminder({ game }: { game: Game }) {
 
 // ---------- Rondas: reto del día, cofre y repaso ----------
 
-type Mode = "daily" | "chest" | "review";
+type Mode = "daily" | "chest" | "review" | "event";
 type Reward = ReturnType<Game["award"]>;
 
 function cardIsCalc(card: Card) {
@@ -693,6 +782,7 @@ export function RoundScreen({ game, mode, titleRef, marks }: { game: Game; mode:
   const practice = mode === "daily" && !duel && (round > 0 || format !== formatFor(day));
   const cards = useMemo<Card[]>(() => {
     if (mode === "chest") return chestRound(weekOf(day), round, reach);
+    if (mode === "event") return eventRound(weekOf(day), game.state.venture);
     if (mode === "review")
       return dueReviews(game.state, day)
         .slice(0, reviewBatch)
@@ -712,7 +802,15 @@ export function RoundScreen({ game, mode, titleRef, marks }: { game: Game; mode:
   const deck = [...cards, ...retries];
   const card = deck[index];
   const retrying = index >= cards.length;
-  const title = mode === "chest" ? "Cofre semanal" : mode === "review" ? "Repaso exprés" : formats[format].name;
+  const venture = ventures.find((v) => v.id === game.state.venture) ?? ventures[0];
+  const title =
+    mode === "chest"
+      ? "Cofre semanal"
+      : mode === "review"
+        ? "Repaso exprés"
+        : mode === "event"
+          ? `Evento de la semana: ${venture.icon} ${venture.name}`
+          : formats[format].name;
 
   function answer(correct: boolean) {
     if (answered !== null) return;
@@ -775,6 +873,12 @@ export function RoundScreen({ game, mode, titleRef, marks }: { game: Game; mode:
     const later = wrongIds.filter((id) => fixedIds.includes(id));
     if (again.length) game.update((s) => scheduleReview(s, again, day));
     if (later.length) game.update((s) => scheduleReview(s, later, day, 1));
+    if (mode === "event") {
+      game.update((s) => ({ ...s, eventWeek: weekOf(day) }));
+      const reward = game.award("event", "Evento del emprendimiento", { correct: right, perfect: right === total, add }, undefined, true);
+      setSummary({ ...base, passed: true, reward });
+      return;
+    }
     if (mode === "chest") {
       const passed = right >= chestPass;
       if (passed)
@@ -830,6 +934,19 @@ export function RoundScreen({ game, mode, titleRef, marks }: { game: Game; mode:
     setAnswered(null);
     setSummary(null);
   }
+
+  if (mode === "event" && game.state.eventWeek === weekOf(day) && !summary)
+    return (
+      <article className="round">
+        <h1 ref={titleRef} tabIndex={-1}>
+          {venture.icon} Evento resuelto
+        </h1>
+        <p>Tu {venture.name.toLowerCase()} ya superó el imprevisto de esta semana. El lunes llega uno nuevo.</p>
+        <a className="primary" href={gameRoutes.me}>
+          Ver mi emprendimiento <span aria-hidden="true">→</span>
+        </a>
+      </article>
+    );
 
   if (mode === "chest" && game.state.chestWeek === weekOf(day) && !summary)
     return (
@@ -930,6 +1047,8 @@ export function RoundScreen({ game, mode, titleRef, marks }: { game: Game; mode:
         <WeekStrip game={game} />
         <ul className="round-notes">
           {reward?.goalReached && <li>🎯 ¡Meta del día cumplida!</li>}
+          {reward?.questsComplete && <li>🏅 ¡Completaste las 3 misiones del día! +{questBonus} XP</li>}
+          {mode === "event" && <li>{venture.icon} Tu negocio superó el imprevisto de la semana y suma un trofeo.</li>}
           {chestOpened && reward?.freezeEarned && <li>🛡️ Premio del cofre: un protector de racha.</li>}
           {chestOpened && reward?.freezeFull && (
             <li>
@@ -1002,7 +1121,9 @@ export function RoundScreen({ game, mode, titleRef, marks }: { game: Game; mode:
             ? "COFRE SEMANAL"
             : mode === "review"
               ? "REPASO EXPRÉS"
-              : duel
+              : mode === "event"
+                ? "MI EMPRENDIMIENTO"
+                : duel
                 ? "RETO DE UN AMIGO"
                 : practice
                   ? "PRÁCTICA"
@@ -1187,7 +1308,9 @@ function CardView({ card, pack, answered, onAnswer }: ViewProps & { card: Card }
           </div>
         </div>
         <p className="facts">
-          Tu fondo de emergencia: <strong>{money(d.fund)}</strong> · Ahorras <strong>{money(d.save)}</strong> al mes
+          {d.owner === "negocio" ? "Fondo de reserva del negocio" : "Tu fondo de emergencia"}:{" "}
+          <strong>{money(d.fund)}</strong> · {d.owner === "negocio" ? "El negocio aparta" : "Ahorras"}{" "}
+          <strong>{money(d.save)}</strong> al mes
         </p>
         <p className="question">
           {d.ask === "months"

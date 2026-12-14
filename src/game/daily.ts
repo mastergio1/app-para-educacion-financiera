@@ -72,6 +72,8 @@ export interface FeeData {
   explanation: string;
 }
 export interface EmergencyData {
+  /** «negocio» si el imprevisto es del emprendimiento. */
+  owner?: "persona" | "negocio";
   event: string;
   icon: string;
   cost: number;
@@ -409,9 +411,30 @@ const events = [
   { event: "Hay que reemplazar la computadora portátil para estudiar", icon: "💻", min: 200, max: 400 },
 ];
 
-export function makeEmergency(seed: number): EmergencyData {
+/** Imprevistos del emprendimiento de cada tipo, para el evento semanal. */
+export const ventureEvents: Record<string, typeof events> = {
+  cafe: [
+    { event: "Se dañó la cafetera del local", icon: "☕", min: 120, max: 300 },
+    { event: "Subió el precio del café en grano este mes", icon: "📦", min: 40, max: 120 },
+  ],
+  ropa: [
+    { event: "Llegó un lote de camisetas con fallas", icon: "👕", min: 60, max: 180 },
+    { event: "Se rompió el probador y hay que arreglarlo", icon: "🚪", min: 40, max: 120 },
+  ],
+  bicis: [
+    { event: "Se dañó el compresor del taller", icon: "🛠️", min: 80, max: 220 },
+    { event: "Un repuesto llegó equivocado y hay que reponerlo", icon: "🚲", min: 30, max: 90 },
+  ],
+  diseno: [
+    { event: "Se dañó la tableta de dibujo", icon: "🎨", min: 100, max: 260 },
+    { event: "Hay que renovar el programa de diseño", icon: "💻", min: 40, max: 120 },
+  ],
+};
+
+export function makeEmergency(seed: number, venture?: string): EmergencyData {
   const random = rng(seed);
-  const e = pick(random, events);
+  const e = pick(random, venture ? (ventureEvents[venture] ?? ventureEvents.cafe) : events);
+  const owner = venture ? ("negocio" as const) : ("persona" as const);
   const cost = between(random, e.min, e.max, 10);
   const save = between(random, 20, 60, 10);
   const covered = random() < 0.55;
@@ -420,6 +443,7 @@ export function makeEmergency(seed: number): EmergencyData {
     const months = Math.ceil(cost / save);
     return {
       ...e,
+      owner,
       cost,
       fund,
       save,
@@ -431,6 +455,7 @@ export function makeEmergency(seed: number): EmergencyData {
   const gap = cost - fund;
   return {
     ...e,
+    owner,
     cost,
     fund,
     save,
@@ -576,3 +601,13 @@ export function chestRound(week: string, attempt = 0, maxModule = 24): Card[] {
   return shuffle(random, cards);
 }
 export const chestPass = 8;
+
+/** Evento semanal del emprendimiento: un imprevisto del negocio, una comisión y una oferta de proveedor. */
+export function eventRound(week: string, venture: string): Card[] {
+  const id = (k: string) => `${k}:evento-${week}:0`;
+  return [
+    { kind: "emergency", id: id("emergency"), data: makeEmergency(seedOf(id("emergency")), venture) },
+    { kind: "fee", id: id("fee"), data: makeFee(seedOf(id("fee"))) },
+    { kind: "offer", id: id("offer"), data: makeOffer(seedOf(id("offer"))) },
+  ];
+}

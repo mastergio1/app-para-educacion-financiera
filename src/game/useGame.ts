@@ -79,6 +79,7 @@ export function useGame(marks: Marks) {
       firstOfDay: false,
       usedFreezes: initial.usedFreezes,
       lostStreak: initial.lostStreak,
+      questsComplete: false,
     };
     setToasts([{ id: nextId.current++, reward, label: "Tu racha" }]);
     const timer = window.setTimeout(() => setToasts([]), 5000);
