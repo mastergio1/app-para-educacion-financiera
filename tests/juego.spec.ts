@@ -216,3 +216,11 @@ test("la temporada del mes tiene su reto semanal y cuenta para la insignia", asy
   await page.goto("/?hoy=2026-12-21");
   await expect(page.getByRole("link", { name: /Temporada de diciembre/ })).toContainText("Reto especial de la semana");
 });
+
+test("un mes nuevo trae su reto de temporada aunque la semana no haya terminado", async ({ page }) => {
+  await page.goto("/?hoy=2026-11-30#temporada");
+  await expect(page.getByRole("heading", { level: 1 })).toContainText("Viernes sin trampa");
+  await playRound(page);
+  await page.goto("/?hoy=2026-12-02#temporada");
+  await expect(page.getByRole("heading", { level: 1 })).toContainText("Bono inteligente");
+});

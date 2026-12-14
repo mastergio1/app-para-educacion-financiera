@@ -269,6 +269,11 @@ export const monthNames = [
   "diciembre",
 ];
 
+/** El reto de temporada es semanal, pero un mes nuevo trae el suyo aunque la semana no haya terminado. */
+export function seasonDoneThisWeek(seasonDay: string | null, day: string) {
+  return Boolean(seasonDay && weekOf(seasonDay) === weekOf(day) && seasonDay.slice(0, 7) === day.slice(0, 7));
+}
+
 /** Lo que falta para el logro del mes: 5 retos del día y el reto de temporada. */
 function SeasonGoal({ game, inline = false }: { game: Game; inline?: boolean }) {
   const day = today();
@@ -286,7 +291,7 @@ function SeasonGoal({ game, inline = false }: { game: Game; inline?: boolean }) 
 function SeasonStrip({ game }: { game: Game }) {
   const day = today();
   const season = seasonOf(day);
-  const open = !(game.state.seasonDay && weekOf(game.state.seasonDay) === weekOf(day));
+  const open = !seasonDoneThisWeek(game.state.seasonDay, day);
   return (
     <a className="season-strip" href={gameRoutes.season}>
       <span className="big-icon" aria-hidden="true">
@@ -1044,7 +1049,7 @@ export function RoundScreen({ game, mode, titleRef, marks }: { game: Game; mode:
     setSummary(null);
   }
 
-  if (mode === "season" && game.state.seasonDay && weekOf(game.state.seasonDay) === weekOf(day) && !summary)
+  if (mode === "season" && seasonDoneThisWeek(game.state.seasonDay, day) && !summary)
     return (
       <article className="round">
         <h1 ref={titleRef} tabIndex={-1}>
