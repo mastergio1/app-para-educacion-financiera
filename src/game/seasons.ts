@@ -56,16 +56,16 @@ export const seasonQuestions: Record<number, QuickQuestion[]> = {
     {
       id: "temporada-01-2",
       prompt:
-        "Te quedó un saldo de {L:300} en la tarjeta por las compras de fin de año. ¿Qué pasa si en enero pagas solo el mínimo?",
-      correct: "La mayor parte del saldo sigue cobrando intereses",
-      wrong: ["La tarjeta no cobra intereses ese mes", "El banco reporta tu deuda como impaga"],
+        "En diciembre te pagaron antes de lo habitual y faltan dos semanas para tu próximo sueldo. Te quedan {L:120}. ¿Qué cubres primero?",
+      correct: "Comida, transporte y pagos con fecha de vencimiento",
+      wrong: ["Las rebajas de enero, que duran poco", "Una salida para cerrar las vacaciones"],
       whyWrong: [
-        "El mínimo evita el atraso, pero lo que queda sin pagar sigue generando intereses.",
-        "Pagar el mínimo a tiempo te mantiene al día; no es un impago.",
+        "Una rebaja no es urgente; si te deja sin comida o transporte, sale cara.",
+        "Los gustos pueden esperar; atrasar un pago genera multas o intereses.",
       ],
       explanation:
-        "El pago mínimo cubre poco más que los intereses. Mientras más saldo dejes, más pagas: abona lo más que puedas y no sumes compras nuevas.",
-      module: 4,
+        "Cuando el dinero no alcanza hasta el próximo cobro, primero va lo esencial y lo que genera multas si se atrasa. Lo demás espera.",
+      module: 2,
     },
     {
       id: "temporada-01-3",
@@ -162,7 +162,7 @@ export const seasonQuestions: Record<number, QuickQuestion[]> = {
       id: "temporada-03-1",
       prompt:
         "Compras una licuadora con un año de garantía y a los dos meses deja de funcionar por un defecto de fábrica. ¿Qué te corresponde?",
-      correct: "Que la tienda la cubra con la garantía",
+      correct: "Que te la reparen o cambien sin costo",
       wrong: [
         "Nada: al usarla perdiste la garantía",
         "Pagar la reparación y luego reclamar al fabricante",
@@ -172,17 +172,17 @@ export const seasonQuestions: Record<number, QuickQuestion[]> = {
         "No tienes que adelantar el pago: una falla cubierta por la garantía no la pagas tú.",
       ],
       explanation:
-        "La garantía cubre defectos durante el plazo prometido. Guarda el comprobante y reclama primero en la tienda donde compraste.",
+        "Además de la garantía que ofrece el vendedor, casi todos los países fijan una garantía legal mínima, con plazos distintos. Guarda el comprobante y reclama en la tienda.",
       module: 3,
     },
     {
       id: "temporada-03-2",
       prompt:
-        "Compras unos auriculares de {L:30} y la tienda te pregunta si quieres comprobante. ¿Para qué te sirve pedirlo?",
+        "Pagas unos auriculares de {L:30} en una tienda. ¿Para qué te sirve guardar el comprobante?",
       correct: "Para reclamar garantía o devolución",
       wrong: [
         "Solo hace falta en compras de mucho valor",
-        "Solo le sirve a la tienda para pagar impuestos",
+        "Solo le sirve a la tienda para sus impuestos",
       ],
       whyWrong: [
         "Una compra pequeña también puede fallar, y sin comprobante es difícil reclamar.",
@@ -220,7 +220,7 @@ export const seasonQuestions: Record<number, QuickQuestion[]> = {
         "Olvidaste el cargo de {L:90} que no reconoces; también se reclama.",
       ],
       explanation:
-        "La copia de {L:18} más el cargo de {L:90} suman {L:108}. Reclama al banco y, si no resuelve, ante {SUPERVISOR}. Guarda el número de reclamo.",
+        "Bloquea la tarjeta de inmediato por el cargo desconocido y reclama {L:18} + {L:90} = {L:108}. Si el banco no resuelve, reclama ante {SUPERVISOR}.",
       module: 6,
     },
   ],
@@ -228,15 +228,15 @@ export const seasonQuestions: Record<number, QuickQuestion[]> = {
     {
       id: "temporada-04-1",
       prompt:
-        "Tus gastos esenciales son {L:500} al mes. Quieres un fondo de emergencia de 3 meses y ya tienes {L:600}. ¿Cuánto te falta?",
-      correct: "{L:900}",
-      wrong: ["{L:1500}", "{L:2100}"],
+        "Tus gastos esenciales son {L:500} al mes. Quieres un fondo de emergencia de 3 meses y ya tienes {L:950}. ¿Cuánto te falta?",
+      correct: "{L:550}",
+      wrong: ["{L:1500}", "{L:50}"],
       whyWrong: [
-        "{L:1500} es la meta completa; ya tienes {L:600} avanzados.",
-        "Sumaste lo que tienes a la meta, cuando había que restarlo.",
+        "{L:1500} es la meta completa; ya tienes {L:950} avanzados.",
+        "Contaste 2 meses: {L:1000} − {L:950}. La meta es de 3 meses, {L:1500}.",
       ],
       explanation:
-        "{L:500} × 3 = {L:1500}, y {L:1500} − {L:600} = {L:900}. Calcula el fondo con tus gastos esenciales, no con todo lo que gastas.",
+        "{L:500} × 3 = {L:1500}, y {L:1500} − {L:950} = {L:550}. Calcula el fondo con tus gastos esenciales, no con todo lo que gastas.",
       module: 8,
     },
     {
@@ -274,11 +274,11 @@ export const seasonQuestions: Record<number, QuickQuestion[]> = {
     {
       id: "temporada-04-4",
       prompt:
-        "Usaste {L:200} de tu fondo para arreglar la moto con la que trabajas. ¿Qué haces ahora?",
+        "Usaste {L:200} de tu fondo para pagar una consulta médica urgente. ¿Qué haces ahora?",
       correct: "Reponerlo con un aporte fijo cada mes",
       wrong: [
         "Dejarlo así hasta la próxima emergencia",
-        "Pedir un préstamo para rellenarlo",
+        "Pedir un préstamo para rellenarlo hoy mismo",
       ],
       whyWrong: [
         "Si no lo repones, la próxima emergencia te encuentra con menos colchón.",
@@ -293,15 +293,15 @@ export const seasonQuestions: Record<number, QuickQuestion[]> = {
     {
       id: "temporada-05-1",
       prompt:
-        "Unos zapatos deportivos costaban {L:50}. Una semana antes de las ofertas suben a {L:70} y luego anuncian 30 % de descuento. ¿Cuánto pagas y cuánto ahorras frente al precio original?",
-      correct: "Pagas {L:49} y ahorras {L:1}",
-      wrong: ["Pagas {L:35} y ahorras {L:15}", "Pagas {L:49} y ahorras {L:21}"],
+        "Unos zapatos deportivos costaban {L:50}. Una semana antes de las ofertas, la tienda sube el precio a {L:70} y luego anuncia 30 % de descuento. ¿Cuánto ahorras frente a los {L:50} de antes?",
+      correct: "{L:1}",
+      wrong: ["{L:21}", "{L:15}"],
       whyWrong: [
-        "Aplicaste el 30 % a {L:50}, pero el descuento se calculó sobre {L:70}.",
         "{L:21} es el descuento sobre {L:70}, un precio que solo duró una semana.",
+        "Aplicaste el 30 % a {L:50}, pero el descuento se calculó sobre {L:70}.",
       ],
       explanation:
-        "El 30 % de {L:70} es {L:21}: pagas {L:49}. Frente a los {L:50} de antes, ahorras {L:1}. Anota los precios previos para comparar.",
+        "El 30 % de {L:70} es {L:21}: pagas {L:49}, solo {L:1} menos que antes. Inflar un precio para anunciar un descuento es engañoso, y en algunos países es ilegal.",
       module: 3,
     },
     {
@@ -321,31 +321,29 @@ export const seasonQuestions: Record<number, QuickQuestion[]> = {
     {
       id: "temporada-05-3",
       prompt:
-        "Un producto cuesta {L:40} con 20 % de descuento en una tienda en línea, más {L:9} de envío. En la tienda de tu barrio cuesta {L:40}, sin descuento. ¿Cuánto ahorras comprando en línea?",
-      correct: "Nada; en línea pagas {L:1} más",
-      wrong: ["Ahorras {L:8}, el 20 %", "Ahorras {L:1}, porque el envío resta poco"],
+        "Un producto de {L:40} tiene 20 % de descuento en línea, pero el envío cuesta {L:9}. En la tienda de tu barrio cuesta {L:40}. ¿Cuánto pagas en total si lo compras en línea?",
+      correct: "{L:41}, más que en tu barrio",
+      wrong: ["{L:32}, y ahorras {L:8}", "{L:23}, con el envío incluido"],
       whyWrong: [
-        "Olvidaste sumar el envío: {L:32} + {L:9} = {L:41}, más que en tu barrio.",
-        "Confundiste el signo: en línea pagas {L:41}, que es {L:1} más que {L:40}.",
+        "Olvidaste sumar el envío: {L:32} + {L:9} = {L:41}.",
+        "Restaste el envío en vez de sumarlo: el envío se paga aparte.",
       ],
       explanation:
-        "El 20 % de {L:40} son {L:8}: {L:32} más {L:9} de envío dan {L:41}. Compara siempre el precio final puesto en tu casa.",
+        "El 20 % de {L:40} son {L:8}: {L:32} más {L:9} de envío dan {L:41}, {L:1} más que en tu barrio. Compara siempre el precio final puesto en tu casa.",
       module: 3,
     },
     {
       id: "temporada-05-4",
-      prompt: "¿Cómo sabes si un descuento de temporada es real?",
-      correct: "Comparando con el precio de semanas antes",
-      wrong: [
-        "Si el cartel lo anuncia como el mejor precio",
-        "Si el descuento es mayor al 40 %",
-      ],
+      prompt:
+        "Un paquete de 6 jugos cuesta {L:9} y cada jugo suelto, {L:1.2}. Necesitas 6. ¿Qué te conviene?",
+      correct: "Seis sueltos: {L:7.2} en total",
+      wrong: ["El paquete: lo grande siempre sale más barato", "Da igual: el total es casi el mismo"],
       whyWrong: [
-        "El cartel lo escribe quien vende; no prueba nada sin un precio anterior para comparar.",
-        "Un porcentaje alto puede salir de un precio inflado justo antes de la oferta.",
+        "No siempre: aquí cada jugo del paquete sale a {L:1.5}, más que suelto.",
+        "No da igual: son {L:9} contra {L:7.2}, {L:1.8} de diferencia.",
       ],
       explanation:
-        "Un descuento se mide contra lo que costaba antes, no contra el precio tachado. Guarda capturas de los precios que te interesan.",
+        "En el paquete, cada jugo sale a {L:9} ÷ 6 = {L:1.5}; suelto, a {L:1.2}. Compara el precio por unidad: el paquete no siempre es más barato.",
       module: 3,
     },
   ],
@@ -353,7 +351,7 @@ export const seasonQuestions: Record<number, QuickQuestion[]> = {
     {
       id: "temporada-06-1",
       prompt:
-        "Debes {L:300} en una tarjeta al 60 % anual y {L:800} en un préstamo al 25 % anual. Pagas los mínimos y te sobran {L:100}. Con el método avalancha, ¿adónde van?",
+        "Debes {L:300} en una tarjeta al 30 % anual y {L:800} en un préstamo al 15 % anual. Pagas los mínimos y te sobran {L:100}. Con el método avalancha, ¿adónde van?",
       correct: "A la tarjeta, porque cobra la tasa más alta",
       wrong: ["Al préstamo, que es la deuda más grande", "Mitad y mitad, para avanzar en las dos"],
       whyWrong: [
@@ -361,51 +359,48 @@ export const seasonQuestions: Record<number, QuickQuestion[]> = {
         "Repartir avanza en las dos, pero deja más dinero en la deuda que más cobra.",
       ],
       explanation:
-        "La avalancha paga los mínimos de todo y manda el extra a la deuda con la tasa más alta. Es el método que menos intereses te cobra en total.",
+        "La avalancha paga los mínimos de todo y manda el extra a la deuda con la tasa más alta. Así cada peso extra ataca el interés más caro.",
       module: 4,
     },
     {
       id: "temporada-06-2",
-      prompt: "¿En qué consiste el método «bola de nieve» para pagar deudas?",
-      correct: "Pagar primero la deuda más pequeña",
-      wrong: [
-        "Pagar primero la deuda con la tasa más alta",
-        "Juntar todas las deudas en un préstamo nuevo",
-      ],
+      prompt: "Te atrasas 10 días en la cuota de un préstamo. ¿Qué suele pasar?",
+      correct: "Te cobran intereses de mora y puede afectar tu historial de crédito",
+      wrong: ["Nada, si pagas antes de fin de mes", "Solo pagas la misma cuota, un poco más tarde"],
       whyWrong: [
-        "Ese es el método avalancha: ahorra más intereses, pero no es la bola de nieve.",
-        "Eso es consolidar deudas; puede ayudar, pero no es la bola de nieve.",
+        "El plazo es la fecha de vencimiento, no el fin de mes: el atraso empieza al día siguiente.",
+        "El atraso tiene costo: intereses de mora, cargos y, a veces, un reporte negativo.",
       ],
       explanation:
-        "En la bola de nieve pagas los mínimos de todo y el extra va a la deuda más pequeña. Cerrar deudas rápido motiva a seguir.",
+        "Pagar a tiempo es lo más barato de una deuda. Programa recordatorios o pagos automáticos antes de la fecha de vencimiento.",
       module: 4,
     },
     {
       id: "temporada-06-3",
       prompt:
-        "Debes {L:400} en una tarjeta que cobra 5 % de interés al mes. Este mes pagas el mínimo de {L:20}. Sin compras nuevas ni otros cargos, ¿cuánto bajó tu deuda?",
-      correct: "Nada: el pago solo cubrió el interés",
-      wrong: ["Bajó {L:20}, lo que pagaste", "Bajó un 5 %"],
+        "Debes {L:500} en una tarjeta que cobra 2 % de interés al mes. Este mes decides pagar solo {L:10}. Sin compras nuevas ni otros cargos, ¿cuánto debes después?",
+      correct: "Sigues debiendo {L:500}",
+      wrong: ["Bajó a {L:490}", "Subió a {L:510}"],
       whyWrong: [
-        "Esos {L:20} se fueron a intereses; ninguna parte redujo lo que debías.",
-        "El 5 % es lo que la tarjeta te cobró, no lo que bajó la deuda.",
+        "Olvidaste los {L:10} de interés del mes: tu pago apenas los cubrió.",
+        "Eso pasaría si no pagaras nada; tu pago de {L:10} cubrió el interés.",
       ],
       explanation:
-        "El 5 % de {L:400} es {L:20} de interés. Tu pago de {L:20} se fue entero a intereses, así que sigues debiendo {L:400}.",
+        "El 2 % de {L:500} es {L:10}: todo tu pago se fue a intereses y la deuda no bajó. Para avanzar, paga bastante más que los intereses.",
       module: 4,
     },
     {
       id: "temporada-06-4",
       prompt:
-        "Pides {L:1000}. En el préstamo A, {COSTO} es de 35 % y se paga en 12 meses. En el B, {COSTO} es de 48 % y se paga en 24 meses, con cuota más baja. ¿Cuál te cuesta menos?",
+        "Pides {L:1000}. Préstamo A: {COSTO} de 18 %, a 12 meses. Préstamo B: 24 %, a 24 meses y con cuota más baja. ¿Cuál te cuesta menos?",
       correct: "El A",
       wrong: ["El B, porque su cuota mensual es más baja", "Depende solo de cuánto te sobra cada mes"],
       whyWrong: [
-        "Una cuota baja con más meses y mayor costo anual termina costando más en total.",
+        "Una cuota baja con más meses y mayor tasa anual termina costando más en total.",
         "Lo que te sobra decide si puedes pagarlo, no cuál crédito es más barato.",
       ],
       explanation:
-        "Al comparar {COSTO} ves intereses y cargos en una sola tasa anual. Con menor costo anual y menos meses, el A te cobra menos en total.",
+        "El A cobra una tasa anual menor y durante la mitad del tiempo, así que pagas menos intereses. Una cuota baja puede esconder más meses de deuda.",
       module: 4,
     },
   ],
@@ -414,14 +409,14 @@ export const seasonQuestions: Record<number, QuickQuestion[]> = {
       id: "temporada-07-1",
       prompt:
         "Este año los precios subieron 10 % y tu sueldo subió 4 %. ¿Qué pasó con tu poder de compra?",
-      correct: "Bajó: con tu sueldo compras cerca de 5 % menos",
+      correct: "Bajó: con tu sueldo compras cerca de 5,5 % menos",
       wrong: ["Subió 4 %, igual que tu sueldo", "Quedó igual, porque el sueldo también subió"],
       whyWrong: [
         "Ganas 4 % más, pero las cosas cuestan 10 % más: alcanza para menos.",
         "Subió, pero menos que los precios, así que no alcanza para lo mismo.",
       ],
       explanation:
-        "Si los precios suben 10 % y tu sueldo 4 %, compras alrededor de 5 % menos. Para no perder, el ingreso debe subir al menos como la inflación.",
+        "1,04 ÷ 1,10 ≈ 0,945: compras cerca de 5,5 % menos. Restar 10 − 4 = 6 es solo una aproximación. Para no perder, el ingreso debe subir como la inflación.",
       module: 8,
     },
     {
@@ -473,7 +468,7 @@ export const seasonQuestions: Record<number, QuickQuestion[]> = {
     {
       id: "temporada-08-1",
       prompt:
-        "Tu presupuesto escolar es {L:200}. Los útiles cuestan {L:70}, el uniforme {L:45} y los libros {L:80}. ¿Cuánto te sobra?",
+        "Tu presupuesto para el próximo ciclo de estudios es {L:200}. Los útiles cuestan {L:70}, el uniforme {L:45} y los libros {L:80}. ¿Cuánto te sobra?",
       correct: "Sobran {L:5}",
       wrong: ["Sobran {L:85}", "Sobran {L:50}"],
       whyWrong: [
@@ -517,15 +512,15 @@ export const seasonQuestions: Record<number, QuickQuestion[]> = {
     {
       id: "temporada-08-4",
       prompt:
-        "Tu presupuesto escolar es {L:200} y la lista ya suma {L:160}. Te gusta una mochila de {L:70}; una resistente sin marca cuesta {L:30}. ¿Cuál compras?",
+        "Tu presupuesto de estudios es {L:200} y la lista ya suma {L:160}. Te gusta una mochila de {L:70}; una resistente sin marca cuesta {L:30}. ¿Cuál compras?",
       correct: "La de {L:30}",
       wrong: [
         "La de {L:70} y pagar la diferencia con tarjeta",
         "La de {L:70}, porque seguro dura el doble",
       ],
       whyWrong: [
-        "Te pasas del presupuesto y además empiezas el año con deuda.",
-        "No sabes si dura más; y aunque así fuera, te saca {L:30} del presupuesto.",
+        "Te pasas del presupuesto y además empiezas el ciclo con deuda.",
+        "No sabes si dura más; y aunque así fuera, te deja {L:30} por encima del presupuesto.",
       ],
       explanation:
         "{L:160} + {L:70} = {L:230}, {L:30} más que tu tope. Con la de {L:30} gastas {L:190} y aún te quedan {L:10}.",
@@ -554,7 +549,7 @@ export const seasonQuestions: Record<number, QuickQuestion[]> = {
       correct: "Una comisión por conversión de moneda",
       wrong: ["Ninguno: el banco convierte gratis", "Un cargo por usar la tarjeta en internet"],
       whyWrong: [
-        "Muchos bancos cobran un porcentaje por convertir; revisa el tarifario de tu tarjeta.",
+        "Muchos bancos cobran un porcentaje por convertir; revisa la lista de tarifas de tu tarjeta.",
         "Comprar en internet no suele tener cargo aparte; lo que se cobra es la conversión.",
       ],
       explanation:
@@ -612,10 +607,10 @@ export const seasonQuestions: Record<number, QuickQuestion[]> = {
       prompt:
         "Quieres juntar {L:1200} para un curso en 10 meses y ya tienes {L:300}. ¿Cuánto debes ahorrar al mes?",
       correct: "{L:90}",
-      wrong: ["{L:120}", "{L:150}"],
+      wrong: ["{L:120}", "{L:30}"],
       whyWrong: [
         "Ignoraste los {L:300} que ya tienes; solo te faltan {L:900}.",
-        "Sumaste lo que ya tienes a la meta, cuando había que restarlo.",
+        "Dividiste entre 10 lo que ya tienes, no lo que te falta.",
       ],
       explanation:
         "{L:1200} − {L:300} = {L:900}, y {L:900} ÷ 10 = {L:90} al mes. Dividir una meta en aportes mensuales la vuelve alcanzable.",
@@ -624,32 +619,30 @@ export const seasonQuestions: Record<number, QuickQuestion[]> = {
     {
       id: "temporada-10-3",
       prompt:
-        "Ana ahorra {L:50} al mes desde los 20 años y Beto, el mismo monto desde los 30. Con el mismo rendimiento, ¿quién tendrá más a los 60?",
-      correct: "Ana, con bastante diferencia",
-      wrong: ["Los dos casi lo mismo", "Depende solo de cuánto aporte cada uno"],
+        "Ana ahorra {L:50} al mes de los 20 a los 30 años y luego para. Beto ahorra {L:50} al mes de los 30 a los 60. Ambos ganan 7 % anual. ¿Quién tiene más a los 60?",
+      correct: "Ana, aunque aportó la tercera parte",
+      wrong: ["Beto, porque aportó el triple de dinero", "Casi empatan, porque cada uno aportó a su ritmo"],
       whyWrong: [
-        "Ana aporta 120 meses más y su dinero crece más tiempo: la diferencia no es pequeña.",
-        "Aportan el mismo monto al mes; lo que cambia es el tiempo, y el tiempo multiplica.",
+        "Aportó el triple, pero su dinero crece menos tiempo: termina con unos {L:61000}.",
+        "No empatan: Ana llega a unos {L:70000} y Beto a unos {L:61000}.",
       ],
       explanation:
-        "Ana aporta 10 años más y, con interés compuesto, sus primeros aportes crecen por más tiempo. Empezar temprano pesa tanto como el monto.",
+        "Ana aporta {L:6000} y llega a unos {L:70000}; Beto aporta {L:18000} y llega a unos {L:61000}. Con interés compuesto, empezar antes pesa más que aportar más.",
       module: 9,
     },
     {
       id: "temporada-10-4",
-      prompt: "¿Por qué funciona programar un ahorro automático el día que cobras?",
-      correct: "Porque no depende de tu fuerza de voluntad ni de que sobre",
-      wrong: [
-        "Porque el banco paga más a los aportes automáticos",
-        "Porque así no puedes retirar ese dinero",
-      ],
+      prompt:
+        "Tienes {L:500} ahorrados para una meta de dentro de un año. ¿Dónde los guardas?",
+      correct: "En una cuenta regulada que pague interés",
+      wrong: ["En efectivo en casa, para tenerlo siempre a mano", "En una criptomoneda que subió mucho este mes"],
       whyWrong: [
-        "La tasa no cambia por ser automático; lo que cambia es tu constancia.",
-        "Lo puedes retirar igual; lo que ayuda es que ahorras antes de ver el dinero.",
+        "En casa no gana nada, la inflación le resta valor y puede perderse o robarse.",
+        "Lo que subió mucho también puede caer mucho justo antes de tu meta.",
       ],
       explanation:
-        "Lo automático vence a la fuerza de voluntad: el ahorro sale antes de que lo veas como dinero disponible para gastar.",
-      module: 11,
+        "Para una meta cercana, el dinero debe estar seguro y disponible. Una cuenta regulada con interés lo protege y, al menos, compensa parte de la inflación.",
+      module: 7,
     },
   ],
   11: [
@@ -658,10 +651,10 @@ export const seasonQuestions: Record<number, QuickQuestion[]> = {
       prompt:
         "En las ofertas de fin de noviembre, un televisor cuesta {L:300} de contado o 12 cuotas de {L:30}. ¿Cuánto pagas de más en cuotas?",
       correct: "{L:60}",
-      wrong: ["{L:360}", "Nada: las cuotas son fijas"],
+      wrong: ["{L:360}", "{L:5}"],
       whyWrong: [
         "{L:360} es el total en cuotas; lo que pagas de más es la diferencia.",
-        "Que la cuota sea fija no la hace gratis: 12 × {L:30} supera el contado.",
+        "Eso es lo que pagas de más en cada cuota; en 12 cuotas son {L:60}.",
       ],
       explanation:
         "12 × {L:30} = {L:360}; {L:360} − {L:300} = {L:60}, un 20 % más. Compara siempre el total en cuotas con el precio de contado.",
@@ -670,15 +663,15 @@ export const seasonQuestions: Record<number, QuickQuestion[]> = {
     {
       id: "temporada-11-2",
       prompt:
-        "Una tienda anuncia «12 cuotas sin interés», pero en cuotas el total es {L:240} y de contado, {L:200}. ¿Es realmente sin interés?",
-      correct: "No: financiar te cuesta {L:40}, un 20 % más",
-      wrong: ["Sí, porque cada cuota es igual", "Sí, porque la tasa anunciada es 0 %"],
+        "Un horno cuesta {L:200} en 12 cuotas sin interés, o tiene 10 % de descuento si pagas de contado. ¿Cuánto te cuestan las cuotas?",
+      correct: "{L:20}, el descuento que pierdes",
+      wrong: ["Nada: son sin interés", "{L:220}, el precio más 10 %"],
       whyWrong: [
-        "Que las cuotas sean iguales no dice nada del costo: mira el total contra el contado.",
-        "La tasa dice 0 %, pero el costo está escondido en el precio más alto.",
+        "No pagas interés explícito, pero renuncias a {L:20} de descuento.",
+        "En cuotas pagas {L:200}, no más; lo que pierdes es el descuento de contado.",
       ],
       explanation:
-        "{L:240} − {L:200} = {L:40}, y {L:40} es el 20 % de {L:200}. Si el precio en cuotas supera al de contado, el interés está en el precio.",
+        "De contado pagas {L:180}; en cuotas, {L:200}. Esos {L:20} son el costo de financiarte, aunque el anuncio diga «sin interés».",
       module: 4,
     },
     {
@@ -728,15 +721,15 @@ export const seasonQuestions: Record<number, QuickQuestion[]> = {
     {
       id: "temporada-12-2",
       prompt:
-        "Tienes {L:150} para regalos y 8 personas en tu lista. Ya gastaste {L:60} en dos regalos. ¿Cuánto te queda por regalo para las 6 que faltan?",
-      correct: "{L:15}",
-      wrong: ["{L:18.75}", "{L:11.25}"],
+        "Tienes {L:200} para regalos y 8 personas en tu lista. Ya gastaste {L:80} en dos regalos. ¿Cuánto te queda por regalo para las 6 que faltan?",
+      correct: "{L:20}",
+      wrong: ["{L:25}", "{L:15}"],
       whyWrong: [
-        "Dividiste todo el presupuesto entre 8, pero ya gastaste {L:60} en dos regalos.",
+        "Dividiste todo el presupuesto entre 8, pero ya gastaste {L:80} en dos regalos.",
         "Restaste lo gastado, pero dividiste entre 8; solo faltan 6 personas.",
       ],
       explanation:
-        "{L:150} − {L:60} = {L:90}, y {L:90} ÷ 6 = {L:15} por regalo. Revisar el saldo tras cada compra evita pasarte del total.",
+        "{L:200} − {L:80} = {L:120}, y {L:120} ÷ 6 = {L:20} por regalo. Revisar el saldo tras cada compra evita pasarte del total.",
       module: 3,
     },
     {
