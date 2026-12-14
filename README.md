@@ -17,7 +17,7 @@ Abre la dirección que muestre Vite y entra en `/#pensum`. Para ir al proyecto f
 La app tiene un sistema de juego que funciona sin cuenta y sin servidor. Todo se guarda en el dispositivo, en la clave `rubicon:juego:v1`. El diseño y su justificación están en [la propuesta](PROPUESTA-ENGANCHE-E-INTERNACIONAL.md), y la comparación de cada fase con las apps de referencia, en [docs/juego.md](docs/juego.md).
 
 - **Tu día** (inicio): racha, meta diaria, misiones de hoy, reto del día, siguiente módulo de la ruta, repaso pendiente, Cofre semanal y evento de la semana.
-- **Primera lección** (`/#empieza`): la primera visita propone «¿Dónde está mi dinero?» en 8 tarjetas y unos 4 minutos, sin registro. Sugiere el país por la zona horaria o el idioma del teléfono, enciende la racha, pide la meta diaria e invita a instalar la app.
+- **Primera lección** (`/#empieza`): la primera visita propone «¿Dónde está mi dinero?» en 7 tarjetas y unos 4 minutos, sin registro. Antes de empezar se eligen el país (viene propuesto según la zona horaria o el idioma del teléfono) y la meta diaria. Si sales a mitad, la lección sigue donde ibas. El cierre enciende la racha, ofrece el recordatorio del día 2 e invita a instalar la app.
 - **Racha flexible:** una actividad completa al día la mantiene: una lección, un caso, un laboratorio o un reto. Abrir la app no cuenta. Se empieza con 1 protector y se pueden tener hasta 2: se gana uno cada 7 días de racha o abriendo el cofre. Hay hasta 7 días de descanso al año.
 - **Puntos y niveles:** de «Curioso» a «Mentor». Nunca premian la velocidad.
 - **Misiones de hoy:** el reto del día y dos misiones más, iguales para todos ese día. Las tres juntas dan 15 XP de bono, una vez al día.

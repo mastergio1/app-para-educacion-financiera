@@ -12,6 +12,7 @@ import {
 import type { Marks } from "./achievements.ts";
 import {
   addDays,
+  daysBetween,
   calendar,
   chestFullBonus,
   questBonus,
@@ -55,6 +56,7 @@ import { fill, local, packById, packs } from "./locale.ts";
 import type { CountryPack } from "./locale.ts";
 import { today } from "./useGame.ts";
 import { seasonOf } from "./seasons.ts";
+import { installMode, onInstallChange, promptInstall } from "./firstRun.ts";
 import { challengeText, reminderIcs, whatsappLink } from "./social.ts";
 import type { Game, Toast } from "./useGame.ts";
 import "./game.css";
@@ -211,7 +213,7 @@ export function TodayCard({ game, marks, available }: { game: Game; marks: Marks
             <span className="big-icon" aria-hidden="true">👋</span>
             <span>
               <strong>Empieza aquí: ¿Dónde está mi dinero?</strong>
-              <small>Tu primera lección · 8 tarjetas · 4 minutos</small>
+              <small>Tu primera lección · 7 tarjetas · 4 minutos</small>
             </span>
             <span aria-hidden="true">→</span>
           </a>
@@ -262,6 +264,7 @@ export function TodayCard({ game, marks, available }: { game: Game; marks: Marks
         {!eventOpen && <MiniVenture game={game} />}
       </div>
       {state.activeDays.length > 0 && <SeasonStrip game={game} />}
+      {installAgain(state, day) && <InstallInvite game={game} />}
     </section>
   );
 }
@@ -760,7 +763,7 @@ export function MeScreen({ game, marks, titleRef }: { game: Game; marks: Marks; 
   );
 }
 
-function Reminder({ game }: { game: Game }) {
+export function Reminder({ game, compact = false }: { game: Game; compact?: boolean }) {
   const [time, setTime] = useState(game.state.reminder ?? "20:00");
   function download() {
     const [h, m] = time.split(":").map(Number);
@@ -773,6 +776,21 @@ function Reminder({ game }: { game: Game }) {
     window.setTimeout(() => URL.revokeObjectURL(url), 1000);
     game.update((s) => ({ ...s, reminder: time }));
   }
+  const picker = (
+    <div className="pills">
+      <label className="time">
+        Hora{" "}
+        <input type="time" value={time} onChange={(e) => setTime(e.target.value || "20:00")} />
+      </label>
+      <button onClick={download}>📅 Agregar a mi calendario</button>
+    </div>
+  );
+  if (compact)
+    return game.state.reminder ? (
+      <p className="small">📅 Tienes un recordatorio diario a las {game.state.reminder}.</p>
+    ) : (
+      picker
+    );
   return (
     <section aria-labelledby="reminder-title">
       <h2 id="reminder-title">Recordatorio diario</h2>
@@ -780,15 +798,53 @@ function Reminder({ game }: { game: Game }) {
         Un solo aviso al día, a la hora que elijas, en el calendario de tu teléfono. Sin culpas ni spam.
         {game.state.reminder ? ` Tienes uno a las ${game.state.reminder}.` : ""}
       </p>
-      <div className="pills">
-        <label className="time">
-          Hora{" "}
-          <input type="time" value={time} onChange={(e) => setTime(e.target.value || "20:00")} />
-        </label>
-        <button onClick={download}>📅 Agregar a mi calendario</button>
-      </div>
+      {picker}
     </section>
   );
+}
+
+/**
+ * Invitación a instalar la app: al cerrar la primera lección y, si se respondió «Ahora no»,
+ * otra vez en el inicio unos días después. Como máximo, dos «Ahora no».
+ */
+export function InstallInvite({ game }: { game: Game }) {
+  const [mode, setMode] = useState(installMode);
+  const [closed, setClosed] = useState(false);
+  useEffect(() => onInstallChange(() => setMode(installMode())), []);
+  if (closed || mode === "none" || game.state.installNo.length >= 2) return null;
+  return (
+    <div className="install-invite">
+      <p>
+        <strong>📲 Instala Rubicon para no perder tu racha.</strong> Queda a un toque en tu teléfono, funciona sin
+        conexión y tu avance se guarda mejor que en una pestaña del navegador.
+      </p>
+      {mode === "prompt" ? (
+        <button className="primary" onClick={() => void promptInstall().then(() => setMode(installMode()))}>
+          Instalar Rubicon
+        </button>
+      ) : (
+        <p className="small">
+          En iPhone o iPad, desde Safari: toca <strong>Compartir</strong> y luego{" "}
+          <strong>Agregar a pantalla de inicio</strong>.
+        </p>
+      )}
+      <button
+        className="ghost"
+        onClick={() => {
+          setClosed(true);
+          game.update((s) => ({ ...s, installNo: [...s.installNo, today()] }));
+        }}
+      >
+        Ahora no
+      </button>
+    </div>
+  );
+}
+
+/** El inicio vuelve a ofrecer la instalación desde el día 2 de actividad, y 3 días después de un «Ahora no». */
+function installAgain(state: Game["state"], day: string) {
+  const last = state.installNo.at(-1);
+  return state.activeDays.length >= 2 && (!last || daysBetween(last, day) >= 3);
 }
 
 // ---------- Rondas: reto del día, cofre y repaso ----------

@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { introBalances, introOpening, introOrder, introTotal, suggestCountry } from "../src/game/firstRun.ts";
 import { newGame, parseGame } from "../src/game/engine.ts";
+import { packById } from "../src/game/locale.ts";
 
 test("el país se sugiere por la zona horaria del teléfono", () => {
   assert.equal(suggestCountry("America/Caracas"), "ve");
@@ -11,6 +12,11 @@ test("el país se sugiere por la zona horaria del teléfono", () => {
   assert.equal(suggestCountry("America/Argentina/Buenos_Aires"), "ar");
   assert.equal(suggestCountry("America/Lima"), "pe");
   assert.equal(suggestCountry("Europe/Madrid"), "es");
+  // Nombres antiguos que algunos navegadores todavía devuelven.
+  assert.equal(suggestCountry("America/Rosario"), "ar");
+  assert.equal(suggestCountry("America/Catamarca"), "ar");
+  assert.equal(suggestCountry("Mexico/General"), "mx");
+  assert.equal(suggestCountry("America/Ensenada"), "mx");
   assert.equal(suggestCountry("Atlantic/Canary"), "es");
 });
 
@@ -23,9 +29,12 @@ test("si la zona no dice nada, se usa la región del idioma; si tampoco, interna
   assert.equal(suggestCountry("America/Caracas", ["en-US"]), "ve");
 });
 
-test("ordenar el dinero compara en dólares: banco, efectivo y billetera", () => {
-  assert.deepEqual(introOrder(), ["bank", "cash", "wallet"]);
-  assert.ok(introOpening.cash > introOpening.wallet, "el efectivo en moneda local vale más que la billetera");
+test("ordenar el dinero exige convertir: la billetera vale más, aunque su cifra sea menor", () => {
+  assert.deepEqual(introOrder(), ["bank", "wallet", "cash"]);
+  const ve = packById("ve");
+  // Bs 1.000 en efectivo contra US$30: quien ordena por la cifra sin convertir se equivoca.
+  assert.ok(introOpening.cash * ve.caseRate > introOpening.wallet);
+  assert.ok(introOpening.wallet > introOpening.cash);
 });
 
 test("gastar cambia un saldo; mover entre cuentas propias no cambia el total", () => {
@@ -43,13 +52,16 @@ test("gastar cambia un saldo; mover entre cuentas propias no cambia el total", (
 
 test("el total del caso final suma el pago y tiene distractores distintos", () => {
   const { total, options } = introTotal();
-  assert.equal(total, 195);
+  assert.equal(total, 210);
   assert.equal(new Set(options).size, 3);
-  assert.ok(options.includes(total));
+  assert.notEqual(options[1], total, "la correcta no va en el medio");
+  assert.ok(options.includes(total - 20), "olvidar el pago");
+  assert.ok(options.includes(total + 50), "contar dos veces el retiro");
 });
 
 test("la primera lección se recuerda y los estados viejos la tienen pendiente", () => {
   assert.equal(newGame().introDone, null);
+  assert.deepEqual(parseGame(JSON.stringify({ ...newGame(), installNo: undefined })).installNo, []);
   const old = JSON.stringify({ ...newGame(), introDone: undefined });
   assert.equal(parseGame(old).introDone, null);
   assert.equal(parseGame(JSON.stringify({ ...newGame(), introDone: "2026-12-14" })).introDone, "2026-12-14");

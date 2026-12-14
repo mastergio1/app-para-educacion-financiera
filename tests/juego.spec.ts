@@ -253,35 +253,47 @@ test("un mes nuevo trae su reto de temporada aunque la semana no haya terminado"
 test.describe("primera lección desde un teléfono en Colombia", () => {
   test.use({ timezoneId: "America/Bogota", locale: "es-CO" });
 
-  test("sugiere el país, enseña en 8 tarjetas y enciende la racha", async ({ page }) => {
+  test("sugiere el país, enseña en 7 tarjetas y enciende la racha", async ({ page }) => {
     const co = packById("co");
     await page.goto("/?hoy=2026-12-14");
     const today = page.getByRole("region", { name: "Empieza tu racha hoy" });
     await today.getByRole("link", { name: /Empieza aquí/ }).click();
     await expect(page.getByRole("heading", { level: 1 })).toHaveText("¿Dónde está mi dinero?");
     await expect(page.getByRole("radio", { name: /Colombia/ })).toHaveAttribute("aria-checked", "true");
+    await page.getByRole("radio", { name: /Relajado/ }).click();
     await page.getByRole("button", { name: /Empezar/ }).click();
 
-    // 1: curiosidad, sin respuesta mala.
+    // 1: una apuesta, sin respuesta mala.
     await page.getByRole("button", { name: /Efectivo/ }).click();
-    await expect(page.locator(".feedback")).toContainText("no hay respuesta mala");
+    await expect(page.locator(".feedback")).toContainText("Anotado");
     await page.getByRole("button", { name: /Siguiente/ }).click();
 
-    // 2: ordenar de mayor a menor, en pesos y dólares.
+    // 2: ordenar de mayor a menor en dólares; un toque se puede deshacer.
     await expect(page.locator(".rate-line")).toContainText(`US$1 = ${local(1, co)}`);
     const pick = page.locator(".places.pick");
     await expect(pick).toContainText(local(160, co));
-    await pick.getByRole("button", { name: /Cuenta del banco/ }).click();
     await pick.getByRole("button", { name: /Efectivo/ }).click();
+    await pick.getByRole("button", { name: /Efectivo/ }).click();
+    await expect(pick.getByRole("button", { name: /Efectivo/ })).toHaveAttribute("aria-pressed", "false");
+    await pick.getByRole("button", { name: /Cuenta del banco/ }).click();
     await pick.getByRole("button", { name: /Billetera/ }).click();
+    await pick.getByRole("button", { name: /Efectivo/ }).click();
+    await page.getByRole("button", { name: "Comprobar" }).click();
     await expect(page.locator(".feedback")).toContainText("¡Bien!");
+    await expect(page.locator(".feedback")).toContainText("Apostaste por «Efectivo»");
     await page.getByRole("button", { name: /Siguiente/ }).click();
 
     // 3: qué saldo cambia al pagar en efectivo.
     await page.getByRole("button", { name: /^💵 Efectivo/ }).click();
     await page.getByRole("button", { name: /Siguiente/ }).click();
+
+    // Salir a mitad y volver retoma la lección donde iba.
+    await page.goto("/?hoy=2026-12-14");
+    await page.getByRole("link", { name: /Empieza aquí/ }).click();
+    await expect(page.locator(".round-head")).toContainText("4 DE 7");
+
     // 4: el retiro del cajero solo mueve el dinero.
-    await page.getByRole("button", { name: /solo lo moví/ }).click();
+    await page.getByRole("button", { name: /Ni gané ni perdí/ }).click();
     await page.getByRole("button", { name: /Siguiente/ }).click();
     // 5: el término.
     await expect(page.locator(".term-card")).toContainText("transferencia entre cuentas propias");
@@ -290,26 +302,66 @@ test.describe("primera lección desde un teléfono en Colombia", () => {
     await page.getByRole("button", { name: "Mito" }).click();
     await page.getByRole("button", { name: /Siguiente/ }).click();
     // 7: el total en dólares.
-    await page.getByRole("button", { name: "US$195" }).click();
+    await page.getByRole("button", { name: "US$210" }).click();
     await page.getByRole("button", { name: /Ver resultado/ }).click();
 
     await expect(page.getByRole("heading", { level: 1 })).toHaveText("Ya sabes dónde está tu dinero");
     await expect(page.locator(".score")).toHaveText("5/5 correctas");
     await expect(page.locator(".stat").first()).toContainText("+15");
+    await expect(page.locator(".round-notes")).toContainText("¡Meta de hoy cumplida!");
     await expect(page.locator(".round-notes")).toContainText("Logro: Primer paso");
-    // Elige la meta (el país ya quedó elegido).
-    await page.getByRole("radio", { name: /Intenso/ }).click();
-    await page.getByRole("button", { name: /Listo/ }).click();
+    await expect(page.locator(".tomorrow")).toContainText("Carrito al límite");
+    await expect(page.getByRole("button", { name: /Agregar a mi calendario/ })).toBeVisible();
     await expect(page.getByRole("link", { name: /Seguir con el módulo 1/ })).toHaveAttribute("href", "#organiza-saldos");
 
     await page.goto("/?hoy=2026-12-14");
     await expect(page.getByRole("link", { name: /Empieza aquí/ })).toHaveCount(0);
     await expect(page.getByRole("link", { name: /Mi juego: racha de 1 día/ })).toBeVisible();
-    // Después del reto del día ya no se vuelve a preguntar el país.
+    // El país y la meta ya se eligieron: el reto del día no los vuelve a preguntar.
     await page.getByRole("link", { name: /Reto del día/ }).click();
     await expect(page.locator(".round-head")).toContainText("RETO DEL DÍA");
     await playRound(page);
     await expect(page.locator(".round.done")).toBeVisible();
     await expect(page.getByRole("radio", { name: /Colombia/ })).toHaveCount(0);
+  });
+
+  test("quien elige Internacional no vuelve a ver el país sugerido", async ({ page }) => {
+    await page.goto("/?hoy=2026-12-14#empieza");
+    await page.getByRole("radio", { name: /Internacional/ }).click();
+    await page.getByRole("button", { name: /Empezar/ }).click();
+    await page.goto("/?hoy=2026-12-14");
+    await page.goto("/?hoy=2026-12-14#empieza");
+    await expect(page.locator(".round-head")).toContainText("1 DE 7");
+    await page.getByRole("button", { name: /Efectivo/ }).click();
+    await page.getByRole("button", { name: /Siguiente/ }).click();
+    // Con todo en dólares no hay tasa del caso que mostrar.
+    await expect(page.locator(".rate-line")).toHaveCount(0);
+    await expect(page.locator(".places.pick")).toContainText("US$160");
+  });
+});
+
+test.describe("invitación a instalar en iPhone", () => {
+  test.use({
+    userAgent:
+      "Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1",
+  });
+
+  test("vuelve al inicio desde el día 2 y respeta el «Ahora no»", async ({ page }) => {
+    await page.goto("/?hoy=2026-12-14");
+    await expect(page.locator(".install-invite")).toHaveCount(0);
+    await page.evaluate(() => {
+      const s = JSON.parse(localStorage.getItem("rubicon:juego:v1") ?? "{}");
+      Object.assign(s, { version: 1, activeDays: ["2026-12-12", "2026-12-13"], onboarded: true, introDone: "2026-12-12" });
+      localStorage.setItem("rubicon:juego:v1", JSON.stringify(s));
+    });
+    await page.goto("/?hoy=2026-12-14");
+    const invite = page.locator(".install-invite");
+    await expect(invite).toContainText("Agregar a pantalla de inicio");
+    await invite.getByRole("button", { name: "Ahora no" }).click();
+    await expect(invite).toHaveCount(0);
+    await page.goto("/?hoy=2026-12-15");
+    await expect(page.locator(".install-invite")).toHaveCount(0);
+    await page.goto("/?hoy=2026-12-17");
+    await expect(page.locator(".install-invite")).toBeVisible();
   });
 });

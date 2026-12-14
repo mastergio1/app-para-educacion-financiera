@@ -8,10 +8,11 @@ const zoneCountry: Array<[RegExp, string]> = [
   [/^America\/Caracas$/, "ve"],
   [/^America\/Bogota$/, "co"],
   [
-    /^America\/(Mexico_City|Monterrey|Merida|Cancun|Chihuahua|Ciudad_Juarez|Hermosillo|Mazatlan|Tijuana|Matamoros|Ojinaga|Bahia_Banderas)$/,
+    /^America\/(Mexico_City|Monterrey|Merida|Cancun|Chihuahua|Ciudad_Juarez|Hermosillo|Mazatlan|Tijuana|Ensenada|Santa_Isabel|Matamoros|Ojinaga|Bahia_Banderas)$/,
     "mx",
   ],
-  [/^America\/(Argentina\/.+|Buenos_Aires|Cordoba|Mendoza)$/, "ar"],
+  [/^America\/(Argentina\/.+|Buenos_Aires|Catamarca|Cordoba|Jujuy|Mendoza|Rosario)$/, "ar"],
+  [/^Mexico\/(General|BajaNorte|BajaSur)$/, "mx"],
   [/^America\/Lima$/, "pe"],
   [/^(Europe\/Madrid|Atlantic\/Canary|Africa\/Ceuta)$/, "es"],
 ];
@@ -47,7 +48,11 @@ export const places: Record<Place, { name: string; icon: string; usd: boolean }>
   wallet: { name: "Billetera digital", icon: "📱", usd: true },
   cash: { name: "Efectivo", icon: "💵", usd: false },
 };
-export const introOpening: Record<Place, number> = { bank: 160, wallet: 15, cash: 20 };
+/**
+ * La billetera (US$30) vale más que el efectivo (US$20), pero su cifra es menor que la del
+ * efectivo en moneda local: quien ordena sin convertir se equivoca.
+ */
+export const introOpening: Record<Place, number> = { bank: 160, wallet: 30, cash: 20 };
 /** Pago de la comida en efectivo (tarjeta 3) y retiro del cajero (tarjeta 4). */
 export const introSpend = 20;
 export const introMove = 50;
@@ -69,11 +74,14 @@ export function introOrder(): Place[] {
   return (Object.keys(introOpening) as Place[]).sort((a, b) => introOpening[b] - introOpening[a]);
 }
 
-/** Total en dólares de la tarjeta 7 y sus distractores, en orden creciente. */
+/**
+ * Total en dólares de la tarjeta 7. Distractores: olvidar el pago, o contar dos veces el retiro
+ * del cajero. La correcta no va en el medio, para que no se adivine por posición.
+ */
 export function introTotal() {
   const b = introBalances(7);
   const total = b.bank + b.wallet + b.cash;
-  return { total, options: [total - introIncome, total, total + introIncome] };
+  return { total, options: [total - introIncome, total + introMove, total] };
 }
 
 // ---------- Instalar la app ----------
@@ -112,7 +120,9 @@ export function installMode(): "prompt" | "ios" | "none" {
     (navigator as Navigator & { standalone?: boolean }).standalone === true;
   if (standalone) return "none";
   if (deferred) return "prompt";
-  if (/iPhone|iPad|iPod/.test(navigator.userAgent)) return "ios";
+  // iPadOS se presenta como Mac; se reconoce por la pantalla táctil.
+  const ipad = navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1;
+  if (/iPhone|iPad|iPod/.test(navigator.userAgent) || ipad) return "ios";
   return "none";
 }
 

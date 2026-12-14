@@ -1173,3 +1173,20 @@
 .install-invite p {
   margin: 0;
 }
+.choices .is-picked {
+  border-color: #17332b;
+  background: #eef2ee;
+}
+.feedback.guess {
+  background: #eef2ee;
+}
+.round.first-lesson {
+  padding-bottom: 80px;
+}
+.round-next a.ghost,
+.round-next a.primary {
+  text-decoration: none;
+}
+.round-next a.ghost {
+  color: var(--ink);
+}

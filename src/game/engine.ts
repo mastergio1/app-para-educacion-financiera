@@ -145,6 +145,8 @@ export interface GameState {
   seasonDay: string | null;
   /** Día en que terminó la primera lección («¿Dónde está mi dinero?»). */
   introDone: string | null;
+  /** Días en que se respondió «Ahora no» a la invitación a instalar (se ofrece 2 veces como máximo). */
+  installNo: string[];
 }
 
 /** Lo hecho en un día: actividades por tipo y aciertos. */
@@ -215,6 +217,7 @@ export function newGame(): GameState {
     eventWeek: null,
     seasonDay: null,
     introDone: null,
+    installNo: [],
   };
 }
 
