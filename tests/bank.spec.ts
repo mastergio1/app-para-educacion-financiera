@@ -45,7 +45,7 @@ test("compara retiros y patrimonio, resuelve otra variante y conserva la compete
   await page.getByRole("button", { name: "Progreso", exact: true }).click();
   await expect(page.getByText("Diagnóstico bancario logrado")).toBeVisible();
   await expect(
-    page.getByRole("heading", { name: "Competencia pendiente" }),
+    page.getByRole("heading", { name: "Por practicar" }),
   ).toBeVisible();
 });
 
@@ -64,7 +64,7 @@ test("al aprobar comisiones se puede abrir el laboratorio sin perder el logro an
   await page.getByRole("button", { name: "Progreso", exact: true }).click();
   await expect(page.getByText("Diagnóstico bancario pendiente")).toBeVisible();
   await expect(
-    page.getByRole("heading", { name: "Competencia lograda" }),
+    page.getByRole("heading", { name: "¡Lo lograste!" }),
   ).toBeVisible();
 });
 

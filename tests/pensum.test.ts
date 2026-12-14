@@ -99,7 +99,7 @@ test("se conserva el avance por clave y enlace, incluidos los ocho registros his
   }
 });
 
-test("las dos confusiones de cada microlección nueva tienen repreguntas propias", () => {
+test("las dos confusiones de cada lección nueva tienen repreguntas propias", () => {
   for (const c of courses)
     for (const { check } of c.lessons) {
       assert.equal(

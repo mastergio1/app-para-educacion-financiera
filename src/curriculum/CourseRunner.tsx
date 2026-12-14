@@ -153,7 +153,7 @@ function Challenge({
       {step === "result" ? (
         <section className="feedback">
           <h2 ref={nextTitle} tabIndex={-1}>
-            {result.passed ? "Competencia lograda" : "Revisa el caso"}
+            {result.passed ? "¡Lo lograste!" : "Revisa el caso"}
           </h2>
           <ul>
             {(["decision", "number", "reason", "change"] as const)
@@ -299,9 +299,9 @@ export function CourseRunner({
           <p className="dek">{course.objective}</p>
           <p>
             {progress.read} de 3 lecciones ·{" "}
-            {progress.mastered ? "Competencia lograda" : "Reto pendiente"}
+            {progress.mastered ? "¡Lo lograste!" : "Reto pendiente"}
           </p>
-          <h2>Microlecciones</h2>
+          <h2>Lecciones</h2>
           <ol className="lesson-index">
             {course.lessons.map((x, i) => (
               <li key={x.title}>

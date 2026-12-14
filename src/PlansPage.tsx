@@ -68,7 +68,7 @@ export function PlansPage({
           <p className="plan-price">US$0</p>
           <p>
             {freeModules.length} módulos, {freeModules.length * 3}{" "}
-            microlecciones y {freeModules.length} retos con evaluación y
+            lecciones y {freeModules.length} retos con evaluación y
             seguimiento del progreso.
           </p>
           <p className="plan-note">
@@ -153,7 +153,7 @@ export function PlansPage({
         topic="Formación y práctica"
         free={
           <p>
-            Organiza, Ahorra, Aprende y Practica incluyen las microlecciones,
+            Organiza, Ahorra, Aprende y Practica incluyen las lecciones,
             los retos, sus variantes y el progreso local.
           </p>
         }

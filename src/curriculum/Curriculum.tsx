@@ -35,7 +35,7 @@ export function CourseSummary({ marks }: { marks: Marks }) {
       </strong>
       <span>
         {states.reduce((n, x) => n + x.read, 0)} de {active.length * 3}{" "}
-        microlecciones completadas
+        lecciones completadas
       </span>
     </div>
   );
@@ -54,7 +54,7 @@ export function AdditionalProgress({ marks }: { marks: Marks }) {
             return (
               <li key={c.id}>
                 <a href={c.route}>{c.title}</a> · {state.read} de 3 lecciones ·{" "}
-                {state.mastered ? "Competencia lograda" : "Reto pendiente"}
+                {state.mastered ? "¡Lo lograste!" : "Reto pendiente"}
               </li>
             );
           })}
@@ -114,7 +114,7 @@ export function Curriculum({
                             "En revisión · "}
                           {canOpen(c)
                             ? mastered
-                              ? "Competencia lograda"
+                              ? "¡Lo lograste!"
                               : read + " de 3 lecciones"
                             : "Pendiente de publicación"}
                         </small>

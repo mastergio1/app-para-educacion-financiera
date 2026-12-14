@@ -42,7 +42,7 @@ test("el candidato permite abrir la lección y reanudarla tras recargar sin red"
   await expect(page).toHaveURL(/leccion\/2$/);
   await page.goto("http://127.0.0.1:4174/#pensum");
   await expect(
-    page.getByText("1 de 72 microlecciones completadas"),
+    page.getByText("1 de 72 lecciones completadas"),
   ).toBeVisible();
   await expect(page.getByText("0 de 24 competencias logradas")).toBeVisible();
 });
@@ -51,7 +51,7 @@ import { courses } from "../src/curriculum/courses.ts";
 import { catalog } from "../src/curriculum/catalog.ts";
 for (const unit of courses)
   test(
-    "tres microlecciones y dos variantes de " + unit.id,
+    "tres lecciones y dos variantes de " + unit.id,
     async ({ page }) => {
       const base = "http://127.0.0.1:4174/";
       const entry = catalog.find((x) => x.id === unit.id)!;
@@ -109,7 +109,7 @@ for (const unit of courses)
         await expect(page.getByText(c.solution, { exact: true })).toBeVisible();
         await expect(
           page.getByRole("heading", {
-            name: index === 0 ? "Revisa el caso" : "Competencia lograda",
+            name: index === 0 ? "Revisa el caso" : "¡Lo lograste!",
           }),
         ).toBeFocused();
         expect(
@@ -129,7 +129,7 @@ for (const unit of courses)
         page.getByText("1 de 24 competencias logradas"),
       ).toBeVisible();
       await expect(
-        page.getByText("3 de 72 microlecciones completadas"),
+        page.getByText("3 de 72 lecciones completadas"),
       ).toBeVisible();
     },
   );
@@ -194,7 +194,7 @@ test("se puede profundizar directamente sin registrar un logro ni una lectura", 
     .getByText("Avance de los módulos en revisión", { exact: true })
     .click();
   await expect(
-    page.getByText("0 de 72 microlecciones completadas"),
+    page.getByText("0 de 72 lecciones completadas"),
   ).toBeVisible();
   await expect(page.getByText("0 de 24 competencias logradas")).toBeVisible();
 });
@@ -242,7 +242,7 @@ test("en la revisión una cifra acertada y un fundamento equivocado tienen resul
   ).toBe("1");
 });
 
-test("las microlecciones históricas de revisión muestran la explicación antes de registrar la lectura", async ({
+test("las lecciones históricas de revisión muestran la explicación antes de registrar la lectura", async ({
   page,
 }) => {
   for (const [route, title, button] of [
@@ -257,7 +257,7 @@ test("las microlecciones históricas de revisión muestran la explicación antes
   }
   await page.goto("http://127.0.0.1:4174/#progreso");
   await expect(
-    page.getByText("2 de 72 microlecciones completadas"),
+    page.getByText("2 de 72 lecciones completadas"),
   ).toBeVisible();
   await expect(page.getByText("0 de 24 competencias logradas")).toBeVisible();
 });

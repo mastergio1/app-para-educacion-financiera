@@ -293,7 +293,7 @@ function Assessment({
   const feedbackTitle = diagnostic
     ? result === "right"
       ? "Ya identificas los saldos"
-      : "Empieza con las microlecciones"
+      : "Empieza con las lecciones"
     : result === "right"
       ? "Saldo reconstruido"
       : "Revisa tus saldos";

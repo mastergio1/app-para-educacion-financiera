@@ -405,8 +405,8 @@ function App() {
   const read = progress.lessonsRead.filter(Boolean).length;
   const firstUnread = progress.lessonsRead.indexOf(false);
   const status = progress.mastered
-    ? "Competencia lograda"
-    : "Competencia pendiente";
+    ? "¡Lo lograste!"
+    : "Por practicar";
   const titleProps = { ref: titleRef, tabIndex: -1 };
   const moduleTitle = "Lo que ganas y lo que te queda";
   return (
@@ -433,7 +433,7 @@ function App() {
               }
               onClick={() => navigate("home")}
             >
-              Mi aula
+              Inicio
             </button>
             <button
               aria-current={screen === "progress" ? "page" : undefined}
@@ -459,7 +459,7 @@ function App() {
               available={availableModules}
             />
             <div className="crumb">
-              Mi aula <span>/</span>{" "}
+              Inicio <span>/</span>{" "}
               <a href="#pensum" className="curriculum-jump">
                 Pensum completo
               </a>
@@ -507,7 +507,7 @@ function App() {
                   Practicar con repreguntas
                 </a>
                 <p className="meta">
-                  3 microlecciones <span>·</span> 1 reto práctico
+                  3 lecciones <span>·</span> 1 práctica
                 </p>
               </div>
               <Banknote />
@@ -660,7 +660,7 @@ function App() {
             }
           >
             <button className="back" onClick={() => navigate("home")}>
-              ← Volver al aula
+              ← Volver al inicio
             </button>
             {screen === "me" && (
               <MeScreen game={game} marks={milestones} titleRef={titleRef} />
@@ -933,7 +933,7 @@ function App() {
                       {isDiagnostic
                         ? "Diagnóstico completado"
                         : result === "right"
-                          ? "Competencia lograda"
+                          ? "¡Lo lograste!"
                           : "Revisa el cálculo"}
                     </h2>
                     {isDiagnostic && (
@@ -990,11 +990,11 @@ function App() {
                       : "El diagnóstico de comisiones indica que conviene practicar."}
                   </p>
                 )}
-                <p>{read} de 3 microlecciones completadas</p>
+                <p>{read} de 3 lecciones completadas</p>
                 <progress
                   value={read}
                   max={3}
-                  aria-label="Microlecciones completadas"
+                  aria-label="Lecciones completadas"
                 />
                 <div className="calculation">
                   <span>Calcular el resultado neto</span>

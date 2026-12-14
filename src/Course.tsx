@@ -106,7 +106,7 @@ export function Course({
             )}
             {extraPractice}
             <p className="meta">
-              3 microlecciones · {content.contextLabel ?? "Dinero ficticio"}
+              3 lecciones · {content.contextLabel ?? "Dinero ficticio"}
             </p>
           </div>
           {cover}

@@ -20,7 +20,7 @@ test("desde un móvil, leer no acredita y solo resolver una variante guarda la c
   await page.getByLabel("Resultado neto en US$").fill("1,00");
   await page.getByRole("button", { name: "Comprobar respuesta" }).click();
   await expect(
-    page.getByRole("heading", { name: "Competencia lograda" }),
+    page.getByRole("heading", { name: "¡Lo lograste!" }),
   ).toBeVisible();
   await page.evaluate(() => navigator.serviceWorker.ready);
   await expect
@@ -29,7 +29,7 @@ test("desde un móvil, leer no acredita y solo resolver una variante guarda la c
   await context.setOffline(true);
   await page.reload();
   await expect(
-    page.getByRole("button", { name: "Competencia lograda", exact: true }),
+    page.getByRole("button", { name: "¡Lo lograste!", exact: true }),
   ).toBeVisible();
   await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
   expect(
@@ -47,10 +47,10 @@ test("leer las tres lecciones y volver al aula deja la competencia pendiente", a
   await page.getByRole("button", { name: "Siguiente lección" }).click();
   await page.getByRole("button", { name: "Siguiente lección" }).click();
   await page.getByRole("button", { name: "Resolver el reto" }).click();
-  await page.getByRole("button", { name: "Volver al aula" }).click();
+  await page.getByRole("button", { name: "Volver al inicio" }).click();
   await page.reload();
   await expect(
-    page.getByRole("button", { name: "Competencia pendiente", exact: true }),
+    page.getByRole("button", { name: "Por practicar", exact: true }),
   ).toBeVisible();
 });
 
@@ -66,12 +66,12 @@ test("estudiar en otra pestaña conserva la competencia que ya se obtuvo", async
   await page.getByLabel("Resultado neto en US$").fill("-0,75");
   await page.getByRole("button", { name: "Comprobar respuesta" }).click();
   await expect(
-    page.getByRole("heading", { name: "Competencia lograda" }),
+    page.getByRole("heading", { name: "¡Lo lograste!" }),
   ).toBeVisible();
   await other.getByRole("button", { name: "Comenzar módulo" }).click();
   await other.getByRole("button", { name: "Siguiente lección" }).click();
   await other.reload();
   await expect(
-    other.getByRole("button", { name: "Competencia lograda" }),
+    other.getByRole("button", { name: "¡Lo lograste!" }),
   ).toBeVisible();
 });

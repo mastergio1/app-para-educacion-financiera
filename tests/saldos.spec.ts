@@ -53,7 +53,7 @@ test("completa las lecciones, practica un registro y acredita solo un caso nuevo
   ).toBeVisible();
   await expect(page.getByText("Diagnóstico bancario pendiente")).toBeVisible();
   await expect(
-    page.getByRole("heading", { name: "Competencia pendiente" }),
+    page.getByRole("heading", { name: "Por practicar" }),
   ).toBeVisible();
 });
 
@@ -86,7 +86,7 @@ test("las lecciones se reanudan sin acreditar la competencia ni alterar logros p
   ).toBeVisible();
   await expect(page.getByText("Diagnóstico bancario logrado")).toBeVisible();
   await expect(
-    page.getByRole("heading", { name: "Competencia lograda" }),
+    page.getByRole("heading", { name: "¡Lo lograste!" }),
   ).toBeVisible();
 });
 
@@ -99,7 +99,7 @@ test("el diagnóstico inicial da orientación y persiste separado de la competen
   await page.getByLabel("Total equivalente en US$").fill("0");
   await page.getByRole("button", { name: "Comprobar saldos" }).click();
   await expect(
-    page.getByRole("heading", { name: "Empieza con las microlecciones" }),
+    page.getByRole("heading", { name: "Empieza con las lecciones" }),
   ).toBeVisible();
   await page.reload();
   await page.getByRole("button", { name: "Progreso", exact: true }).click();

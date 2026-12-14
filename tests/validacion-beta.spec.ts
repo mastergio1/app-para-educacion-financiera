@@ -41,10 +41,10 @@ test("el diagnóstico de comisiones registra un intento válido sin conceder el 
     ),
   ).toBeVisible();
   await expect(
-    page.getByRole("heading", { name: "Competencia pendiente", exact: true }),
+    page.getByRole("heading", { name: "Por practicar", exact: true }),
   ).toBeVisible();
   await expect(
-    page.getByText("0 de 3 microlecciones completadas"),
+    page.getByText("0 de 3 lecciones completadas"),
   ).toBeVisible();
 });
 
@@ -136,7 +136,7 @@ test("un fallo temporal de guardado conserva la primera lección al reanudarse y
   await page.getByRole("button", { name: "Progreso", exact: true }).click();
   await page.reload();
   await expect(
-    page.getByText("2 de 3 microlecciones completadas"),
+    page.getByText("2 de 3 lecciones completadas"),
   ).toBeVisible();
 });
 

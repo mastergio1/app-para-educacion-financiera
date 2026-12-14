@@ -31,7 +31,7 @@ for (const editorial of [false, true]) {
         page.getByText(/alcance, el volumen y el soporte/),
       ).toBeVisible();
       await expect(
-        page.getByText(/24 módulos, 72 microlecciones y 24 retos/).first(),
+        page.getByText(/24 módulos, 72 lecciones y 24 retos/).first(),
       ).toBeVisible();
       const company = page.locator("details").filter({
         has: page.getByText("Empresa bajo la lupa", { exact: true }),
