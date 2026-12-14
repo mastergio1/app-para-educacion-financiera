@@ -220,3 +220,14 @@ test("los paquetes de país muestran la moneda local con la tasa del caso", () =
   assert.equal(fill("Pagas {L:3} y {USD:3}", packById("mx")), "Pagas MXN 60,00 y US$3");
   assert.equal(packById("xx").id, "neutro");
 });
+
+test("el recordatorio es un evento diario a la hora elegida y el reto se comparte por WhatsApp", async () => {
+  const { reminderIcs, whatsappLink, challengeText } = await import("../src/game/social.ts");
+  const ics = reminderIcs(20, 5, new Date(2026, 11, 14), "https://ejemplo.test/#reto");
+  assert.match(ics, /DTSTART:20261214T200500/);
+  assert.match(ics, /RRULE:FREQ=DAILY/);
+  assert.ok(ics.includes("\r\n"));
+  const text = challengeText("¿Mito o realidad?", 4, 5, "https://ejemplo.test/#reto");
+  assert.ok(text.includes("4/5"));
+  assert.ok(whatsappLink(text).startsWith("https://wa.me/?text=Saqu%C3%A9%204%2F5"));
+});

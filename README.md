@@ -12,6 +12,21 @@ npm run preview -- --outDir dist-editorial
 
 Abre la dirección que muestre Vite y entra en `/#pensum`. Para ir al proyecto final, usa `/#curso/proyecto-final`. Para abrir el simulador desde cualquiera de las distribuciones, usa `/#radar-carteras`. [Inventario por módulo](docs/pensum.md) · [Verificación y revisión pendiente](docs/audits/pensum-completo.md)
 
+## Rubicon se juega: racha, logros y retos
+
+La app tiene un sistema de juego que funciona sin cuenta y sin servidor. Todo se guarda en el dispositivo, en la clave `rubicon:juego:v1`. El diseño y su justificación están en [la propuesta](PROPUESTA-ENGANCHE-E-INTERNACIONAL.md), y la comparación de cada fase con las apps de referencia, en [docs/juego.md](docs/juego.md).
+
+- **Tu día** (inicio): racha, meta diaria, reto del día, siguiente módulo de la ruta, repaso pendiente y Cofre semanal.
+- **Racha flexible:** una actividad completa al día la mantiene: una lección, un caso, un laboratorio o un reto. Abrir la app no cuenta. Hay 2 protectores, se gana uno cada 7 días de racha y hay hasta 7 días de descanso al año.
+- **Puntos y niveles:** de «Curioso» a «Mentor». Nunca premian la velocidad.
+- **Reto del día** (`/#reto`): cuatro formatos que rotan cada día: ¿Estafa o no?, ¿Mito o realidad?, Duelo de ofertas y Carrito al límite. Los formatos con números cambian las cifras en cada partida.
+- **Repaso exprés** (`/#repaso`): los errores vuelven a 1, 3 y 7 días.
+- **Cofre semanal** (`/#cofre`): 10 preguntas mezcladas. Con 8 aciertos se abre.
+- **Yo** (`/#yo`): nivel, calendario de la racha, meta, modo descanso, recordatorio en el calendario del teléfono, «Mi emprendimiento» y logros. Hay 30 que ya se pueden ganar y 5 marcados como próximamente.
+- **Paquetes de país:** Internacional (solo US$), Venezuela, Colombia, México y Argentina. Definen la moneda de los retos con una tasa ficticia de ejemplo.
+
+Para probar varios días seguidos sin esperar, agrega `?hoy=AAAA-MM-DD` a la dirección; por ejemplo, `/?hoy=2026-12-14#reto`.
+
 ## Planes y acceso al pensum
 
 Mi aula y el pensum enlazan a **Comparar planes** en `/#planes`. Los 24 módulos fundamentales, sus retos y el progreso pertenecen a Gratis. La disponibilidad de cada contenido depende de su revisión editorial. Plus presenta herramientas y formación propuestas a un precio hipotético de US$2,99 al mes. Institucional describe el acceso financiado por una entidad para su grupo. La beta permite consultar la comparación sin contratar servicios.

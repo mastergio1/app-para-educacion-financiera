@@ -111,6 +111,8 @@ export interface GameState {
   review: ReviewCard[];
   /** Último día activo de una racha cuya pérdida ya se avisó. */
   lostAfter: string | null;
+  /** Hora del recordatorio diario (HH:MM) si el usuario lo creó. */
+  reminder: string | null;
   /** Paquete de país elegido. */
   country: string;
   /** Tipo de emprendimiento del metajuego. */
@@ -162,6 +164,7 @@ export function newGame(): GameState {
     monthly: {},
     review: [],
     lostAfter: null,
+    reminder: null,
     dailyDone: null,
     country: "neutro",
     venture: "cafe",

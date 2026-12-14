@@ -614,3 +614,19 @@
   border-bottom: none;
   box-shadow: none;
 }
+.ghost.share {
+  text-decoration: none;
+  color: var(--ink);
+  background: #e7f8e9;
+  border-color: #25a244;
+}
+.time input {
+  padding: 6px 8px;
+  border-radius: 10px;
+  border: 1px solid var(--line);
+}
+.time {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}

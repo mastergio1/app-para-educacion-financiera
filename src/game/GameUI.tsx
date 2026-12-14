@@ -41,6 +41,7 @@ import type { Card, Format } from "./daily.ts";
 import { fill, local, packById, packs, usd } from "./locale.ts";
 import type { CountryPack } from "./locale.ts";
 import { today } from "./useGame.ts";
+import { challengeText, reminderIcs, whatsappLink } from "./social.ts";
 import type { Game, Toast } from "./useGame.ts";
 import "./game.css";
 
@@ -413,6 +414,8 @@ export function MeScreen({ game, marks, titleRef }: { game: Game; marks: Marks; 
         <GoalPicker game={game} />
       </section>
 
+      <Reminder game={game} />
+
       <section aria-labelledby="rest-title">
         <h2 id="rest-title">Modo descanso</h2>
         <p className="small">
@@ -474,6 +477,37 @@ export function MeScreen({ game, marks, titleRef }: { game: Game; marks: Marks; 
         <CountryPicker game={game} />
       </section>
     </article>
+  );
+}
+
+function Reminder({ game }: { game: Game }) {
+  const [time, setTime] = useState(game.state.reminder ?? "20:00");
+  function download() {
+    const [h, m] = time.split(":").map(Number);
+    const ics = reminderIcs(h, m, new Date(), location.origin + location.pathname + gameRoutes.daily);
+    const url = URL.createObjectURL(new Blob([ics], { type: "text/calendar" }));
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = "rubicon-recordatorio.ics";
+    a.click();
+    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+    game.update((s) => ({ ...s, reminder: time }));
+  }
+  return (
+    <section aria-labelledby="reminder-title">
+      <h2 id="reminder-title">Recordatorio diario</h2>
+      <p className="small">
+        Un solo aviso al día, a la hora que elijas, en el calendario de tu teléfono. Sin culpas ni spam.
+        {game.state.reminder ? ` Tienes uno a las ${game.state.reminder}.` : ""}
+      </p>
+      <div className="pills">
+        <label className="time">
+          Hora{" "}
+          <input type="time" value={time} onChange={(e) => setTime(e.target.value || "20:00")} />
+        </label>
+        <button onClick={download}>📅 Agregar a mi calendario</button>
+      </div>
+    </section>
   );
 }
 
@@ -666,6 +700,23 @@ export function RoundScreen({ game, mode, titleRef }: { game: Game; mode: Mode; 
                 {formats[f].icon} Jugar {formats[f].name}
               </button>
             ))}
+          {mode === "daily" && (
+            <a
+              className="ghost share"
+              target="_blank"
+              rel="noopener"
+              href={whatsappLink(
+                challengeText(
+                  formats[format].name,
+                  summary.right,
+                  summary.total,
+                  location.origin + location.pathname + gameRoutes.daily,
+                ),
+              )}
+            >
+              💬 Retar a un amigo por WhatsApp
+            </a>
+          )}
           {mode === "chest" && !summary.passed && (
             <button className="ghost" onClick={() => restart()}>
               Intentar otra vez
