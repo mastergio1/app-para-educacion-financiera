@@ -29,11 +29,11 @@ export const seasons: Season[] = [
   { month: 5, name: "Ofertas de mitad de año", icon: "🏷️", pitch: "Descuentos de temporada: cuáles ahorran y cuáles no.", featured: "cart" },
   { month: 6, name: "Deudas bajo control", icon: "💳", pitch: "Tarjetas, cuotas y préstamos sin que te ahoguen.", featured: "offer" },
   { month: 7, name: "Copa del dinero", icon: "⚽", pitch: "Un torneo de preguntas para medir lo que sabes.", featured: "myth" },
-  { month: 8, name: "Regreso a clases", icon: "🎒", pitch: "Útiles, uniformes y cursos con un presupuesto claro.", featured: "cart" },
-  { month: 9, name: "Detective de comisiones", icon: "🔎", pitch: "Los cobros que se esconden en la letra chica.", featured: "fee" },
+  { month: 8, name: "Estudios con presupuesto", icon: "🎒", pitch: "Inscripciones, útiles y cursos sin sustos.", featured: "cart" },
+  { month: 9, name: "Detective de comisiones", icon: "🔎", pitch: "Los cobros que se esconden en la letra pequeña.", featured: "fee" },
   { month: 10, name: "Mes del ahorro", icon: "🐷", pitch: "Ahorrar primero, gastar después, y que el ahorro rinda.", featured: "sort" },
   { month: 11, name: "Viernes sin trampa", icon: "🛒", pitch: "Las ofertas de fin de noviembre: contado contra cuotas.", featured: "offer" },
-  { month: 12, name: "Bono inteligente", icon: "🎁", pitch: "Reparte el pago extra de fin de año con cabeza.", featured: "cart" },
+  { month: 12, name: "Pago extra con cabeza", icon: "🎁", pitch: "Reparte el dinero extra de fin de año entre deudas, ahorro y gustos.", featured: "cart" },
 ];
 
 /** Preguntas de cada temporada, por mes. Ids «temporada-MM-n». */

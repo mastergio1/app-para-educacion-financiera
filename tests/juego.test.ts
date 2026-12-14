@@ -203,7 +203,7 @@ test("cada mes tiene su temporada con 4 preguntas y un reto semanal de 4 tarjeta
     assert.equal(cardFromId(themed.id, "x")?.kind, "quick");
     assert.ok(cardFromId(themed.id, "x", 1));
   }
-  assert.equal(seasonOf("2026-12-14").name, "Bono inteligente");
+  assert.equal(seasonOf("2026-12-14").name, "Pago extra con cabeza");
 });
 
 test("en el Duelo de ofertas la respuesta es lo pagado en cuotas más cargos menos el contado", () => {

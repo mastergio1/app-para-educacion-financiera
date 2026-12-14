@@ -53,7 +53,7 @@ export const achievements: Achievement[] = [
   { id: "primer-dominio", family: "Dominio", icon: "🎯", title: "Lo lograste", how: "Supera el caso de cualquier módulo.", cheer: "Decidiste, mostraste el dato y dijiste qué te haría cambiar. Eso es saber." },
   { id: "ordenado", family: "Dominio", icon: "🗂️", title: "Ordenado", how: "Supera los 6 casos de Organiza.", cheer: "Sabes dónde está cada dólar y a qué está comprometido." },
   { id: "colchon-listo", family: "Dominio", icon: "🛏️", title: "Colchón listo", how: "Supera los 6 casos de Ahorra.", cheer: "Los imprevistos ya no te toman por sorpresa." },
-  { id: "letra-chica", family: "Dominio", icon: "🔍", title: "Lector de letra chica", how: "Supera los 6 casos de Aprende.", cheer: "Sabes qué compras, cuánto cuesta y cómo podrías perder." },
+  { id: "letra-chica", family: "Dominio", icon: "🔍", title: "Lector de letra pequeña", how: "Supera los 6 casos de Aprende.", cheer: "Sabes qué compras, cuánto cuesta y cómo podrías perder." },
   { id: "mano-firme", family: "Dominio", icon: "🧭", title: "Mano firme", how: "Supera los 6 casos de Practica.", cheer: "Decides con datos, no con corazonadas." },
   { id: "detective-comisiones", family: "Dominio", icon: "🕵️", title: "Detective de comisiones", how: "Descubre 5 costos escondidos en Duelo de ofertas o Caza la comisión.", cheer: "Ves el costo que otros no ven: la cuota, el cargo, la comisión." },
   { id: "calculadora-humana", family: "Dominio", icon: "🧮", title: "Calculadora humana", how: "Acierta 10 cálculos seguidos en los retos.", cheer: "Diez de diez. Tu calculadora mental está afinada." },
@@ -79,13 +79,13 @@ export const achievements: Achievement[] = [
   { id: "temporada-03", family: "Temporada", icon: "🛡️", title: "Mes del consumidor", how: "En marzo, completa 5 retos del día y el reto de temporada.", cheer: "Consumidor informado, consumidor protegido.", month: 3 },
   { id: "temporada-04", family: "Temporada", icon: "☂️", title: "Colchón armado", how: "En abril, completa 5 retos del día y el reto de temporada.", cheer: "Cuando algo se rompa, tendrás con qué arreglarlo.", month: 4 },
   { id: "temporada-05", family: "Temporada", icon: "🏷️", title: "Ojo de oferta", how: "En mayo, completa 5 retos del día y el reto de temporada.", cheer: "Sabes distinguir un descuento de un precio inflado.", month: 5 },
-  { id: "temporada-06", family: "Temporada", icon: "💳", title: "Deuda domada", how: "En junio, completa 5 retos del día y el reto de temporada.", cheer: "La deuda trabaja para ti, no al revés.", month: 6 },
-  { id: "temporada-07", family: "Temporada", icon: "⚽", title: "Copa del dinero", how: "En julio, completa 5 retos del día y el reto de temporada.", cheer: "Gol de media cancha a tus finanzas.", month: 7 },
-  { id: "temporada-08", family: "Temporada", icon: "🎒", title: "Útiles sin sustos", how: "En agosto, completa 5 retos del día y el reto de temporada.", cheer: "El regreso a clases cupo en el presupuesto.", month: 8 },
+  { id: "temporada-06", family: "Temporada", icon: "💳", title: "Deuda domada", how: "En junio, completa 5 retos del día y el reto de temporada.", cheer: "Tú mandas sobre la deuda, no al revés.", month: 6 },
+  { id: "temporada-07", family: "Temporada", icon: "⚽", title: "Copa del dinero", how: "En julio, completa 5 retos del día y el reto de temporada.", cheer: "¡Golazo para tus finanzas!", month: 7 },
+  { id: "temporada-08", family: "Temporada", icon: "🎒", title: "Útiles sin sustos", how: "En agosto, completa 5 retos del día y el reto de temporada.", cheer: "Tus estudios cupieron en el presupuesto.", month: 8 },
   { id: "temporada-09", family: "Temporada", icon: "🔎", title: "Lupa en mano", how: "En septiembre, completa 5 retos del día y el reto de temporada.", cheer: "Ningún cobro escondido pasa sin que lo veas.", month: 9 },
   { id: "temporada-10", family: "Temporada", icon: "🐷", title: "Ahorro primero", how: "En octubre, completa 5 retos del día y el reto de temporada.", cheer: "Primero te pagas a ti, después todo lo demás.", month: 10 },
   { id: "temporada-11", family: "Temporada", icon: "🛒", title: "Viernes sin trampa", how: "En noviembre, completa 5 retos del día y el reto de temporada.", cheer: "Las ofertas pasan; tu presupuesto queda.", month: 11 },
-  { id: "temporada-12", family: "Temporada", icon: "🎁", title: "Bono inteligente", how: "En diciembre, completa 5 retos del día y el reto de temporada.", cheer: "El bono de fin de año repartido con cabeza: deudas, ahorro y gustos.", month: 12 },
+  { id: "temporada-12", family: "Temporada", icon: "🎁", title: "Pago extra con cabeza", how: "En diciembre, completa 5 retos del día y el reto de temporada.", cheer: "El dinero extra de fin de año repartido con cabeza: deudas, ahorro y gustos.", month: 12 },
 ];
 
 export const achievementById = new Map(achievements.map((a) => [a.id, a]));
