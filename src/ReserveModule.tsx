@@ -3,7 +3,6 @@ import { useState } from "react";
 import type { FormEvent } from "react";
 import { Course } from "./Course";
 import type { CourseContent, CourseProgress } from "./Course";
-import { bs, parseCents } from "./fees";
 import {
   assessReserve,
   diagnosticReserve,
@@ -11,9 +10,13 @@ import {
   reserveCases,
 } from "./reserve";
 import type { ReserveCase } from "./reserve";
+import { packById } from "./game/locale";
+import { caseMoney, localReserveCase, moduleMoney } from "./localMoney";
+import type { ModuleMoney } from "./localMoney";
 import "./reserve.css";
 
-const content: CourseContent = {
+// Los importes del caso están escritos en bolívares (tasa base Bs 50 por US$).
+const courseContent = (m: ModuleMoney): CourseContent => ({
   pillar: "Ahorra",
   number: "04",
   title: "Imprevistos, inflación y acceso a mi dinero",
@@ -22,32 +25,60 @@ const content: CourseContent = {
   skill: "Resolver un imprevisto",
   rubric:
     "Actualiza el precio, calcula cuánto falta al vencer y elige una acción que puedas cumplir.",
-  caption: "Reparación de una bomba de agua · Bolívares ficticios",
+  caption:
+    "Reparación de una bomba de agua · " +
+    m.plural[0].toUpperCase() +
+    m.plural.slice(1) +
+    " ficticios",
   lessons: [
     {
       title: "¿Qué compra hoy el mismo dinero?",
-      body: "En noviembre, Bs 1.000 alcanzaban para reparar la bomba. Si en diciembre el taller cobra 20 % más por el mismo trabajo, esos Bs 1.000 compran menos.",
-      example: "Bs 1.000 + Bs 200 = Bs 1.200",
+      body:
+        "En noviembre, " +
+        m.bs(1000) +
+        " alcanzaban para reparar la bomba. Si en diciembre el taller cobra 20 % más por el mismo trabajo, esos " +
+        m.bs(1000) +
+        " compran menos.",
+      example: m.bs(1000) + " + " + m.bs(200) + " = " + m.bs(1200),
       note: "La inflación mide cómo cambia el nivel general de precios. Un presupuesto del taller sirve para revisar tu reserva frente a ese gasto. Medir la inflación de un país requiere observar muchos bienes y servicios.",
       detail:
         "Del 7 de noviembre al 7 de diciembre de 2026. El aumento es un supuesto del ejercicio.",
     },
     {
       title: "Ponle fecha a tu reserva",
-      body: "Apartaste Bs 1.500 para emergencias. Puedes usar Bs 900 hoy. Los otros Bs 600 estarán disponibles el 10 de diciembre, tres días después.",
-      example: "7 dic · Bs 900 disponibles",
+      body:
+        "Apartaste " +
+        m.bs(1500) +
+        " para emergencias. Puedes usar " +
+        m.bs(900) +
+        " hoy. Los otros " +
+        m.bs(600) +
+        " estarán disponibles el 10 de diciembre, tres días después.",
+      example: "7 dic · " + m.bs(900) + " disponibles",
       note: "La liquidez indica con qué rapidez puedes disponer de tu dinero. Para un pago que vence hoy solo cuenta lo que ya puedes usar.",
     },
     {
       title: "Resuelve el pago que vence hoy",
-      body: "El taller pide Bs 1.200 hoy. Si entregaras los Bs 900 disponibles, aún faltarían Bs 300 para completar el pago.",
-      example: "Bs 1.200 − Bs 900 = Bs 300",
-      note: "Puedes preguntar si aceptan el pago el 10 de diciembre. Ese día tendrías Bs 1.500 y te quedarían Bs 300. Hasta que el taller acepte, sigue vigente el plazo de hoy.",
+      body:
+        "El taller pide " +
+        m.bs(1200) +
+        " hoy. Si entregaras los " +
+        m.bs(900) +
+        " disponibles, aún faltarían " +
+        m.bs(300) +
+        " para completar el pago.",
+      example: m.bs(1200) + " − " + m.bs(900) + " = " + m.bs(300),
+      note:
+        "Puedes preguntar si aceptan el pago el 10 de diciembre. Ese día tendrías " +
+        m.bs(1500) +
+        " y te quedarían " +
+        m.bs(300) +
+        ". Hasta que el taller acepte, sigue vigente el plazo de hoy.",
     },
   ],
   practiceTitle: "¿Alcanza para la reparación?",
   assessmentTitle: "Decide cómo cubrir el imprevisto",
-};
+});
 
 const dateFormat = new Intl.DateTimeFormat("es-VE", {
   day: "numeric",
@@ -66,8 +97,9 @@ const actions = {
   short: "Revisar el presupuesto porque aun esperando falta dinero",
 } as const;
 
-function ReserveCover() {
-  const { cash, delayed, releaseDay } = practiceReserve;
+function ReserveCover({ m }: { m: ModuleMoney }) {
+  const { cash, delayed, releaseDay } = localReserveCase(practiceReserve, m);
+  const bs = m.format;
   return (
     <section
       className="reserve-pocket"
@@ -94,10 +126,15 @@ function ReserveCover() {
   );
 }
 
-function Practice({ openCase }: { openCase: () => void }) {
+function Practice({ m, openCase }: { m: ModuleMoney; openCase: () => void }) {
+  const bs = m.format;
   const [riseBps, setRise] = useState(practiceReserve.riseBps);
   const [dueDay, setDueDay] = useState(practiceReserve.dueDay);
-  const scenario = { ...practiceReserve, riseBps, dueDay };
+  const scenario = {
+    ...localReserveCase(practiceReserve, m),
+    riseBps,
+    dueDay,
+  };
   const result = assessReserve(scenario);
   return (
     <>
@@ -179,7 +216,14 @@ function Practice({ openCase }: { openCase: () => void }) {
   );
 }
 
-function CaseDetails({ scenario }: { scenario: ReserveCase }) {
+function CaseDetails({
+  m,
+  scenario,
+}: {
+  m: ModuleMoney;
+  scenario: ReserveCase;
+}) {
+  const bs = m.format;
   return (
     <section className="reserve-quote" aria-label="Datos del caso">
       <h2>Presupuesto del taller</h2>
@@ -204,18 +248,21 @@ function CaseDetails({ scenario }: { scenario: ReserveCase }) {
         </div>
       </dl>
       <p className="meta">
-        Bolívares ficticios. El dinero se libera al inicio del día indicado. No
-        hay otros ingresos ni gastos durante el caso.
+        {m.plural[0].toUpperCase() + m.plural.slice(1)} ficticios. El dinero se
+        libera al inicio del día indicado. No hay otros ingresos ni gastos
+        durante el caso.
       </p>
     </section>
   );
 }
 
 function Assessment({
+  m,
   diagnostic,
   grade,
   exit,
 }: {
+  m: ModuleMoney;
   diagnostic: boolean;
   grade: (correct: boolean) => void;
   exit: () => void;
@@ -228,12 +275,16 @@ function Assessment({
   const [feedback, setFeedback] = useState<
     "right" | "wrong" | "invalid" | null
   >(null);
-  const scenario = diagnostic ? diagnosticReserve : reserveCases[index];
+  const bs = m.format;
+  const scenario = localReserveCase(
+    diagnostic ? diagnosticReserve : reserveCases[index],
+    m,
+  );
   const result = assessReserve(scenario);
   function check(event: FormEvent) {
     event.preventDefault();
-    const price = parseCents(cost);
-    const missing = parseCents(gap);
+    const price = m.parse(cost);
+    const missing = m.parse(gap);
     if (
       price === null ||
       missing === null ||
@@ -262,15 +313,14 @@ function Assessment({
   }
   return (
     <>
-      <CaseDetails scenario={scenario} />
+      <CaseDetails m={m} scenario={scenario} />
       {feedback === "right" || feedback === "wrong" ? (
         <section className="feedback" role="status">
           {evidence.feedback && (
             <p>
               <strong>
                 Cálculo ·{" "}
-                {parseCents(cost) === result.cost &&
-                parseCents(gap) === result.gap
+                {m.matches(cost, result.cost) && m.matches(gap, result.gap)
                   ? "correcto"
                   : "por revisar"}
               </strong>
@@ -322,7 +372,7 @@ function Assessment({
       ) : (
         <form className="ledger-form reserve-answer" onSubmit={check}>
           <h2>Tu decisión</h2>
-          <label htmlFor="reserve-price">Precio actualizado (Bs)</label>
+          <label htmlFor="reserve-price">Precio actualizado ({m.symbol})</label>
           <input
             id="reserve-price"
             inputMode="decimal"
@@ -333,7 +383,9 @@ function Assessment({
               setFeedback(null);
             }}
           />
-          <label htmlFor="reserve-gap">Monto que falta al vencer (Bs)</label>
+          <label htmlFor="reserve-gap">
+            Monto que falta al vencer ({m.symbol})
+          </label>
           <p className="meta" id="reserve-gap-help">
             Si puedes pagar el total en la fecha acordada, escribe 0.
           </p>
@@ -370,8 +422,13 @@ function Assessment({
           {feedback === "invalid" && (
             <p role="alert">
               {evidence.missing && "Elige un fundamento. "}
-              Escribe ambos importes en bolívares con hasta dos decimales, sin
-              separadores de miles ni valores negativos, y elige una decisión.
+              {m.decimals === 2
+                ? "Escribe ambos importes en " +
+                  m.plural +
+                  " con hasta dos decimales, sin separadores de miles ni valores negativos, y elige una decisión."
+                : "Escribe ambos importes en " +
+                  m.plural +
+                  " sin decimales ni valores negativos y elige una decisión."}
             </p>
           )}
           <button className="primary">Comprobar mi decisión</button>
@@ -380,16 +437,21 @@ function Assessment({
     </>
   );
 }
-export function ReserveModule(props: CourseProgress) {
+/** `country` es el id del paquete de país elegido en el juego («neutro» por defecto). */
+export function ReserveModule({
+  country,
+  ...props
+}: CourseProgress & { country?: string }) {
+  const m = country ? moduleMoney(packById(country)) : caseMoney;
   return (
     <div className="reserve-course">
       <Course
         {...props}
-        content={content}
-        cover={<ReserveCover />}
-        practice={(openCase) => <Practice openCase={openCase} />}
+        content={courseContent(m)}
+        cover={<ReserveCover m={m} />}
+        practice={(openCase) => <Practice m={m} openCase={openCase} />}
         assessment={(diagnostic, grade, exit) => (
-          <Assessment diagnostic={diagnostic} grade={grade} exit={exit} />
+          <Assessment m={m} diagnostic={diagnostic} grade={grade} exit={exit} />
         )}
       />
     </div>

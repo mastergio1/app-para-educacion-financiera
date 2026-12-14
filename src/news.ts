@@ -1,3 +1,5 @@
+import { caseMoney } from "./localMoney.ts";
+import type { ModuleMoney } from "./localMoney.ts";
 export const archiveSources = [
   {
     publisher: "Oficina de Estadísticas Laborales de EE. UU. (BLS)",
@@ -65,55 +67,74 @@ export const questionLabels = [
   "¿Qué falta comprobar para evaluar la interpretación?",
 ] as const;
 
-export const diagnoseStory: NewsStory = {
-  title: "El precio del pasaje",
-  perspective:
-    "Una vecina cree que la nueva tarifa hará que más personas usen el autobús los lunes.",
-  sources: [
-    {
-      title: "Acta de la cooperativa de transporte",
-      date: "2026-12-01",
-      text: "La cooperativa aprobó un pasaje de Bs 20 para la ruta del mercado a partir del 7 de diciembre. La tarifa anterior era de Bs 25.",
-    },
-    {
-      title: "Registro de la taquilla del mercado",
-      date: "2026-12-07",
-      text: "Una taquillera anotó el importe de los primeros diez boletos vendidos ese lunes. Los diez se cobraron a Bs 20. La hoja no registra el total diario de viajeros.",
-    },
-  ],
-  questions: [
-    {
-      options: [
-        "La ruta llevó más viajeros ese lunes.",
-        "Los diez boletos observados costaron Bs 20 cada uno.",
-        "Todos los pasajes del municipio bajaron a Bs 20.",
-      ],
-      correct: 1,
-      explanation:
-        "La observación cubre diez boletos de una ruta. El pronóstico de la vecina se refiere al número total de pasajeros.",
-    },
-    {
-      options: [
-        "Mide la asistencia de un día completo.",
-        "Copia el texto del acta.",
-        "Documenta lo cobrado en diez ventas.",
-      ],
-      correct: 2,
-      explanation:
-        "La hoja de taquilla aporta una observación de ventas reales dentro del caso, distinta del acuerdo de la cooperativa.",
-    },
-    {
-      options: [
-        "Comparar viajeros de lunes equivalentes y revisar otros cambios en la ruta.",
-        "Consultar otra vez el precio de uno de los diez boletos.",
-        "Contar cuántas personas comparten la opinión.",
-      ],
-      correct: 0,
-      explanation:
-        "Para estudiar el posible cambio de uso hacen falta conteos comparables y contexto sobre horarios, capacidad y otras causas.",
-    },
-  ],
-};
+/**
+ * El caso del pasaje está escrito en bolívares (Bs 20 y Bs 25, con la tasa base
+ * de Bs 50 por US$) y se muestra en la moneda del país elegido.
+ */
+export function fareStory(m: ModuleMoney): NewsStory {
+  const amounts = [20, 25];
+  // Si alguna tarifa no es redonda en la moneda local, ambas llevan decimales.
+  const fare = amounts.every((n) => m.bs(n) !== m.bsFull(n)) ? m.bs : m.bsFull;
+  const [now, before] = amounts.map(fare);
+  return {
+    title: "El precio del pasaje",
+    perspective:
+      "Una vecina cree que la nueva tarifa hará que más personas usen el autobús los lunes.",
+    sources: [
+      {
+        title: "Acta de la cooperativa de transporte",
+        date: "2026-12-01",
+        text:
+          "La cooperativa aprobó un pasaje de " +
+          now +
+          " para la ruta del mercado a partir del 7 de diciembre. La tarifa anterior era de " +
+          before +
+          ".",
+      },
+      {
+        title: "Registro de la taquilla del mercado",
+        date: "2026-12-07",
+        text:
+          "Una taquillera anotó el importe de los primeros diez boletos vendidos ese lunes. Los diez se cobraron a " +
+          now +
+          ". La hoja no registra el total diario de viajeros.",
+      },
+    ],
+    questions: [
+      {
+        options: [
+          "La ruta llevó más viajeros ese lunes.",
+          "Los diez boletos observados costaron " + now + " cada uno.",
+          "Todos los pasajes del municipio bajaron a " + now + ".",
+        ],
+        correct: 1,
+        explanation:
+          "La observación cubre diez boletos de una ruta. El pronóstico de la vecina se refiere al número total de pasajeros.",
+      },
+      {
+        options: [
+          "Mide la asistencia de un día completo.",
+          "Copia el texto del acta.",
+          "Documenta lo cobrado en diez ventas.",
+        ],
+        correct: 2,
+        explanation:
+          "La hoja de taquilla aporta una observación de ventas reales dentro del caso, distinta del acuerdo de la cooperativa.",
+      },
+      {
+        options: [
+          "Comparar viajeros de lunes equivalentes y revisar otros cambios en la ruta.",
+          "Consultar otra vez el precio de uno de los diez boletos.",
+          "Contar cuántas personas comparten la opinión.",
+        ],
+        correct: 0,
+        explanation:
+          "Para estudiar el posible cambio de uso hacen falta conteos comparables y contexto sobre horarios, capacidad y otras causas.",
+      },
+    ],
+  };
+}
+export const diagnoseStory: NewsStory = fareStory(caseMoney);
 export const challengeStories: readonly NewsStory[] = [
   {
     title: "Más sacos de cacao en noviembre",

@@ -722,6 +722,7 @@ function App() {
             )}
             {screen === "news" && (
               <NewsModule
+                country={game.state.country}
                 titleRef={titleRef}
                 read={progress.newsRead}
                 mastered={progress.newsMastered}
@@ -748,6 +749,7 @@ function App() {
             )}
             {screen === "reserve" && (
               <ReserveModule
+                country={game.state.country}
                 titleRef={titleRef}
                 read={progress.reserveRead}
                 mastered={progress.reserveMastered}
@@ -787,6 +789,7 @@ function App() {
             )}
             {screen === "ledger" && (
               <LedgerModule
+                country={game.state.country}
                 titleRef={titleRef}
                 read={progress.ledgerRead}
                 mastered={progress.ledgerMastered}

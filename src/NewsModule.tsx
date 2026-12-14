@@ -9,11 +9,14 @@ import {
   archiveSources,
   challengeStories,
   claimKinds,
-  diagnoseStory,
+  fareStory,
   gradeReading,
   practiceClaims,
   questionLabels,
 } from "./news";
+import { packById } from "./game/locale";
+import { caseMoney, moduleMoney } from "./localMoney";
+import type { ModuleMoney } from "./localMoney";
 import "./news.css";
 
 const content: CourseContent = {
@@ -177,10 +180,12 @@ function ArchivePractice({ openCase }: { openCase: () => void }) {
   );
 }
 function ReadingCase({
+  m,
   diagnostic,
   grade,
   exit,
 }: {
+  m: ModuleMoney;
   diagnostic: boolean;
   grade: (ok: boolean) => void;
   exit: () => void;
@@ -192,7 +197,7 @@ function ReadingCase({
   );
   const second = otherReadings[index];
   const evidence = useCaseEvidence(second.check, index, !diagnostic);
-  const story = diagnostic ? diagnoseStory : challengeStories[index];
+  const story = diagnostic ? fareStory(m) : challengeStories[index];
   const caseTitle = useRef<HTMLHeadingElement>(null);
   function check(e: FormEvent) {
     e.preventDefault();
@@ -301,7 +306,12 @@ function ReadingCase({
     </>
   );
 }
-export function NewsModule(props: CourseProgress) {
+/** `country` es el id del paquete de país elegido en el juego («neutro» por defecto). */
+export function NewsModule({
+  country,
+  ...props
+}: CourseProgress & { country?: string }) {
+  const m = country ? moduleMoney(packById(country)) : caseMoney;
   return (
     <div className="news-course">
       <Course
@@ -315,7 +325,12 @@ export function NewsModule(props: CourseProgress) {
         }
         practice={(openCase) => <ArchivePractice openCase={openCase} />}
         assessment={(diagnostic, grade, exit) => (
-          <ReadingCase diagnostic={diagnostic} grade={grade} exit={exit} />
+          <ReadingCase
+            m={m}
+            diagnostic={diagnostic}
+            grade={grade}
+            exit={exit}
+          />
         )}
       />
     </div>

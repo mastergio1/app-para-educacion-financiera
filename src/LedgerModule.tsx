@@ -1,7 +1,7 @@
 import { useCaseEvidence, evidenceChecks } from "./curriculum/CaseEvidence";
 import { useState } from "react";
 import type { FormEvent } from "react";
-import { bs, parseCents, usd } from "./fees";
+import { parseCents } from "./fees";
 import {
   applyEntry,
   balanceCases,
@@ -14,39 +14,48 @@ import {
 import type { Account, Balances, BolivarAccount, Entry, Rate } from "./ledger";
 import { Course } from "./Course";
 import type { CourseProgress } from "./Course";
+import { packById } from "./game/locale";
+import {
+  caseMoney,
+  localBalances,
+  localLedgerCase,
+  localRate,
+  moduleMoney,
+} from "./localMoney";
+import type { ModuleMoney } from "./localMoney";
 
-const names = {
-  bank: "Cuenta bancaria",
-  cash: "Efectivo en Bs",
-  usd: "Efectivo en US$",
-} as const;
-const accounts = Object.keys(names) as Account[];
-const numbers = new Intl.NumberFormat("es-VE", {
-  minimumFractionDigits: 2,
-  maximumFractionDigits: 2,
-});
+function accountNames(m: ModuleMoney) {
+  return {
+    bank: "Cuenta bancaria",
+    cash: "Efectivo en " + m.symbol,
+    usd: "Efectivo en US$",
+  } as const;
+}
+const accounts: Account[] = ["bank", "cash", "usd"];
 const dates = new Intl.DateTimeFormat("es-VE", {
   day: "numeric",
   month: "long",
   year: "numeric",
   timeZone: "UTC",
 });
-function money(account: Account, cents: number) {
-  return account === "usd" ? usd(cents) : bs(cents);
+function money(m: ModuleMoney, account: Account, minor: number) {
+  return account === "usd" ? m.usd(minor) : m.format(minor);
 }
-function rateLine(rate: Rate) {
+/** Tasa en unidades menores locales por US$ (el campo conserva su nombre). */
+function rateLine(m: ModuleMoney, rate: Rate) {
   return (
     "US$1 = " +
-    bs(rate.bsCentsPerUsd) +
+    m.format(rate.bsCentsPerUsd) +
     " · " +
     dates.format(new Date(rate.date + "T00:00:00Z"))
   );
 }
-function describe(entry: Entry) {
+function describe(m: ModuleMoney, entry: Entry) {
+  const names = accountNames(m);
   if (entry.kind === "transfer")
     return (
       "Transferencia de " +
-      bs(entry.amount) +
+      m.format(entry.amount) +
       " de " +
       names[entry.from].toLowerCase() +
       " a " +
@@ -55,22 +64,25 @@ function describe(entry: Entry) {
   return (
     (entry.kind === "income" ? "Ingreso" : "Gasto") +
     " de " +
-    money(entry.account, entry.amount) +
+    money(m, entry.account, entry.amount) +
     " en " +
     names[entry.account].toLowerCase()
   );
 }
 function Statement({
+  m,
   balances,
   rate,
   title,
   showTotal = true,
 }: {
+  m: ModuleMoney;
   balances: Balances;
   rate: Rate;
   title: string;
   showTotal?: boolean;
 }) {
+  const names = accountNames(m);
   return (
     <section className="statement" aria-label={title}>
       <h2>{title}</h2>
@@ -78,62 +90,110 @@ function Statement({
         {accounts.map((key) => (
           <div key={key}>
             <dt>{names[key]}</dt>
-            <dd>{money(key, balances[key])}</dd>
+            <dd>{money(m, key, balances[key])}</dd>
           </div>
         ))}
         {showTotal && (
           <div className="statement-total">
             <dt>Total equivalente</dt>
-            <dd>{usd(totalUsdCents(balances, rate))}</dd>
+            <dd>{m.usd(totalUsdCents(balances, rate))}</dd>
           </div>
         )}
       </dl>
       <p>
         Tasa ficticia del ejercicio
         <br />
-        <strong>{rateLine(rate)}</strong>
+        <strong>{rateLine(m, rate)}</strong>
       </p>
     </section>
   );
 }
 
-const lessons = [
-  {
-    title: "Ubica tus saldos",
-    body: "Separa lo que tienes por cuenta y por moneda. Si pagas la compra con billetes, cambia el efectivo. Tu cuenta bancaria conserva su saldo.",
-    example: "Bs 200,00 − Bs 100,00 = Bs 100,00",
-    note: "Después de pagar Bs 100,00 en efectivo, sigues teniendo Bs 800,00 en el banco y US$10,00 en billetes.",
-  },
-  {
-    title: "Sigue la transferencia",
-    body: "Ahora retiras Bs 250,00 del banco y los guardas en tu cartera. Registra una salida de la cuenta bancaria y una entrada por el mismo importe en efectivo.",
-    example: "Banco: Bs 550,00 · Efectivo: Bs 350,00",
-    note: "Antes del retiro tenías Bs 900,00 entre banco y efectivo. Después tienes los mismos Bs 900,00. En este caso la transferencia es entre cuentas propias, en una misma moneda y sin comisión.",
-  },
-  {
-    title: "Expresa el total en una moneda",
-    detail: "Tasa ficticia: " + rateLine(practiceRate) + ".",
-    body: "Suma primero los bolívares. Para expresarlos en dólares, divide ese subtotal por la cantidad de bolívares que equivale a un dólar en la fecha del ejercicio. Luego suma tus dólares.",
-    example: "Bs 900,00 ÷ 50 = US$18,00",
-    note: "Con los US$10,00 que ya tenías, el total equivalente es US$28,00. La conversión sirve para leer el saldo conjunto; las cuentas conservan sus monedas.",
-  },
-] as const;
+// Los importes del caso están escritos en bolívares (tasa base Bs 50 por US$).
+function lessons(m: ModuleMoney) {
+  const b = m.bsFull;
+  return [
+    {
+      title: "Ubica tus saldos",
+      body: "Separa lo que tienes por cuenta y por moneda. Si pagas la compra con billetes, cambia el efectivo. Tu cuenta bancaria conserva su saldo.",
+      example: b(200) + " − " + b(100) + " = " + b(100),
+      note:
+        "Después de pagar " +
+        b(100) +
+        " en efectivo, sigues teniendo " +
+        b(800) +
+        " en el banco y " +
+        m.usd(1000) +
+        " en billetes.",
+    },
+    {
+      title: "Sigue la transferencia",
+      body:
+        "Ahora retiras " +
+        b(250) +
+        " del banco y los guardas en tu cartera. Registra una salida de la cuenta bancaria y una entrada por el mismo importe en efectivo.",
+      example: "Banco: " + b(550) + " · Efectivo: " + b(350),
+      note:
+        "Antes del retiro tenías " +
+        b(900) +
+        " entre banco y efectivo. Después tienes los mismos " +
+        b(900) +
+        ". En este caso la transferencia es entre cuentas propias, en una misma moneda y sin comisión.",
+    },
+    {
+      title: "Expresa el total en una moneda",
+      detail: "Tasa ficticia: " + rateLine(m, localRate(practiceRate, m)) + ".",
+      body:
+        "Suma primero los " +
+        m.plural +
+        ". Para expresarlos en dólares, divide ese subtotal por la cantidad de " +
+        m.plural +
+        " que equivale a un dólar en la fecha del ejercicio. Luego suma tus dólares.",
+      example:
+        b(900) +
+        " ÷ " +
+        m.rateShort(m.minor(practiceRate.bsCentsPerUsd)) +
+        " = " +
+        m.usd(1800),
+      note:
+        "Con los " +
+        m.usd(1000) +
+        " que ya tenías, el total equivalente es " +
+        m.usd(2800) +
+        ". La conversión sirve para leer el saldo conjunto; las cuentas conservan sus monedas.",
+    },
+  ] as const;
+}
 
-function Practice({ onChallenge }: { onChallenge: () => void }) {
+function Practice({
+  m,
+  onChallenge,
+}: {
+  m: ModuleMoney;
+  onChallenge: () => void;
+}) {
+  const names = accountNames(m);
+  const opening = localBalances(practiceOpening, m);
+  const rate = localRate(practiceRate, m);
   const [entries, setEntries] = useState<Entry[]>([]);
   const [kind, setKind] = useState<Entry["kind"]>("expense");
   const [account, setAccount] = useState<Account>("cash");
   const [from, setFrom] = useState<BolivarAccount>("bank");
   const [amount, setAmount] = useState("");
   const [error, setError] = useState("");
-  const balances = entries.reduce(applyEntry, practiceOpening);
+  const balances = entries.reduce(applyEntry, opening);
   const source = kind === "transfer" ? from : account;
   const other = from === "bank" ? "cash" : "bank";
   function record(event: FormEvent) {
     event.preventDefault();
-    const cents = parseCents(amount);
+    const inUsd = kind !== "transfer" && account === "usd";
+    const cents = inUsd ? parseCents(amount) : m.parse(amount);
     if (cents === null) {
-      setError("Escribe el importe con un máximo de dos decimales.");
+      setError(
+        inUsd || m.decimals === 2
+          ? "Escribe el importe con un máximo de dos decimales."
+          : "Escribe el importe sin decimales.",
+      );
       return;
     }
     const entry: Entry =
@@ -143,7 +203,13 @@ function Practice({ onChallenge }: { onChallenge: () => void }) {
     try {
       applyEntry(balances, entry);
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Revisa el movimiento.");
+      const message = e instanceof Error ? e.message : "Revisa el movimiento.";
+      // El límite del motor son 10⁸ unidades menores: sin decimales, cien millones.
+      setError(
+        m.decimals === 0 && !inUsd
+          ? message.replace("un millón", "cien millones")
+          : message,
+      );
       return;
     }
     setEntries([...entries, entry]);
@@ -206,7 +272,7 @@ function Practice({ onChallenge }: { onChallenge: () => void }) {
             </>
           )}
           <label htmlFor="ledger-amount">
-            Importe en {source === "usd" ? "US$" : "Bs"}
+            Importe en {source === "usd" ? "US$" : m.symbol}
           </label>
           <input
             id="ledger-amount"
@@ -223,9 +289,10 @@ function Practice({ onChallenge }: { onChallenge: () => void }) {
         </form>
         <div aria-live="polite">
           <Statement
+            m={m}
             title="Saldos de práctica"
             balances={balances}
-            rate={practiceRate}
+            rate={rate}
           />
         </div>
       </div>
@@ -234,7 +301,7 @@ function Practice({ onChallenge }: { onChallenge: () => void }) {
           <h2>Movimientos registrados</h2>
           <ol>
             {entries.map((e, i) => (
-              <li key={i}>{describe(e)}</li>
+              <li key={i}>{describe(m, e)}</li>
             ))}
           </ol>
           <button
@@ -260,10 +327,12 @@ function Practice({ onChallenge }: { onChallenge: () => void }) {
 }
 
 function Assessment({
+  m,
   diagnostic,
   onGraded,
   onExit,
 }: {
+  m: ModuleMoney;
   diagnostic: boolean;
   onGraded: (correct: boolean) => void;
   onExit: () => void;
@@ -275,12 +344,15 @@ function Assessment({
   const [result, setResult] = useState<"right" | "wrong" | "invalid" | null>(
     null,
   );
-  const c = diagnostic ? diagnosticCase : balanceCases[index],
+  const c = localLedgerCase(
+      diagnostic ? diagnosticCase : balanceCases[index],
+      m,
+    ),
     end = closingBalances(c),
     equivalent = totalUsdCents(end, c.rate);
   function grade(event: FormEvent) {
     event.preventDefault();
-    const a = parseCents(bank),
+    const a = m.parse(bank),
       b = parseCents(total);
     if (a === null || b === null || evidence.missing) {
       setResult("invalid");
@@ -301,6 +373,7 @@ function Assessment({
     <>
       <div className="ledger-grid">
         <Statement
+          m={m}
           title="Saldos de apertura"
           balances={c.opening}
           rate={c.rate}
@@ -310,7 +383,7 @@ function Assessment({
           <h2>Movimientos del día</h2>
           <ol>
             {c.entries.map((e, i) => (
-              <li key={i}>{describe(e)}</li>
+              <li key={i}>{describe(m, e)}</li>
             ))}
           </ol>
           <p className="meta">
@@ -328,8 +401,7 @@ function Assessment({
             <p>
               <strong>
                 Cálculo ·{" "}
-                {parseCents(bank) === end.bank &&
-                parseCents(total) === equivalent
+                {m.matches(bank, end.bank) && parseCents(total) === equivalent
                   ? "correcto"
                   : "por revisar"}
               </strong>
@@ -338,15 +410,15 @@ function Assessment({
           {evidence.feedback}
           <h2>{feedbackTitle}</h2>
           <p>
-            La cuenta bancaria cierra con <strong>{bs(end.bank)}</strong> y
-            quedan {bs(end.cash)} en efectivo. La transferencia ya está
+            La cuenta bancaria cierra con <strong>{m.format(end.bank)}</strong>{" "}
+            y quedan {m.format(end.cash)} en efectivo. La transferencia ya está
             reflejada en ambas cuentas. En conjunto suman{" "}
-            {bs(end.bank + end.cash)}.
+            {m.format(end.bank + end.cash)}.
           </p>
           <p>
-            Al dividir el subtotal entre{" "}
-            {numbers.format(c.rate.bsCentsPerUsd / 100)} Bs/US$ y añadir{" "}
-            {usd(end.usd)}, obtienes <strong>{usd(equivalent)}</strong>.
+            Al dividir el subtotal entre {m.rateNumber(c.rate.bsCentsPerUsd)}{" "}
+            {m.symbol}/US$ y añadir {m.usd(end.usd)}, obtienes{" "}
+            <strong>{m.usd(equivalent)}</strong>.
           </p>
           {diagnostic || result === "right" ? (
             <button className="primary" onClick={onExit}>
@@ -375,7 +447,9 @@ function Assessment({
               : "Para lograr la competencia, calcula correctamente ambos saldos."}{" "}
             Redondea el total a dos decimales.
           </p>
-          <label htmlFor="answer-bank">Saldo final del banco en Bs</label>
+          <label htmlFor="answer-bank">
+            Saldo final del banco en {m.symbol}
+          </label>
           <input
             id="answer-bank"
             inputMode="decimal"
@@ -401,7 +475,11 @@ function Assessment({
           {result === "invalid" && (
             <p role="alert">
               {evidence.missing && "Elige un fundamento. "}
-              Introduce los dos saldos con un máximo de dos decimales.
+              {m.decimals === 2
+                ? "Introduce los dos saldos con un máximo de dos decimales."
+                : "Introduce el saldo en " +
+                  m.symbol +
+                  " sin decimales y el total en US$ con un máximo de dos decimales."}
             </p>
           )}
           <button className="primary">Comprobar saldos</button>
@@ -411,7 +489,7 @@ function Assessment({
   );
 }
 
-const content = {
+const baseContent = {
   pillar: "Organiza" as const,
   number: "01",
   title: "¿Dónde está mi dinero?",
@@ -421,35 +499,45 @@ const content = {
   rubric:
     "Calcula el saldo de una cuenta y el valor conjunto de tus tres cuentas en un caso nuevo.",
   caption: "Cuaderno ficticio · 7 de diciembre de 2026",
-  lessons,
   practiceTitle: "Prueba tus movimientos",
   assessmentTitle: "¿Cuánto queda al cierre?",
 };
 
-export function LedgerModule(props: CourseProgress) {
+/** `country` es el id del paquete de país elegido en el juego («neutro» por defecto). */
+export function LedgerModule({
+  country,
+  ...props
+}: CourseProgress & { country?: string }) {
+  const m = country ? moduleMoney(packById(country)) : caseMoney;
   return (
     <Course
       {...props}
-      content={content}
+      content={{ ...baseContent, lessons: lessons(m) }}
       cover={
         <Statement
+          m={m}
           title="Tu cuaderno de ejemplo"
-          balances={practiceOpening}
-          rate={practiceRate}
+          balances={localBalances(practiceOpening, m)}
+          rate={localRate(practiceRate, m)}
         />
       }
       practice={(openCase) => (
         <>
           <p>
-            Empieza con los saldos de apertura. Registra un gasto de Bs 100 en
-            efectivo y luego mueve Bs 250 del banco a la cartera. Observa qué
-            cambia en el total.
+            Empieza con los saldos de apertura. Registra un gasto de {m.bs(100)}{" "}
+            en efectivo y luego mueve {m.bs(250)} del banco a la cartera.
+            Observa qué cambia en el total.
           </p>
-          <Practice onChallenge={openCase} />
+          <Practice m={m} onChallenge={openCase} />
         </>
       )}
       assessment={(diagnostic, grade, exit) => (
-        <Assessment diagnostic={diagnostic} onGraded={grade} onExit={exit} />
+        <Assessment
+          m={m}
+          diagnostic={diagnostic}
+          onGraded={grade}
+          onExit={exit}
+        />
       )}
     />
   );
