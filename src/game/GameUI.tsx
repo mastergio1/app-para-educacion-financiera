@@ -39,6 +39,7 @@ import {
   chestPass,
   chestRound,
   dailyRound,
+  eventPass,
   eventRound,
   formatFor,
   formats,
@@ -128,7 +129,7 @@ function ToastCard({ toast, onClose }: { toast: Toast; onClose: () => void }) {
     const a = achievementById.get(id);
     if (a) lines.push(`${a.icon} Logro: ${a.title}`);
   }
-  const big = reward.streakMilestone || reward.levelUp || reward.achievements.length > 0;
+  const big = reward.streakMilestone || reward.levelUp || reward.questsComplete || reward.achievements.length > 0;
   return (
     <button className={big ? "toast big" : "toast"} onClick={onClose} aria-label={`Cerrar aviso: ${toast.label}`}>
       {reward.xp > 0 && (
@@ -161,6 +162,7 @@ export function TodayCard({ game, marks, available }: { game: Game; marks: Marks
   const format = formats[formatFor(day)];
   const dailyDone = state.dailyDone === day;
   const chestOpen = state.chestWeek === weekOf(day);
+  const eventOpen = state.eventWeek !== weekOf(day) && state.activeDays.length > 0;
   return (
     <section className="today" aria-labelledby="today-title">
       <div className="today-top">
@@ -232,6 +234,7 @@ export function TodayCard({ game, marks, available }: { game: Game; marks: Marks
             <span aria-hidden="true">→</span>
           </a>
         )}
+        {eventOpen && <MiniVenture game={game} />}
         <a className="today-next" href={gameRoutes.chest}>
           <span className="big-icon" aria-hidden="true">🧰</span>
           <span>
@@ -242,7 +245,7 @@ export function TodayCard({ game, marks, available }: { game: Game; marks: Marks
           </span>
           <span aria-hidden="true">→</span>
         </a>
-        <MiniVenture game={game} />
+        {!eventOpen && <MiniVenture game={game} />}
       </div>
     </section>
   );
@@ -321,9 +324,9 @@ function CountryPicker({ game }: { game: Game }) {
 // ---------- Metajuego: Mi Emprendimiento ----------
 
 export const ventures = [
-  { id: "cafe", name: "Café", icon: "☕" },
+  { id: "cafe", name: "Cafetería", icon: "☕" },
   { id: "ropa", name: "Tienda de ropa", icon: "👕" },
-  { id: "bicis", name: "Taller de bicis", icon: "🚲" },
+  { id: "bicis", name: "Taller de bicicletas", icon: "🚲" },
   { id: "diseno", name: "Estudio de diseño", icon: "🎨" },
 ];
 const ventureParts = [
@@ -337,11 +340,18 @@ const ventureParts = [
 export const ventureDecor = [
   { days: 1, icon: "🪴", name: "Una planta en la entrada" },
   { days: 3, icon: "🪧", name: "Letrero con el nombre" },
-  { days: 7, icon: "💡", name: "Luces en la vidriera" },
+  { days: 7, icon: "💡", name: "Luces en la fachada" },
   { days: 14, icon: "🎨", name: "Mural en la pared" },
+  { days: 21, icon: "🪑", name: "Mesas afuera" },
   { days: 30, icon: "⭐", name: "Estrella del barrio" },
-  { days: 60, icon: "🏆", name: "Trofeo de constancia" },
+  { days: 45, icon: "🌳", name: "Un árbol en la acera" },
+  { days: 60, icon: "🎪", name: "Toldo de colores" },
+  { days: 90, icon: "🚚", name: "Reparto a domicilio" },
+  { days: 120, icon: "🖼️", name: "Vitrina nueva" },
+  { days: 180, icon: "🏬", name: "Segundo local" },
+  { days: 365, icon: "🎂", name: "Un año abierto" },
 ];
+const trophyText = (n: number) => `🏆 ${n} ${n === 1 ? "trofeo" : "trofeos"} de eventos`;
 
 function MiniVenture({ game }: { game: Game }) {
   const day = today();
@@ -349,6 +359,7 @@ function MiniVenture({ game }: { game: Game }) {
   const days = game.state.activeDays.length;
   const decor = ventureDecor.filter((d) => days >= d.days);
   const eventOpen = game.state.eventWeek !== weekOf(day) && days > 0;
+  if (!eventOpen && days === 0) return null;
   return (
     <a className="today-next mini-venture" href={eventOpen ? gameRoutes.event : gameRoutes.me}>
       <span className="big-icon" aria-hidden="true">
@@ -358,7 +369,7 @@ function MiniVenture({ game }: { game: Game }) {
         <strong>{eventOpen ? `Evento de la semana en tu ${venture.name.toLowerCase()}` : `Tu ${venture.name.toLowerCase()}`}</strong>
         <small>
           {eventOpen
-            ? "Un imprevisto del negocio · 3 preguntas · +20 XP"
+            ? `Imprevisto, comisión y oferta · acierta ${eventPass} de 3 y gana un trofeo`
             : decor.length
               ? `${decor.map((d) => d.icon).join(" ")} · crece con cada día que juegas`
               : "Crece con cada día que juegas"}
@@ -373,20 +384,28 @@ function Quests({ game }: { game: Game }) {
   const day = today();
   const list = questsFor(day);
   const doneAll = game.state.questsDone === day;
+  const doneCount = list.filter((q) => questProgress(game.state, day, q) >= q.target).length;
+  const [open, setOpen] = useState(false);
   return (
-    <div className="quests">
-      <p className="quests-title">
-        <strong>Misiones de hoy</strong>
-        <small>{doneAll ? "¡Completas! ✓" : `Las 3 dan +${questBonus} XP`}</small>
-      </p>
-      <ul>
+    <div className={open ? "quests open" : "quests"}>
+      <button className="quests-title" aria-expanded={open} aria-controls="quest-list" onClick={() => setOpen(!open)}>
+        <strong>🏅 Misiones de hoy</strong>
+        <small>
+          {doneAll ? "¡Completas! ✓" : `${doneCount}/${list.length} · las 3 dan +${questBonus} XP`}
+        </small>
+        <span aria-hidden="true">{open ? "▴" : "▾"}</span>
+      </button>
+      <ul id="quest-list" hidden={!open}>
         {list.map((q) => {
           const value = questProgress(game.state, day, q);
           const done = value >= q.target;
           return (
             <li key={q.id} className={done ? "done" : ""}>
               <span aria-hidden="true">{done ? "✅" : "⬜"}</span>
-              <span>{q.label}</span>
+              <span>
+                {q.label}
+                <span className="sr-only">{done ? ": completada" : ": pendiente"}</span>
+              </span>
               <small>
                 {value}/{q.target}
               </small>
@@ -416,6 +435,7 @@ export function Venture({ game, marks }: { game: Game; marks: Marks }) {
       </p>
       <div className={`venture-scene parts-${count}`} aria-hidden="true">
         {decor.length > 0 && <span className="decor">{decor.map((d) => d.icon).join(" ")}</span>}
+        {trophies > 0 && <span className="shelf">{trophies > 5 ? `🏆×${trophies}` : "🏆".repeat(trophies)}</span>}
         <span className="shop">{venture.icon}</span>
         {unlocked.map((on, i) => (
           <span key={i} className={on ? "piece on" : "piece"}>
@@ -428,9 +448,9 @@ export function Venture({ game, marks }: { game: Game; marks: Marks }) {
           ? `Con ${days} ${days === 1 ? "día" : "días"} de actividad tu negocio ya tiene: ${decor.map((d) => d.name.toLowerCase()).join(", ")}.`
           : "Cada día que juegas, tu negocio se ve mejor."}
         {nextDecor ? ` Con ${nextDecor.days} días llega: ${nextDecor.icon} ${nextDecor.name.toLowerCase()}.` : ""}
-        {trophies > 0 ? ` 🎖️ ${trophies} ${trophies === 1 ? "evento superado" : "eventos superados"}.` : ""}
+        {trophies > 0 ? ` ${trophyText(trophies)}.` : ""}
       </p>
-      {game.state.eventWeek !== weekOf(today()) && (
+      {game.state.eventWeek !== weekOf(today()) && days > 0 && (
         <a className="ghost" href={gameRoutes.event}>
           {venture.icon} Resolver el evento de esta semana
         </a>
@@ -641,7 +661,10 @@ export function MeScreen({ game, marks, titleRef }: { game: Game; marks: Marks; 
 
       <section aria-labelledby="country-title">
         <h2 id="country-title">Mi país</h2>
-        <p className="small">Los retos muestran precios en tu moneda con una tasa ficticia de ejemplo.</p>
+        <p className="small">
+          Los retos muestran precios en tu moneda con una tasa ficticia de ejemplo. Con «Internacional», los retos van en
+          dólares y los módulos usan bolívares de ejemplo.
+        </p>
         <CountryPicker game={game} />
       </section>
     </article>
@@ -782,7 +805,7 @@ export function RoundScreen({ game, mode, titleRef, marks }: { game: Game; mode:
   const practice = mode === "daily" && !duel && (round > 0 || format !== formatFor(day));
   const cards = useMemo<Card[]>(() => {
     if (mode === "chest") return chestRound(weekOf(day), round, reach);
-    if (mode === "event") return eventRound(weekOf(day), game.state.venture);
+    if (mode === "event") return eventRound(weekOf(day), game.state.venture, round);
     if (mode === "review")
       return dueReviews(game.state, day)
         .slice(0, reviewBatch)
@@ -874,9 +897,17 @@ export function RoundScreen({ game, mode, titleRef, marks }: { game: Game; mode:
     if (again.length) game.update((s) => scheduleReview(s, again, day));
     if (later.length) game.update((s) => scheduleReview(s, later, day, 1));
     if (mode === "event") {
-      game.update((s) => ({ ...s, eventWeek: weekOf(day) }));
-      const reward = game.award("event", "Evento del emprendimiento", { correct: right, perfect: right === total, add }, undefined, true);
-      setSummary({ ...base, passed: true, reward });
+      // El trofeo se gana con 2 de 3; si no, cuenta como práctica y se puede intentar otra vez.
+      const passed = right >= eventPass;
+      if (passed) game.update((s) => ({ ...s, eventWeek: weekOf(day) }));
+      const reward = game.award(
+        passed ? "event" : "practice",
+        "Evento del emprendimiento",
+        { correct: right, perfect: right === total, add },
+        undefined,
+        true,
+      );
+      setSummary({ ...base, passed, reward });
       return;
     }
     if (mode === "chest") {
@@ -887,7 +918,13 @@ export function RoundScreen({ game, mode, titleRef, marks }: { game: Game; mode:
           chestWeek: weekOf(day),
           chestSundays: isSunday(day) && !s.chestSundays.includes(day) ? [...s.chestSundays, day] : s.chestSundays,
         }));
-      const reward = game.award(passed ? "chest" : "practice", "Cofre semanal", { correct: right, add }, undefined, true);
+      const reward = game.award(
+        passed ? "chest" : "practice",
+        "Cofre semanal",
+        { correct: right, perfect: right === total, add },
+        undefined,
+        true,
+      );
       setSummary({ ...base, passed, reward });
       return;
     }
@@ -941,7 +978,7 @@ export function RoundScreen({ game, mode, titleRef, marks }: { game: Game; mode:
         <h1 ref={titleRef} tabIndex={-1}>
           {venture.icon} Evento resuelto
         </h1>
-        <p>Tu {venture.name.toLowerCase()} ya superó el imprevisto de esta semana. El lunes llega uno nuevo.</p>
+        <p>Tu {venture.name.toLowerCase()} ya resolvió el evento de esta semana. El lunes llega uno nuevo.</p>
         <a className="primary" href={gameRoutes.me}>
           Ver mi emprendimiento <span aria-hidden="true">→</span>
         </a>
@@ -984,14 +1021,23 @@ export function RoundScreen({ game, mode, titleRef, marks }: { game: Game; mode:
     const goal = todayProgress(game.state, day);
     const chestFailed = mode === "chest" && !summary.passed;
     const chestOpened = mode === "chest" && summary.passed;
-    const celebrate = summary.right > 0 && !chestFailed;
+    const eventWon = mode === "event" && summary.passed;
+    const eventLost = mode === "event" && !summary.passed;
+    const shopName = venture.name.toLowerCase();
+    const celebrate = summary.right > 0 && !chestFailed && !eventLost;
     const tomorrow = formats[formatFor(addDays(day, 1))];
     const nextPractice = practiceList[(practiceList.indexOf(format) + 1) % practiceList.length];
     const heading = reward?.streakMilestone
       ? `¡${reward.streakMilestone} días de racha!`
       : chestOpened
         ? "¡Cofre abierto!"
-        : reward?.levelUp
+        : eventWon
+          ? `¡Tu ${shopName} superó el imprevisto!`
+          : eventLost
+            ? "El imprevisto le costó caro a tu negocio"
+            : reward?.questsComplete
+              ? "¡3 de 3 misiones!"
+              : reward?.levelUp
           ? `¡Subiste a ${reward.levelUp}!`
           : chestFailed
             ? "¡Casi! El cofre sigue cerrado"
@@ -1002,10 +1048,22 @@ export function RoundScreen({ game, mode, titleRef, marks }: { game: Game; mode:
                 : "¡Ronda completa!";
     const myDuel: Duel = { format, key: roundKey, reach, right: summary.right, total: summary.total };
     return (
-      <article className={reward?.streakMilestone || reward?.levelUp || chestOpened ? "round done big" : "round done"}>
+      <article
+        className={reward?.streakMilestone || reward?.levelUp || chestOpened || eventWon ? "round done big" : "round done"}
+      >
         {celebrate && (
           <div className="confetti" aria-hidden="true">
-            {Array.from(reward?.streakMilestone ? "🔥🎉🔥✨🔥" : chestOpened ? "🧰🛡️✨🎉⭐" : "🎉✨💰🎯⭐").map((e, i) => (
+            {Array.from(
+              reward?.streakMilestone
+                ? "🔥🎉🔥✨🔥"
+                : chestOpened
+                  ? "🧰🛡️✨🎉⭐"
+                  : eventWon
+                    ? `${venture.icon}🏆✨🎉⭐`
+                    : reward?.questsComplete
+                      ? "🏅✨🎉🏅⭐"
+                      : "🎉✨💰🎯⭐",
+            ).map((e, i) => (
               <span key={i}>{e}</span>
             ))}
           </div>
@@ -1029,7 +1087,7 @@ export function RoundScreen({ game, mode, titleRef, marks }: { game: Game; mode:
           <div className="stat">
             <span aria-hidden="true">⚡</span>
             <strong>+{reward?.xp ?? 0}</strong>
-            <small>XP</small>
+            <small>{reward?.questsComplete ? `XP · incluye +${questBonus} de misiones` : "XP"}</small>
           </div>
           <div className="stat">
             <span aria-hidden="true">🔥</span>
@@ -1048,7 +1106,16 @@ export function RoundScreen({ game, mode, titleRef, marks }: { game: Game; mode:
         <ul className="round-notes">
           {reward?.goalReached && <li>🎯 ¡Meta del día cumplida!</li>}
           {reward?.questsComplete && <li>🏅 ¡Completaste las 3 misiones del día! +{questBonus} XP</li>}
-          {mode === "event" && <li>{venture.icon} Tu negocio superó el imprevisto de la semana y suma un trofeo.</li>}
+          {eventWon && (
+            <li>
+              {venture.icon} Tu {shopName} suma un trofeo a la vitrina: {trophyText(game.state.counters.eventsDone)}.
+            </li>
+          )}
+          {eventLost && (
+            <li>
+              Necesitas {eventPass} de 3 para ganar el trofeo. Puedes intentarlo otra vez esta semana, con otras cifras.
+            </li>
+          )}
           {chestOpened && reward?.freezeEarned && <li>🛡️ Premio del cofre: un protector de racha.</li>}
           {chestOpened && reward?.freezeFull && (
             <li>
@@ -1101,7 +1168,7 @@ export function RoundScreen({ game, mode, titleRef, marks }: { game: Game; mode:
               {formats[nextPractice].icon} Otra ronda: {formats[nextPractice].name}
             </button>
           )}
-          {chestFailed && (
+          {(chestFailed || eventLost) && (
             <button className="ghost" onClick={() => restart()}>
               Intentar otra vez
             </button>
@@ -1252,6 +1319,11 @@ function CardView({ card, pack, answered, onAnswer }: ViewProps & { card: Card }
     const discount = d.variant === "discount";
     return (
       <>
+        {d.item && (
+          <p className="facts">
+            🧾 Tu proveedor te ofrece el pedido: <strong>{d.item}</strong>
+          </p>
+        )}
         <div className="duel">
           <div className="side">
             <small>Opción A · Contado{discount ? ` con ${d.discount} % de descuento` : ""}</small>
@@ -1285,7 +1357,7 @@ function CardView({ card, pack, answered, onAnswer }: ViewProps & { card: Card }
                 ? `${d.installments} × ${money(d.payment)} = ${money(total)}, contra ${money(d.price)} de contado: ${money(d.extra)} de más.`
                 : `${d.installments} × ${money(d.payment)} = ${money(total)}${d.fee ? ` + ${money(d.fee)} = ${money(total + d.fee)}` : ""}, menos ${money(d.price)}: ${money(d.extra)} de más.`
             }
-            text={`${discount ? "«Sin interés» no significa sin costo: pierdes el descuento. " : ""}Equivale a un costo de ${d.annualRate} % al año (${pack.costRate}). Si tienes el dinero y los precios suben poco, el contado gana; con inflación alta, compara ese costo con cuánto suben los precios.`}
+            text={`${discount ? "«Sin interés» no significa sin costo: pierdes el descuento. " : ""}Equivale a un costo de ${d.annualRate} % al año: eso mide ${pack.costRate}. ${d.item ? "Si la caja del negocio alcanza, pagar hoy es ganancia directa; si no, las cuotas cuidan la caja, pero ya sabes cuánto cuestan." : "Si tienes el dinero y los precios suben poco, el contado gana; con inflación alta, compara ese costo con cuánto suben los precios."}`}
           />
         )}
       </>
@@ -1302,7 +1374,9 @@ function CardView({ card, pack, answered, onAnswer }: ViewProps & { card: Card }
             {d.icon}
           </span>
           <div>
-            <small>Hoy pasó algo que no estaba en el plan…</small>
+            <small>
+              {d.owner === "negocio" ? "Esta semana pasó algo en tu negocio…" : "Hoy pasó algo que no estaba en el plan…"}
+            </small>
             <strong>{d.event}</strong>
             <span>Cuesta {money(d.cost)}</span>
           </div>
@@ -1327,9 +1401,13 @@ function CardView({ card, pack, answered, onAnswer }: ViewProps & { card: Card }
                 : `${money(d.cost)} − ${money(d.fund)} = ${money(d.answer)}`
             }
             text={
-              d.ask === "months"
-                ? "Para eso existe el fondo: lo usas sin culpa y lo repones poco a poco. La meta es juntar de 3 a 6 meses de gastos."
-                : "Para lo que falta, busca lo más barato: negociar cuotas sin recargo o recortar gastos del mes antes que una tarjeta o un préstamo caro. Y después, a reconstruir el fondo."
+              d.owner === "negocio"
+                ? d.ask === "months"
+                  ? "Para eso es la reserva del negocio: la usas y la repones con las ventas. La meta es cubrir de 3 a 6 meses de gastos fijos del negocio (alquiler, servicios, sueldos)."
+                  : "No lo cubras con tu fondo personal ni con tu tarjeta personal: mezclar cuentas esconde si el negocio de verdad gana dinero. Pide plazo al proveedor o al técnico, o usa las ventas de los próximos días, y anota esa deuda en la caja del negocio."
+                : d.ask === "months"
+                  ? "Para eso existe el fondo: lo usas sin culpa y lo repones poco a poco. La meta es juntar de 3 a 6 meses de gastos."
+                  : "Para lo que falta, busca lo más barato: negociar cuotas sin recargo o recortar gastos del mes antes que una tarjeta o un préstamo caro. Y después, a reconstruir el fondo."
             }
           />
         )}

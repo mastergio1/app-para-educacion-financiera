@@ -8,10 +8,10 @@ Rama: `feat/rubicon-se-juega`. Parte de la pila completa de PRs (#1 a #17, cabez
 |---|---|---|
 | **0 · Ordenar el repositorio** | Una sola rama con los 17 PRs apilados y la propuesta. Las 82 pruebas unitarias y las 78 de navegador seguían en verde antes de tocar nada. | — |
 | **1 · Primer gancho** | Racha flexible con 2 protectores y modo descanso (7 días al año), puntos y 8 niveles con nombre, meta diaria (1, 2 o 3 actividades), tarjeta «Tu día», barra de juego en la cabecera, avisos de recompensa que no bloquean la pantalla, pantalla de cierre festiva y pantalla «Yo». Las etiquetas de docente pasan a lenguaje cotidiano y «plata» y «vuelto» a «dinero» y «cambio». | `src/game/engine.ts`, `useGame.ts`, `GameUI.tsx`, `game.css`, `src/main.tsx` |
-| **2 · Juego y repaso** | Los 8 formatos de la propuesta: 7 retos del día, uno por día de la semana (lunes Ordena el dinero, martes Carrito al límite, miércoles Ruleta de imprevistos, jueves Duelo de ofertas, viernes Caza la comisión, sábado ¿Estafa o no?, domingo ¿Mito o realidad?), más el Cofre semanal (10 tarjetas, se abre con 8 y regala un protector). Segunda oportunidad en la misma ronda con lo que fallaste. Repaso exprés a 1, 3, 7, 14 y 30 días: desde el segundo paso trae otra tarjeta del mismo módulo y, si hay números, otras cifras. Puntos por acierto; las rondas extra cuentan como práctica y no inflan la temporada. 30 logros con barra de avance (5 más marcados como próximamente). Banco de 25 mensajes, 30 mitos y 30 preguntas con el porqué de cada respuesta equivocada. 7 paquetes de país: Internacional, Venezuela, Colombia, México, Argentina, Perú y España. | `src/game/daily.ts`, `bank.ts`, `achievements.ts`, `locale.ts`, `GameUI.tsx` |
-| **3 · Mundo y comunidad** (versión mínima) | «Mi emprendimiento»: un negocio que gana una parte por cada pilar dominado. Retar a un amigo por WhatsApp. Recordatorio diario en el calendario del teléfono, sin servidor ni permisos. | `GameUI.tsx`, `src/game/social.ts` |
+| **2 · Juego y repaso** | Los 8 formatos de la propuesta: 7 retos del día, uno por día de la semana (lunes Ordena el dinero, martes Carrito al límite, miércoles Imprevisto del día, jueves Duelo de ofertas, viernes Caza la comisión, sábado ¿Estafa o no?, domingo ¿Mito o realidad?), más el Cofre semanal (10 tarjetas, se abre con 8 y regala un protector). Segunda oportunidad en la misma ronda con lo que fallaste. Repaso exprés a 1, 3, 7, 14 y 30 días: desde el segundo paso trae otra tarjeta del mismo módulo y, si hay números, otras cifras. Puntos por acierto; las rondas extra cuentan como práctica y no inflan la temporada. 30 logros con barra de avance (5 más marcados como próximamente). Banco de 25 mensajes, 30 mitos y 30 preguntas con el porqué de cada respuesta equivocada. 7 paquetes de país: Internacional, Venezuela, Colombia, México, Argentina, Perú y España. | `src/game/daily.ts`, `bank.ts`, `achievements.ts`, `locale.ts`, `GameUI.tsx` |
+| **3 · Mundo y comunidad** | «Mi emprendimiento» (cafetería, tienda de ropa, taller de bicicletas o estudio de diseño): gana una parte por cada pilar dominado y una decoración nueva con los días de actividad (1, 3, 7, 14, 21, 30, 45, 60, 90, 120, 180 y 365). **Evento semanal** del negocio: un imprevisto, una comisión y una oferta del proveedor; con 2 de 3 aciertos gana un trofeo para la vitrina; si no, se puede intentar otra vez con otras cifras. **Misiones de hoy**: el reto del día y dos misiones más, iguales para todos ese día, con 15 XP de bono una vez al día. Reto a un amigo con enlace: quien lo abre juega la misma ronda y ve el puntaje del otro. Recordatorio diario en el calendario del teléfono, sin servidor ni permisos. Los módulos de saldos, imprevistos y noticias muestran la moneda del país elegido. | `GameUI.tsx`, `engine.ts`, `daily.ts`, `src/game/social.ts`, `src/localMoney.ts` |
 
-**Qué queda para después, porque necesita servidor o contenido nuevo:** notificaciones push, ligas, racha con amigos real, modo aula o institución, eventos semanales del emprendimiento y paquetes de país aplicados a los 24 módulos (hoy se aplican a los retos, el cofre y el repaso).
+**Qué queda para después, porque necesita servidor o contenido nuevo:** notificaciones push, ligas, racha con amigos real, modo aula o institución y paquetes de país en los 21 módulos que todavía usan bolívares fijos (hoy se aplican a los retos, el cofre, el repaso, el evento y los módulos de saldos, imprevistos y noticias).
 
 ## Cómo se conecta con lo que ya existía
 
@@ -35,11 +35,45 @@ Dos agentes revisores recorrieron la app en un teléfono simulado de 390 × 844 
 | «Sin interés» dejaba un dólar de redondeo | — | El precio se divide exacto entre las cuotas |
 | El cofre repetía las mismas preguntas al reintentar | Duolingo cambia la práctica | Cada intento trae otras |
 | El repaso repetía la misma tarjeta | NGPF y Brilliant: transferir la idea | Desde el segundo paso trae otra del mismo módulo, con intervalos hasta 30 días |
-| Faltaban 3 formatos de la propuesta | — | Ordena el dinero, Ruleta de imprevistos y Caza la comisión |
+| Faltaban 3 formatos de la propuesta | — | Ordena el dinero, Imprevisto del día (antes Ruleta de imprevistos) y Caza la comisión |
 | Mitos con pistas de redacción y mensajes con remitentes que delataban la respuesta | Zogo | Banco revisado: frases absolutas y prudentes en verdades y mitos, remitentes neutros, contexto al inicio del mensaje |
 | Avisos tapaban el botón «Siguiente» | — | Avisos arriba, más cortos y se cierran al tocarlos |
 | Calendario sin días de la semana | Duolingo: semana de lunes a domingo | Calendario por semanas con encabezados |
 | «1 días», sin aviso cuando los protectores están llenos, «Así se aprenden» | — | Corregidos |
 | El calendario desbordaba la pantalla del teléfono y desplazaba los toques | — | Corregido; una prueba de navegador lo cubre |
+
+### Segunda revisión (después de la fase 2)
+
+| Lo que señalaron | Comparado con | Qué se hizo |
+|---|---|---|
+| El cierre de ronda tenía avisos encima y demasiados botones | Duolingo: un cierre limpio con un solo «Continuar» | Sin avisos en el cierre; un botón principal, una sola «Otra ronda» con formatos de días anteriores y el reto por WhatsApp |
+| La personalización aparecía más de una vez | Duolingo la pide una vez | Aparece una sola vez, en el cierre de la primera ronda |
+| Empezar sin protectores castigaba la primera semana | Duolingo regala un protector al inicio | Se empieza con 1. El cofre da otro, o 20 puntos si ya hay 2 |
+| El Duelo solo tenía cuotas con recargo | Lo común en la región es «descuento de contado o cuotas sin interés» | Dos variantes, con el costo anual y su nombre local (CAT, TAE, CFT, TCEA) |
+| El alquiler aparecía como imprevisto | NGPF separa lo previsible de lo imprevisto | «Imprevisto del día» sin gastos fijos |
+| El botón «Siguiente» quedaba fuera de la pantalla | — | Fijo abajo, con el total del carrito siempre visible |
+| Retar a un amigo era solo un mensaje | Duolingo y Zogo: retos con el mismo contenido | El enlace abre la misma ronda y muestra el puntaje del amigo |
+| Los módulos publicados seguían en bolívares | — | Saldos, imprevistos y noticias usan la moneda del país elegido |
+
+### Tercera revisión (después de la fase 3)
+
+| Lo que señalaron | Comparado con | Qué se hizo |
+|---|---|---|
+| El evento daba el trofeo aunque fallaras todo | Long Game y Fortune City atan la recompensa al resultado | Trofeo con 2 de 3. Si no, cuenta como práctica, el cierre dice «El imprevisto le costó caro a tu negocio» y se puede intentar otra vez con otras cifras |
+| La comisión y la oferta del evento eran de la vida personal (un televisor, auriculares) | Investopedia y la guía para emprendedores de la SBA | Comisiones del negocio (terminal de cobro, cuenta empresarial, factura del proveedor) y oferta del proveedor: descuento por pagar hoy o el pedido en cuotas |
+| La segunda oportunidad y el repaso perdían el negocio | — | El negocio va en el id de la tarjeta y vuelve como tarjeta del negocio |
+| 4 de 8 imprevistos eran gastos previsibles o reclamos al proveedor | Zogo y NGPF separan lo imprevisto de lo previsible | Cambiados por imprevistos reales: corte de luz con mercadería perdida, gotera sobre un lote de camisetas, motor del compresor quemado, computadora del estudio dañada |
+| La explicación del negocio era la misma que la personal | La lección más útil para un emprendedor es separar el dinero personal del negocio | Textos propios: la reserva cubre de 3 a 6 meses de gastos fijos del negocio; lo que falta no se paga con el fondo ni con la tarjeta personal |
+| Montos de negocio poco creíbles (reserva de US$110) | — | Costos, reserva y ahorro mensual más altos para el negocio |
+| La tarjeta «Tu día» era más alta que la pantalla del teléfono | Duolingo pone las misiones en su propio panel | Las misiones caben en una línea que se abre. Se quitó «Completa 3 actividades», que repetía la meta. El evento aparece arriba del cofre solo cuando está disponible |
+| «Acierta 10 respuestas» casi nunca se completaba y el cofre perfecto no contaba | Duolingo calibra las misiones para cumplirse en un día normal | Ahora son 6 aciertos y el cofre perfecto cuenta como ronda sin errores |
+| El bono de misiones se celebraba poco | Duolingo celebra el cofre de misiones | Título «¡3 de 3 misiones!», el XP dice cuánto es del bono y el aviso sale grande |
+| Decoraciones que se acababan en 60 días e íconos repetidos | Fortune City | 12 hitos hasta 365 días; los trofeos del evento se ven en un estante de la escena con 🏆 y ya no chocan con otros íconos |
+| «la CAT», «la CFT» y paréntesis dobles | — | Cada país guarda el nombre con su artículo: «el CAT», «la TAE» |
+| «Luces en la vidriera», «Café», «Taller de bicis», «ronda extra» | — | «Luces en la fachada», «Cafetería», «Taller de bicicletas», «otra ronda» |
+| El estado de cada misión solo se veía por un emoji | — | Texto para lectores de pantalla: «completada» o «pendiente» |
+| «Internacional (solo US$)» mostraba bolívares en los módulos | — | La etiqueta dice «retos en US$» y «Mi país» explica que los módulos usan bolívares de ejemplo |
+
+**Quedan señalados para una próxima fase:** las tasas de ejemplo son ficticias (Bs 50 por dólar, cuando la oficial está muy por encima, y 1 € = US$1 en España, que vuelve trivial la lección de conversión); hace falta un multiplicador de cifras por país. Las decoraciones todavía no tienen un lugar propio dentro del local.
 
 <!-- RESULTADOS -->

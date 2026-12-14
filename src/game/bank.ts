@@ -1076,7 +1076,7 @@ export const quick: QuickQuestion[] = [
     id: "quick-33",
     prompt:
       "Dos préstamos cobran la misma tasa de interés mensual, pero uno suma comisiones y un seguro obligatorio. ¿Qué comparas para elegir?",
-    correct: "Comparar su {COSTO}",
+    correct: "Comparar {COSTO}",
     wrong: ["Comparar la tasa mensual", "Comparar solo la cuota"],
     whyWrong: [
       "La tasa mensual es igual en los dos: no muestra las comisiones ni el seguro.",

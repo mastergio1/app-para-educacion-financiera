@@ -42,6 +42,8 @@ export interface OfferData {
   annualRate: number;
   /** Opciones en orden creciente. */
   options: number[];
+  /** Pedido al proveedor, si la oferta es del emprendimiento. */
+  item?: string;
 }
 export interface CartItem {
   name: string;
@@ -187,10 +189,12 @@ export function annualCost(principal: number, payment: number, n: number) {
   return Math.round(((1 + lo) ** 12 - 1) * 100);
 }
 
-export function makeOffer(seed: number): OfferData {
+export function makeOffer(seed: number, item?: string): OfferData {
   const random = rng(seed);
   const installments = pick(random, [3, 6, 12] as const);
-  if (random() < 0.45) {
+  const discountVariant = random() < 0.45;
+  // Un proveedor ofrece descuento por pagar hoy o el pedido completo en cuotas.
+  if (item || discountVariant) {
     // Lo más común en la región: descuento por pagar de contado o cuotas «sin interés» al precio de lista.
     const list = between(random, 120, 600, 60);
     const discount = pick(random, [10, 15, 20] as const);
@@ -209,6 +213,7 @@ export function makeOffer(seed: number): OfferData {
       extra,
       annualRate: annualCost(price, payment, installments),
       options: numericOptions(random, extra, [0, Math.round(extra / 2)], [2 * extra, extra + payment, list], 10, true),
+      ...(item ? { item } : {}),
     };
   }
   // Cuotas con recargo: más cuotas, más recargo.
@@ -324,7 +329,7 @@ const feeMakers: FeeMaker[] = [
       ],
       hidden: 3,
       clue: `El cargo de gestión se cobra en cada una de las ${n} cuotas.`,
-      explanation: `${n} × {L:${fee}} = {L:${n * fee}} de más. «0 % de interés» no siempre es gratis: compara la {COSTO}, que suma todos los cargos.`,
+      explanation: `${n} × {L:${fee}} = {L:${n * fee}} de más. «0 % de interés» no siempre es gratis: compara {COSTO}, que suma todos los cargos.`,
     };
   },
   (random) => {
@@ -394,6 +399,74 @@ const feeMakers: FeeMaker[] = [
   },
 ];
 
+/** Lo que cada emprendimiento le compra a su proveedor. */
+export const ventureSupplies: Record<string, string> = {
+  cafe: "Café en grano y leche para el mes",
+  ropa: "Camisetas para la temporada",
+  bicis: "Repuestos: cámaras, cadenas y frenos",
+  diseno: "Papel e impresiones para el pedido de un cliente",
+};
+
+/** Comisiones que aparecen en la caja de un negocio pequeño. */
+const businessFeeMakers: Array<(random: () => number, supply: string) => FeeData> = [
+  (random) => {
+    const sales = between(random, 200, 600, 10);
+    const cut = Math.round(sales * 3.5) / 100;
+    return {
+      title: "Liquidación de la terminal de cobro con tarjeta",
+      icon: "💳",
+      lines: [
+        { label: "Ventas con tarjeta de hoy", amount: sales, sign: "+" },
+        { label: "Alquiler de la terminal: incluido en el plan" },
+        { label: "Comisión por cada venta con tarjeta: 3,5 %", amount: cut, sign: "−" },
+        { label: "Abono en la cuenta del negocio al día siguiente" },
+      ],
+      hidden: 2,
+      clue: "La terminal se queda con un porcentaje de cada venta.",
+      explanation: `El 3,5 % de {L:${sales}} son {L:${cut}} solo hoy. Súmalo al costo de lo que vendes al poner precios, y compara con otros medios de cobro, como {PAGO}.`,
+    };
+  },
+  (random) => {
+    const fee = between(random, 10, 25);
+    return {
+      title: "Estado de cuenta del negocio",
+      icon: "🏦",
+      lines: [
+        { label: "Depósito de las ventas de la semana", amount: between(random, 500, 1500, 50), sign: "+" },
+        { label: "Pago al proveedor · transferencia sin costo", amount: between(random, 200, 600, 10), sign: "−" },
+        { label: "Cargo por manejo de cuenta empresarial", amount: fee, sign: "−" },
+        { label: "Pago del alquiler del local", amount: between(random, 150, 400, 10), sign: "−" },
+      ],
+      hidden: 2,
+      clue: `Un cargo de {L:${fee}} cada mes solo por tener la cuenta del negocio.`,
+      explanation: `Son {L:${fee * 12}} al año. Vale la pena tener una cuenta solo para el negocio, pero compara: hay cuentas para emprendedores sin cargo mensual.`,
+    };
+  },
+  (random, supply) => {
+    const amount = between(random, 150, 500, 10);
+    const surcharge = Math.round(amount * 4) / 100;
+    return {
+      title: "Factura del proveedor",
+      icon: "🧾",
+      lines: [
+        { label: supply, amount },
+        { label: "Envío al local: incluido" },
+        { label: "Recargo por pagar con tarjeta de crédito: 4 %", amount: surcharge },
+        { label: "Pago por transferencia hasta en 15 días: sin costo" },
+      ],
+      hidden: 2,
+      clue: "Pagar con tarjeta tiene un recargo que la transferencia no tiene.",
+      explanation: `El 4 % de {L:${amount}} son {L:${surcharge}} de más. Si el proveedor te da 15 días sin costo, paga por transferencia y deja la tarjeta para lo que no tiene otra salida.`,
+    };
+  },
+];
+
+export function makeBusinessFee(seed: number, venture: string): FeeData {
+  const random = rng(seed);
+  const maker = businessFeeMakers[Math.floor(random() * businessFeeMakers.length)];
+  return maker(random, ventureSupplies[venture] ?? ventureSupplies.cafe);
+}
+
 export function makeFee(seed: number, variant?: number): FeeData {
   const random = rng(seed);
   const maker = feeMakers[(variant ?? Math.floor(random() * feeMakers.length)) % feeMakers.length];
@@ -414,20 +487,20 @@ const events = [
 /** Imprevistos del emprendimiento de cada tipo, para el evento semanal. */
 export const ventureEvents: Record<string, typeof events> = {
   cafe: [
-    { event: "Se dañó la cafetera del local", icon: "☕", min: 120, max: 300 },
-    { event: "Subió el precio del café en grano este mes", icon: "📦", min: 40, max: 120 },
+    { event: "Se dañó la cafetera del local", icon: "☕", min: 400, max: 1200 },
+    { event: "Se fue la luz toda la noche y se perdió la leche y los postres refrigerados", icon: "🧊", min: 150, max: 400 },
   ],
   ropa: [
-    { event: "Llegó un lote de camisetas con fallas", icon: "👕", min: 60, max: 180 },
-    { event: "Se rompió el probador y hay que arreglarlo", icon: "🚪", min: 40, max: 120 },
+    { event: "Una gotera mojó un lote de camisetas que ya no se puede vender", icon: "👕", min: 200, max: 600 },
+    { event: "Se rompió el probador y hay que arreglarlo", icon: "🚪", min: 150, max: 400 },
   ],
   bicis: [
-    { event: "Se dañó el compresor del taller", icon: "🛠️", min: 80, max: 220 },
-    { event: "Un repuesto llegó equivocado y hay que reponerlo", icon: "🚲", min: 30, max: 90 },
+    { event: "Se quemó el motor del compresor del taller", icon: "🛠️", min: 250, max: 700 },
+    { event: "Se rompió el soporte para reparar bicicletas", icon: "🚲", min: 150, max: 400 },
   ],
   diseno: [
-    { event: "Se dañó la tableta de dibujo", icon: "🎨", min: 100, max: 260 },
-    { event: "Hay que renovar el programa de diseño", icon: "💻", min: 40, max: 120 },
+    { event: "Se dañó la tableta de dibujo", icon: "🎨", min: 300, max: 900 },
+    { event: "Se dañó la computadora del estudio", icon: "💻", min: 600, max: 1500 },
   ],
 };
 
@@ -436,9 +509,13 @@ export function makeEmergency(seed: number, venture?: string): EmergencyData {
   const e = pick(random, venture ? (ventureEvents[venture] ?? ventureEvents.cafe) : events);
   const owner = venture ? ("negocio" as const) : ("persona" as const);
   const cost = between(random, e.min, e.max, 10);
-  const save = between(random, 20, 60, 10);
+  // Un negocio aparta más cada mes y maneja reservas más grandes que una persona.
+  const business = owner === "negocio";
+  const save = business ? between(random, 100, 300, 10) : between(random, 20, 60, 10);
   const covered = random() < 0.55;
-  const fund = covered ? between(random, cost, cost + 200, 10) : between(random, Math.max(10, cost - 120), cost - 10, 10);
+  const room = business ? 600 : 200;
+  const short = business ? 400 : 120;
+  const fund = covered ? between(random, cost, cost + room, 10) : between(random, Math.max(10, cost - short), cost - 10, 10);
   if (covered) {
     const months = Math.ceil(cost / save);
     return {
@@ -545,6 +622,14 @@ const numeric: Record<string, (seed: number) => Card> = {
 export function cardFromId(id: string, salt: string, step = 0): Card | null {
   const random = rng(seedOf(id + salt));
   const prefix = id.split(":")[0];
+  // Las tarjetas del evento semanal guardan el negocio en el id y vuelven como tarjetas del negocio.
+  const venture = /:evento-[\d-]+~(\w+):/.exec(id)?.[1];
+  if (venture) {
+    const seed = seedOf(id + salt);
+    if (prefix === "emergency") return { kind: "emergency", id, data: makeEmergency(seed, venture) };
+    if (prefix === "fee") return { kind: "fee", id, data: makeBusinessFee(seed, venture) };
+    if (prefix === "offer") return { kind: "offer", id, data: makeOffer(seed, ventureSupplies[venture] ?? ventureSupplies.cafe) };
+  }
   if (prefix in numeric) return { ...numeric[prefix](seedOf(id + salt)), id };
   const sibling = <T extends { id: string; module: number }>(list: readonly T[], item: T) => {
     if (step < 1) return item;
@@ -602,12 +687,19 @@ export function chestRound(week: string, attempt = 0, maxModule = 24): Card[] {
 }
 export const chestPass = 8;
 
-/** Evento semanal del emprendimiento: un imprevisto del negocio, una comisión y una oferta de proveedor. */
-export function eventRound(week: string, venture: string): Card[] {
-  const id = (k: string) => `${k}:evento-${week}:0`;
+export const eventPass = 2;
+
+/** Evento semanal del emprendimiento: un imprevisto del negocio, una comisión y una oferta de proveedor.
+ * El negocio va en el id para que la segunda oportunidad y el repaso sigan siendo del negocio. */
+export function eventRound(week: string, venture: string, attempt = 0): Card[] {
+  const id = (k: string) => `${k}:evento-${week}~${venture}:${attempt}`;
   return [
     { kind: "emergency", id: id("emergency"), data: makeEmergency(seedOf(id("emergency")), venture) },
-    { kind: "fee", id: id("fee"), data: makeFee(seedOf(id("fee"))) },
-    { kind: "offer", id: id("offer"), data: makeOffer(seedOf(id("offer"))) },
+    { kind: "fee", id: id("fee"), data: makeBusinessFee(seedOf(id("fee")), venture) },
+    {
+      kind: "offer",
+      id: id("offer"),
+      data: makeOffer(seedOf(id("offer")), ventureSupplies[venture] ?? ventureSupplies.cafe),
+    },
   ];
 }

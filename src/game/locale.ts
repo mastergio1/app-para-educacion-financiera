@@ -22,6 +22,7 @@ export interface CountryPack {
   /** Cifras desde las que se agrupan los miles (en España, 1404 € pero 12.500 €). */
   groupFrom?: 4 | 5;
   /** Nombre local del costo total de un crédito (CAT, TAE, CFT…). */
+  /** Nombre del costo anual total del crédito, con su artículo («el CAT», «la TAE»). */
   costRate: string;
   instantPay: string;
   /** Pago extra de diciembre que reciben muchos asalariados. */
@@ -35,14 +36,14 @@ export interface CountryPack {
 export const packs: CountryPack[] = [
   {
     id: "neutro",
-    name: "Internacional (solo US$)",
+    name: "Internacional (retos en US$)",
     flag: "🌎",
     symbol: null,
     currency: "dólar",
     caseRate: 1,
     decimals: 2,
     thousands: ".",
-    costRate: "tasa de costo anual",
+    costRate: "la tasa de costo anual",
     instantPay: "transferencia instantánea",
     yearEndBonus: "bono de fin de año",
     regulator: "el regulador de valores de tu país",
@@ -57,7 +58,7 @@ export const packs: CountryPack[] = [
     caseRate: 50,
     decimals: 2,
     thousands: ".",
-    costRate: "tasa de costo anual",
+    costRate: "la tasa de costo anual",
     instantPay: "Pago Móvil",
     yearEndBonus: "utilidades",
     regulator: "SUNAVAL",
@@ -72,7 +73,7 @@ export const packs: CountryPack[] = [
     caseRate: 4000,
     decimals: 0,
     thousands: ".",
-    costRate: "tasa efectiva anual",
+    costRate: "la tasa efectiva anual",
     instantPay: "Bre-B",
     yearEndBonus: "prima de diciembre",
     regulator: "la Superintendencia Financiera",
@@ -87,7 +88,7 @@ export const packs: CountryPack[] = [
     caseRate: 20,
     decimals: 2,
     thousands: ",",
-    costRate: "CAT (costo anual total)",
+    costRate: "el CAT (costo anual total)",
     instantPay: "transferencia SPEI",
     yearEndBonus: "aguinaldo",
     regulator: "la CNBV",
@@ -102,7 +103,7 @@ export const packs: CountryPack[] = [
     caseRate: 1000,
     decimals: 0,
     thousands: ".",
-    costRate: "CFT (costo financiero total)",
+    costRate: "el CFT (costo financiero total)",
     instantPay: "transferencia o QR",
     yearEndBonus: "aguinaldo de diciembre",
     regulator: "la CNV",
@@ -117,7 +118,7 @@ export const packs: CountryPack[] = [
     caseRate: 4,
     decimals: 2,
     thousands: ",",
-    costRate: "TCEA (tasa de costo efectivo anual)",
+    costRate: "la TCEA (tasa de costo efectivo anual)",
     instantPay: "Yape o Plin",
     yearEndBonus: "gratificación de diciembre",
     regulator: "la SMV",
@@ -134,7 +135,7 @@ export const packs: CountryPack[] = [
     decimals: 2,
     thousands: ".",
     groupFrom: 5,
-    costRate: "TAE (tasa anual equivalente)",
+    costRate: "la TAE (tasa anual equivalente)",
     instantPay: "Bizum",
     yearEndBonus: "paga extra de diciembre",
     regulator: "la CNMV",

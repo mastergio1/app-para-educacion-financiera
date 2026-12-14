@@ -1,5 +1,6 @@
 import { expect, test } from "@playwright/test";
 import type { Page } from "@playwright/test";
+import { eventRound } from "../src/game/daily.ts";
 
 async function playRound(page: Page) {
   for (let i = 0; i < 20; i++) {
@@ -147,28 +148,53 @@ test("el cofre de un usuario nuevo trae un protector de premio", async ({ page }
 
 test("las misiones del día se ven en el inicio y avanzan al jugar", async ({ page }) => {
   await page.goto("/?hoy=2026-12-14");
-  const quests = page.locator(".quests");
-  await expect(quests).toContainText("Misiones de hoy");
-  await expect(quests.locator("li")).toHaveCount(3);
-  await expect(quests.locator("li").first()).toContainText("0/1");
+  const toggle = page.getByRole("button", { name: /Misiones de hoy/ });
+  await expect(toggle).toContainText("0/3");
+  await toggle.click();
+  const quests = page.locator(".quests li");
+  await expect(quests).toHaveCount(3);
+  await expect(quests.first()).toContainText("0/1");
   await page.goto("/?hoy=2026-12-14#reto");
   await playRound(page);
   await page.goto("/?hoy=2026-12-14");
-  await expect(page.locator(".quests li").first()).toContainText("1/1");
+  await page.getByRole("button", { name: /Misiones de hoy/ }).click();
   await expect(page.locator(".quests li.done").first()).toContainText("Haz el reto del día");
+  await expect(page.locator(".quests li.done").first()).toContainText("completada");
 });
 
-test("el evento de la semana se juega una vez y suma un trofeo al emprendimiento", async ({ page }) => {
+/** Juega el evento respondiendo bien (o mal) cada tarjeta, con las respuestas calculadas aquí. */
+async function playEvent(page: Page, week: string, attempt: number, right: boolean) {
+  for (const card of eventRound(week, "cafe", attempt)) {
+    if (card.kind === "fee") {
+      const lines = page.locator(".receipt li button");
+      await lines.nth(right ? card.data.hidden : (card.data.hidden + 1) % card.data.lines.length).click();
+    } else if (card.kind === "offer" || card.kind === "emergency") {
+      const answer = card.kind === "offer" ? card.data.extra : card.data.answer;
+      const index = card.data.options.indexOf(answer);
+      await page.locator(".choices button").nth(right ? index : (index + 1) % 3).click();
+    }
+    await page.getByRole("button", { name: /Siguiente|Ver resultado/ }).click();
+  }
+  await playRound(page);
+}
+
+test("el evento de la semana pide 2 de 3 para el trofeo y se juega una vez", async ({ page }) => {
   await page.goto("/?hoy=2026-12-14#reto");
   await playRound(page);
   await page.goto("/?hoy=2026-12-14");
   await page.getByRole("link", { name: /Evento de la semana/ }).click();
   await expect(page.getByRole("heading", { level: 1 })).toContainText("Evento de la semana");
-  await playRound(page);
-  await expect(page.locator(".round-notes")).toContainText("trofeo");
+  await expect(page.locator(".facts").first()).toContainText("negocio");
+  // Fallarlo todo no da trofeo y deja intentarlo otra vez con otras cifras.
+  await playEvent(page, "2026-12-14", 0, false);
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("El imprevisto le costó caro a tu negocio");
+  await page.getByRole("button", { name: "Intentar otra vez" }).click();
+  await playEvent(page, "2026-12-14", 1, true);
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("¡Tu cafetería superó el imprevisto!");
+  await expect(page.locator(".round-notes")).toContainText("1 trofeo de eventos");
   await page.goto("/?hoy=2026-12-16#evento");
   await expect(page.getByRole("heading", { level: 1 })).toContainText("Evento resuelto");
   await page.goto("/?hoy=2026-12-16#yo");
-  await expect(page.locator(".venture")).toContainText("1 evento superado");
+  await expect(page.locator(".venture")).toContainText("1 trofeo de eventos");
   await expect(page.locator(".venture")).toContainText("planta");
 });

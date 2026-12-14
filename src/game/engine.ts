@@ -424,10 +424,9 @@ export interface Quest {
   target: number;
 }
 const questPool: Quest[] = [
-  { id: "correct", label: "Acierta 10 respuestas", target: 10 },
-  { id: "activities", label: "Completa 3 actividades", target: 3 },
+  { id: "correct", label: "Acierta 6 respuestas", target: 6 },
   { id: "lesson", label: "Avanza en tu ruta: una lección o un caso", target: 1 },
-  { id: "practice", label: "Juega una ronda extra o el cofre", target: 1 },
+  { id: "practice", label: "Juega otra ronda o el cofre", target: 1 },
   { id: "perfect", label: "Haz una ronda sin errores", target: 1 },
 ];
 /** Puntos extra por completar las 3 misiones del día. */
@@ -450,13 +449,11 @@ export function questProgress(state: GameState, day: string, quest: Quest) {
       ? (k.daily ?? 0)
       : quest.id === "correct"
         ? stats.correct
-        : quest.id === "activities"
-          ? Object.values(k).reduce((sum, n) => sum + (n ?? 0), 0)
-          : quest.id === "lesson"
-            ? (k.lesson ?? 0) + (k.mastered ?? 0)
-            : quest.id === "practice"
-              ? (k.practice ?? 0) + (k.chest ?? 0)
-              : stats.perfect;
+        : quest.id === "lesson"
+          ? (k.lesson ?? 0) + (k.mastered ?? 0)
+          : quest.id === "practice"
+            ? (k.practice ?? 0) + (k.chest ?? 0)
+            : stats.perfect;
   return Math.min(value, quest.target);
 }
 

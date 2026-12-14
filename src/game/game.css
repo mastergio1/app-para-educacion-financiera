@@ -987,10 +987,25 @@
   border: 1px solid var(--line);
 }
 .quests-title {
-  display: flex;
-  justify-content: space-between;
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  gap: 8px;
   align-items: baseline;
-  margin: 0 0 6px;
+  width: 100%;
+  margin: 0;
+  padding: 2px 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.quests-title small {
+  text-align: right;
+}
+.quests.open ul {
+  margin-top: 8px;
 }
 .quests-title small {
   color: #4b6259;
@@ -1031,4 +1046,14 @@
   margin: 4px 0 10px;
   text-decoration: none;
   color: var(--ink);
+}
+.venture-scene .shelf {
+  position: absolute;
+  bottom: 6px;
+  right: 10px;
+  font-size: 0.95rem;
+  letter-spacing: 2px;
+}
+.quests ul[hidden] {
+  display: none;
 }

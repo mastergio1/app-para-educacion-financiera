@@ -16,14 +16,16 @@ Abre la dirección que muestre Vite y entra en `/#pensum`. Para ir al proyecto f
 
 La app tiene un sistema de juego que funciona sin cuenta y sin servidor. Todo se guarda en el dispositivo, en la clave `rubicon:juego:v1`. El diseño y su justificación están en [la propuesta](PROPUESTA-ENGANCHE-E-INTERNACIONAL.md), y la comparación de cada fase con las apps de referencia, en [docs/juego.md](docs/juego.md).
 
-- **Tu día** (inicio): racha, meta diaria, reto del día, siguiente módulo de la ruta, repaso pendiente y Cofre semanal.
-- **Racha flexible:** una actividad completa al día la mantiene: una lección, un caso, un laboratorio o un reto. Abrir la app no cuenta. Hay 2 protectores, se gana uno cada 7 días de racha y hay hasta 7 días de descanso al año.
+- **Tu día** (inicio): racha, meta diaria, misiones de hoy, reto del día, siguiente módulo de la ruta, repaso pendiente, Cofre semanal y evento de la semana.
+- **Racha flexible:** una actividad completa al día la mantiene: una lección, un caso, un laboratorio o un reto. Abrir la app no cuenta. Se empieza con 1 protector y se pueden tener hasta 2: se gana uno cada 7 días de racha o abriendo el cofre. Hay hasta 7 días de descanso al año.
 - **Puntos y niveles:** de «Curioso» a «Mentor». Nunca premian la velocidad.
-- **Reto del día** (`/#reto`): cuatro formatos que rotan cada día: ¿Estafa o no?, ¿Mito o realidad?, Duelo de ofertas y Carrito al límite. Los formatos con números cambian las cifras en cada partida.
-- **Repaso exprés** (`/#repaso`): los errores vuelven a 1, 3 y 7 días.
-- **Cofre semanal** (`/#cofre`): 10 preguntas mezcladas. Con 8 aciertos se abre.
-- **Yo** (`/#yo`): nivel, calendario de la racha, meta, modo descanso, recordatorio en el calendario del teléfono, «Mi emprendimiento» y logros. Hay 30 que ya se pueden ganar y 5 marcados como próximamente.
-- **Paquetes de país:** Internacional (solo US$), Venezuela, Colombia, México y Argentina. Definen la moneda de los retos con una tasa ficticia de ejemplo.
+- **Misiones de hoy:** el reto del día y dos misiones más, iguales para todos ese día. Las tres juntas dan 15 XP de bono, una vez al día.
+- **Reto del día** (`/#reto`): un formato por día de la semana: Ordena el dinero, Carrito al límite, Imprevisto del día, Duelo de ofertas, Caza la comisión, ¿Estafa o no? y ¿Mito o realidad? Los formatos con números cambian las cifras en cada partida. Desde el cierre se puede retar a un amigo con un enlace que abre la misma ronda.
+- **Repaso exprés** (`/#repaso`): los errores vuelven a 1, 3, 7, 14 y 30 días, con otra tarjeta del mismo módulo u otras cifras.
+- **Cofre semanal** (`/#cofre`): 10 preguntas mezcladas. Con 8 aciertos se abre y regala un protector.
+- **Evento de la semana** (`/#evento`): un imprevisto, una comisión y una oferta del proveedor de tu emprendimiento. Con 2 de 3 aciertos gana un trofeo.
+- **Yo** (`/#yo`): nivel, calendario de la racha, meta, modo descanso, recordatorio en el calendario del teléfono, «Mi emprendimiento» (crece con cada pilar dominado y con los días de actividad) y logros. Hay 30 que ya se pueden ganar y 5 marcados como próximamente.
+- **Paquetes de país:** Internacional (retos en US$), Venezuela, Colombia, México, Argentina, Perú y España. Definen la moneda de los retos y de los módulos de saldos, imprevistos y noticias, con una tasa ficticia de ejemplo, y los nombres locales del pago instantáneo, del costo anual del crédito y del supervisor bancario.
 
 Para probar varios días seguidos sin esperar, agrega `?hoy=AAAA-MM-DD` a la dirección; por ejemplo, `/?hoy=2026-12-14#reto`.
 

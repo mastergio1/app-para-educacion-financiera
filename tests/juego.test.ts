@@ -363,6 +363,17 @@ test("evento semanal: 3 tarjetas fijas por semana con un imprevisto del negocio"
   assert.deepEqual(eventRound("2026-12-14", "cafe"), cards);
   const emergency = cards[0].data as { owner?: string };
   assert.equal(emergency.owner, "negocio");
+  // La comisión y la oferta también son del negocio.
+  assert.ok(cards.every((c) => c.id.includes("~cafe")));
+  assert.ok((cards[2].data as { item?: string }).item);
+  assert.notEqual(eventRound("2026-12-14", "cafe", 1)[0].id, cards[0].id);
+  // La segunda oportunidad y el repaso siguen siendo del negocio.
+  for (const c of cards) {
+    const again = cardFromId(c.id, "otra", 1);
+    assert.equal(again?.kind, c.kind);
+  }
+  assert.equal((cardFromId(cards[0].id, "otra", 1)?.data as { owner?: string }).owner, "negocio");
+  assert.ok((cardFromId(cards[2].id, "otra", 1)?.data as { item?: string }).item);
   const done = record(newGame(), "event", "2026-12-14", { correct: 3 }).state;
   assert.equal(done.counters.eventsDone, 1);
 });
