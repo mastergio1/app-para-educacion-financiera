@@ -34,7 +34,7 @@ test("«Mis datos del piloto» mide el regreso y los aciertos y exporta una fila
   const row = (name: string) => panel.locator(".pilot-list > div", { hasText: name });
   await expect(row("Volviste al día siguiente")).toContainText("Sí");
   await expect(row("Volviste la segunda semana")).toContainText("Todavía es pronto");
-  await expect(row("Aciertos al primer intento")).toContainText(/\d+ %|\d+ de 10 preguntas/);
+  await expect(row("Aciertos al primer intento")).toContainText(/\d+\s%|Llevas \d+ pregunta/);
   const [download] = await Promise.all([
     page.waitForEvent("download"),
     panel.getByRole("button", { name: "Descargar archivo" }).click(),
@@ -50,4 +50,16 @@ test("«Mis datos del piloto» mide el regreso y los aciertos y exporta una fila
   expect(cells.dias_activos).toBe("2");
   expect(Number(cells.preguntas)).toBeGreaterThanOrEqual(2);
   await expect(panel.getByRole("status")).toContainText("rubicon-piloto.csv");
+  expect(cells.codigo).toMatch(/^R-[A-Z2-9]{4}$/);
+  await expect(panel).toContainText(cells.codigo);
+});
+
+test("el enlace directo del aula abre el panel; sin actividad no hay nada que enviar", async ({ page }) => {
+  await page.goto("/?hoy=2026-12-10#yo/piloto");
+  const panel = page.locator("details.pilot");
+  await expect(panel).toHaveAttribute("open", "");
+  await expect(panel).toBeInViewport();
+  await expect(panel).toContainText("Aún no hay datos que enviar");
+  await expect(panel.getByRole("button", { name: "Copiar mis datos" })).toHaveCount(0);
+  await expect(panel.getByRole("link", { name: "Aún no: empieza aquí" })).toHaveAttribute("href", "#empieza");
 });

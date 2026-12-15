@@ -114,6 +114,7 @@ const gameScreens: Record<string, Screen> = {
   [gameRoutes.event]: "event",
   [gameRoutes.season]: "season",
   [gameRoutes.intro]: "intro",
+  [gameRoutes.pilot]: "me",
 };
 const labKeys = new Set([
   bankMasteryKey,

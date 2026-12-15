@@ -30,6 +30,15 @@ for (const file of files)
     rows.push(Object.fromEntries(header.map((k, i) => [k, cells[i] ?? ""])));
   }
 
+// La misma persona puede enviar su fila dos veces (a los 14 y a los 37 días): se queda la más reciente.
+const latest = new Map();
+for (const row of rows.splice(0)) {
+  const key = row.codigo || Symbol();
+  const before = latest.get(key);
+  if (!before || Number(row.dias_desde_inicio) >= Number(before.dias_desde_inicio)) latest.set(key, row);
+}
+rows.push(...latest.values());
+
 const num = (v) => (v === "" ? null : Number(v));
 const pct = (n, d) => (d ? `${Math.round((n / d) * 100)} %` : "—");
 /** Proporción de «1» entre las filas que ya tienen respuesta (las vacías aún no se pueden medir). */
@@ -58,7 +67,7 @@ const table = [
   ["Siguen una semana después de un protector o descanso", kept.text, kept.base, "Más de 50 %"],
   ["Aciertan al primer intento", pct(right, asked), `${asked} preguntas`, "Entre 60 % y 85 %"],
 ];
-console.log(`Filas: ${rows.length} (de ${files.length} archivo${files.length === 1 ? "" : "s"})\n`);
+console.log(`Personas: ${rows.length} (de ${files.length} archivo${files.length === 1 ? "" : "s"}; las filas repetidas por código cuentan una vez)\n`);
 console.log(table.map((r) => `| ${r.join(" | ")} |`).join("\n").replace(/\n/, "\n|---|---|---|---|\n"));
 const countries = Object.entries(Object.groupBy(rows, (r) => r.pais)).map(([k, v]) => `${k}: ${v.length}`);
 console.log(`\nPor país: ${countries.join(" · ")}`);

@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import type { RefObject } from "react";
+import type { ReactNode, RefObject } from "react";
 import { catalog } from "../curriculum/catalog.ts";
 import type { Entry } from "../curriculum/catalog.ts";
 import {
@@ -58,13 +58,13 @@ import { today } from "./useGame.ts";
 import { seasonOf } from "./seasons.ts";
 import { installMode, onInstallChange, promptInstall } from "./firstRun.ts";
 import { challengeText, reminderIcs, whatsappLink } from "./social.ts";
-import { accuracyRange, exportCsv, minAsked, pilotMetrics } from "./metrics.ts";
+import { accuracyRange, exportCsv, minAsked, newPilotCode, pilotMetrics } from "./metrics.ts";
 import type { Returned } from "./metrics.ts";
 import type { Game, Toast } from "./useGame.ts";
 import "./game.css";
 
 type TitleRef = RefObject<HTMLHeadingElement | null>;
-export const gameRoutes = { me: "#yo", daily: "#reto", chest: "#cofre", review: "#repaso", event: "#evento", season: "#temporada", intro: "#empieza" };
+export const gameRoutes = { me: "#yo", daily: "#reto", chest: "#cofre", review: "#repaso", event: "#evento", season: "#temporada", intro: "#empieza", pilot: "#yo/piloto" };
 
 // ---------- Barra del juego (cabecera) ----------
 
@@ -784,17 +784,32 @@ export function MeScreen({ game, marks, titleRef }: { game: Game; marks: Marks; 
   );
 }
 
-const yesNo = (value: Returned, pending: string) => (value === null ? pending : value ? "Sí" : "No");
 const percent = (value: number) => `${Math.round(value * 100)}\u00a0%`;
+/** «No» no se puede cambiar: se dice sin juicio. */
+const returned = (value: Returned) => (value === null ? "Todavía es pronto" : value ? "Sí ✓" : "Esa vez no");
 
 /**
  * Métricas del piloto (propuesta, sección 7), calculadas en el teléfono. Sirven a quien
  * acompaña un piloto en un aula o un grupo: cada persona copia o descarga su fila y se juntan
- * en una hoja. No hay servidor ni seguimiento.
+ * en una hoja. No hay servidor ni seguimiento. A la persona solo se le muestra lo suyo, en
+ * positivo; las metas del grupo viven en docs/piloto.md.
  */
 function PilotPanel({ game, day }: { game: Game; day: string }) {
   const m = pilotMetrics(game.state, day);
   const [note, setNote] = useState("");
+  const code = game.state.pilotCode;
+  // El código anónimo se crea una sola vez y solo sirve para no contar dos veces la misma fila.
+  useEffect(() => {
+    if (!code) game.update((s) => (s.pilotCode ? s : { ...s, pilotCode: newPilotCode() }));
+  }, [code]); // eslint-disable-line react-hooks/exhaustive-deps
+  const empty = m.activeDays === 0;
+  // Enlace directo (#yo/piloto) para un cartel o un código QR en el aula: abre el panel y lo muestra.
+  const box = useRef<HTMLElement>(null);
+  useEffect(() => {
+    if (location.hash !== gameRoutes.pilot) return;
+    const timer = window.setTimeout(() => box.current?.scrollIntoView({ block: "start" }), 50);
+    return () => window.clearTimeout(timer);
+  }, []);
   const csv = () => exportCsv(game.state, day);
   async function copy() {
     try {
@@ -813,46 +828,57 @@ function PilotPanel({ game, day }: { game: Game; day: string }) {
     window.setTimeout(() => URL.revokeObjectURL(url), 1000);
     setNote("Archivo descargado: rubicon-piloto.csv.");
   }
-  const soon = m.daysSinceStart === null ? "Aún sin actividad" : "Todavía es pronto";
-  const rows: [string, string, string][] = [
-    ["Terminaste la primera lección", m.introDone ? "Sí" : "No", "En el grupo se espera que 8 de cada 10 la terminen"],
-    ["Volviste al día siguiente", yesNo(m.d1, soon), "El día después del primero"],
-    ["Volviste la segunda semana", yesNo(m.d7, soon), "Entre el día 7 y el 13 desde que empezaste"],
-    ["Volviste al mes", yesNo(m.d30, soon), "Entre el día 30 y el 36 desde que empezaste"],
-    ["Llegaste a 7 días de racha", m.reached7 ? "Sí" : `Mejor racha: ${m.bestStreak}`, "En el grupo se espera 1 de cada 4"],
+  const rows: [string, ReactNode, string][] = [
     [
-      "Aciertos al primer intento",
-      m.accuracy === null ? `${m.asked} respondidas; se muestra desde ${minAsked}` : `${percent(m.accuracy)} (${m.firstTry}/${m.asked})`,
-      `Lo sano: entre ${percent(accuracyRange[0])} y ${percent(accuracyRange[1])}`,
+      "Primera lección",
+      m.introDone ? "Terminada ✓" : <a href={gameRoutes.intro}>Aún no: empieza aquí</a>,
+      "«¿Dónde está mi dinero?», unos 4 minutos",
+    ],
+    ["Días con actividad", String(m.activeDays), m.daysSinceStart ? `en ${m.daysSinceStart + 1} días desde que empezaste` : "desde que empezaste"],
+    ["Volviste al día siguiente", returned(m.d1), "El día después del primero"],
+    ["Volviste la segunda semana", returned(m.d7), "Entre el día 7 y el 13 desde que empezaste"],
+    ["Volviste al mes", returned(m.d30), "Entre el día 30 y el 36 desde que empezaste"],
+    [
+      "Tu mejor racha",
+      `${m.bestStreak} ${m.bestStreak === 1 ? "día" : "días"}${m.reached7 ? " ✓" : ""}`,
+      m.reached7 ? "Llegaste a la semana completa" : "La próxima medalla de racha, a los 7 días",
     ],
     [
-      "Protectores y descansos usados",
+      "Aciertos al primer intento",
+      m.accuracy === null ? `Llevas ${m.asked} ${m.asked === 1 ? "pregunta" : "preguntas"}` : `${percent(m.accuracy)} (${m.firstTry} de ${m.asked})`,
+      m.accuracy === null
+        ? `Se calcula a partir de ${minAsked} preguntas, en retos y diagnósticos`
+        : `En retos y diagnósticos · lo ideal, entre ${percent(accuracyRange[0])} y ${percent(accuracyRange[1])}`,
+    ],
+    [
+      "Protectores y descansos",
       `${m.freezesUsed} ${m.freezesUsed === 1 ? "protector" : "protectores"} · ${m.restUsed} ${m.restUsed === 1 ? "descanso" : "descansos"}`,
       m.keptAfterSave === null
-        ? "Aún no se puede saber si ayudaron"
+        ? "Te cuidan la racha en los días difíciles"
         : m.keptAfterSave
           ? "Una semana después seguías jugando"
-          : "Una semana después no habías vuelto",
+          : "Cuando quieras, tu racha vuelve a empezar",
     ],
   ];
   return (
-    <section aria-labelledby="pilot-title">
-      <details className="pilot">
+    <section ref={box} aria-labelledby="pilot-title" id="piloto">
+      <details className="pilot" open={location.hash === gameRoutes.pilot || undefined}>
         <summary>
           <h2 id="pilot-title">Mis datos del piloto</h2>
         </summary>
         <p className="small">
           Si usas Rubicon en un curso o un grupo de prueba, estos datos ayudan a mejorarla. Se calculan en este teléfono
           y no salen de aquí salvo que tú los copies o descargues. El archivo no lleva tu nombre, ni fechas, ni tus
-          respuestas: solo estos conteos, tu país y tu meta diaria. Si lo envías por mensaje, quien lo recibe sabrá que es tuyo.
+          respuestas: solo estos conteos, tu país, tu meta diaria y un código al azar
+          {code ? ` (${code})` : ""} para no contarte dos veces. Si lo envías por mensaje, quien lo recibe sabrá que es tuyo.
         </p>
         {m.band && (
           <p className="small pilot-band">
             {m.band === "alta"
               ? "Aciertas casi todo: prueba retos más difíciles o el cofre semanal."
               : m.band === "baja"
-                ? "Fallas bastante al primer intento: el repaso exprés te ayuda a fijarlo."
-                : "Tu nivel de aciertos está en el rango sano: aprendes sin aburrirte."}
+                ? "Vas aprendiendo: el repaso exprés te ayuda a fijar lo que falló."
+                : "Tu nivel de aciertos está en el rango ideal: aprendes sin aburrirte."}
           </p>
         )}
         <dl className="pilot-list">
@@ -861,17 +887,22 @@ function PilotPanel({ game, day }: { game: Game; day: string }) {
               <dt>{label}</dt>
               <dd>
                 <strong>{value}</strong>
+                <span className="sr-only">. </span>
                 <small>{hint}</small>
               </dd>
             </div>
           ))}
         </dl>
-        <div className="pills">
-          <button onClick={copy}>Copiar mis datos</button>
-          <button className="ghost" onClick={download}>
-            Descargar archivo
-          </button>
-        </div>
+        {empty ? (
+          <p className="small">Aún no hay datos que enviar: juega un reto o una lección y vuelve aquí.</p>
+        ) : (
+          <div className="pills">
+            <button onClick={copy}>Copiar mis datos</button>
+            <button className="ghost" onClick={download}>
+              Descargar archivo
+            </button>
+          </div>
+        )}
         <p className="small" role="status">
           {note}
         </p>

@@ -449,15 +449,15 @@ export const practica: CourseUnit[] = [
           "¿Qué falta antes de cambiar de decisión?",
           "Conocer el costo total, las condiciones y el riesgo.",
           [
-            "Basta con que el retiro sea al día cinco, antes de los diez.",
-            "Basta con que la oferta se comparta mucho en el grupo.",
+            "El retiro al día cinco ya resuelve el plazo de los diez días.",
+            "Que a varios del grupo ya les funcionó la oferta.",
           ],
           "Una sola mejora no resuelve los demás supuestos.",
           {
-            "Basta con que el retiro sea al día cinco, antes de los diez.":
+            "El retiro al día cinco ya resuelve el plazo de los diez días.":
               "¿Cuánto recibiría después de la comisión que la oferta aún no informa?",
-            "Basta con que la oferta se comparta mucho en el grupo.":
-              "¿Qué dato verificable sobre costos, riesgo o retiro añade un reenvío?",
+            "Que a varios del grupo ya les funcionó la oferta.":
+              "¿Qué dato verificable sobre costos, riesgo o retiro te da la experiencia de otros?",
           },
         ),
         "Puede esperar, no operar o seguir comparando con el excedente. Una justificación defendible indica qué condición se cumple y cuál sigue abierta.",
@@ -490,10 +490,10 @@ export const practica: CourseUnit[] = [
         ),
         q(
           "Si ya no necesitara el excedente hasta el día 90, ¿bastaría el cambio de plazo para preferir esa oferta?",
-          "Todavía debe comparar el neto: el 5 % del excedente es menor que US$2.",
+          "No basta: el 5 % del excedente es menor que la comisión de US$2.",
           [
             "Sí, cualquier tasa positiva mejora el efectivo aunque cobre US$2.",
-            "Sí, porque el 5 % se aplica también a los US$40 esperados.",
+            "No, porque a 90 días la oferta deja de pagar el 5 %.",
           ],
           "Aplica el porcentaje solo al excedente original.",
         ),

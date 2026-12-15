@@ -127,13 +127,20 @@ test("el estado de cuenta de Valeria se completa tecleando, con una pista por ce
   await page.goto(editorial + "/?hoy=2026-12-14#curso/deudas/leccion/2");
   const interest = page.getByLabel("Intereses del mes (2 %), en dólares");
   const balance = page.getByLabel("Nuevo saldo, en dólares");
+  // Sin escribir nada, pide una cifra en vez de dar la fórmula de entrada.
+  await page.getByRole("button", { name: "Comprobar la tabla" }).click();
+  await expect(page.locator(".fill-table .fill-note")).toHaveText("Escribe una cifra en una casilla punteada y comprueba.");
   await interest.fill("4");
+  await page.getByRole("button", { name: "Comprobar la tabla" }).click();
+  await expect(page.locator(".fill-table .fill-note")).toContainText("Intereses del mes (2 %): correcto. Ahora completa «Nuevo saldo».");
+  await expect(balance).toBeFocused();
   await balance.fill("190");
   await page.getByRole("button", { name: "Comprobar la tabla" }).click();
   // La celda acertada queda fija; la otra recibe su pista y el foco.
   await expect(page.locator(".fill-table .fill-note")).toContainText("Nuevo saldo: todavía no.");
   await expect(page.locator(".fill-table .fill-note")).toContainText("Suma los intereses");
   await expect(balance).toBeFocused();
+  await expect(balance).toHaveAttribute("aria-invalid", "true");
   await expect(page.getByRole("row", { name: /Intereses del mes/ })).toContainText("US$4 ✓");
   await balance.fill("194");
   await balance.press("Enter");
@@ -142,5 +149,6 @@ test("el estado de cuenta de Valeria se completa tecleando, con una pista por ce
   // Saltarse la tabla también vale: al ver el ejemplo, las cifras aparecen resueltas.
   await page.reload();
   await page.getByRole("button", { name: "Ver ejemplo guiado" }).click();
-  await expect(page.getByRole("row", { name: /Nuevo saldo/ })).toContainText("US$194");
+  await expect(page.getByRole("row", { name: /Nuevo saldo/ })).toContainText("US$194 (resuelto)");
+  await expect(page.getByRole("row", { name: /Nuevo saldo/ })).not.toContainText("✓");
 });

@@ -26,21 +26,32 @@ function LessonTable({ visual, money, revealed = false }: { visual: Visual; mone
   const fills = visual.rows.flatMap((r, i) => (r.fill ? [i] : []));
   const [typed, setTyped] = useState<Record<number, string>>({});
   const [done, setDone] = useState<number[]>([]);
+  const [wrong, setWrong] = useState<number[]>([]);
   const [note, setNote] = useState("");
+  const noteId = `${id}-nota`;
   const shown = (i: number) => revealed || done.includes(i);
+  const label = (i: number) => visual.rows[i].cells[0];
+  // Como en Brilliant: se corrige lo que se escribió, una casilla a la vez, y la pista llega después de un intento.
   function check(e: FormEvent) {
     e.preventDefault();
-    const ok = fills.filter((i) => shown(i) || sameAmount(typed[i] ?? "", visual.rows[i].fill!.answer, money));
+    const typedIn = (i: number) => Boolean(typed[i]?.trim());
+    const ok = fills.filter((i) => done.includes(i) || sameAmount(typed[i] ?? "", visual.rows[i].fill!.answer, money));
+    const bad = fills.filter((i) => !ok.includes(i) && typedIn(i));
+    const fresh = ok.filter((i) => !done.includes(i));
     setDone(ok);
-    const missing = fills.find((i) => !ok.includes(i));
-    if (missing === undefined) setNote("✓ ¡Tabla completa! Ahora responde la pregunta.");
-    else {
-      const row = visual.rows[missing];
-      setNote(
-        (typed[missing]?.trim() ? `${row.cells[0]}: todavía no. ` : `Completa la fila «${row.cells[0]}». `) +
-          row.fill!.hint,
-      );
-      document.getElementById(`${id}-${missing}`)?.focus();
+    setWrong(bad);
+    const focus = (i: number) => document.getElementById(`${id}-${i}`)?.focus();
+    const next = fills.find((i) => !ok.includes(i));
+    if (next === undefined) setNote("✓ ¡Tabla completa! Ahora responde la pregunta.");
+    else if (bad.length) {
+      setNote(`${label(bad[0])}: todavía no. ${visual.rows[bad[0]].fill!.hint}`);
+      focus(bad[0]);
+    } else if (fresh.length) {
+      setNote(`✓ ${label(fresh[fresh.length - 1])}: correcto. Ahora completa «${label(next)}».`);
+      focus(next);
+    } else {
+      setNote("Escribe una cifra en una casilla punteada y comprueba.");
+      focus(next);
     }
   }
   const box = useRef<HTMLDivElement>(null);
@@ -90,6 +101,8 @@ function LessonTable({ visual, money, revealed = false }: { visual: Visual; mone
                     <td key={j} className="fill-cell">
                       <input
                         id={`${id}-${i}`}
+                        aria-invalid={wrong.includes(i) || undefined}
+                        aria-describedby={wrong.includes(i) ? noteId : undefined}
                         inputMode="decimal"
                         autoComplete="off"
                         aria-label={`${row.cells[0]}, en ${row.fill.answer.includes("US$") ? "dólares" : money?.plural ?? "la moneda del caso"}`}
@@ -98,9 +111,13 @@ function LessonTable({ visual, money, revealed = false }: { visual: Visual; mone
                         onChange={(e) => setTyped({ ...typed, [i]: e.target.value })}
                       />
                     </td>
-                  ) : row.fill && j === row.cells.length - 1 ? (
+                  ) : row.fill && j === row.cells.length - 1 && done.includes(i) ? (
                     <td key={j} className="fill-cell is-done">
                       {row.fill.answer} <span aria-hidden="true">✓</span>
+                    </td>
+                  ) : row.fill && j === row.cells.length - 1 ? (
+                    <td key={j} className="fill-cell is-revealed">
+                      {row.fill.answer} <small>(resuelto)</small>
                     </td>
                   ) : (
                     <td key={j}>{cell}</td>
@@ -127,13 +144,19 @@ function LessonTable({ visual, money, revealed = false }: { visual: Visual; mone
   const complete = fills.every(shown);
   return (
     <form className="fill-table" onSubmit={check} noValidate>
+      {!complete && (
+        <p className="small">
+          Toca las casillas punteadas y escribe la cifra, sin el símbolo. Si prefieres, sáltalo y responde abajo.
+        </p>
+      )}
       {table}
       {!complete && (
-        <p className="small">Escribe las cifras que faltan, sin el símbolo, y comprueba. Puedes saltarlo y responder abajo.</p>
+        <div className="pills">
+          <button type="submit">Comprobar la tabla</button>
+        </div>
       )}
-      {!complete && <button type="submit">Comprobar la tabla</button>}
       {/* Región viva sin rol «status»: la de la pregunta sigue siendo la única de la página. */}
-      <p aria-live="polite" className={"fill-note" + (complete && !revealed ? " lesson-solved" : "")}>
+      <p id={noteId} aria-live="polite" className={"fill-note" + (complete && !revealed ? " lesson-solved" : "")}>
         {revealed ? "" : note}
       </p>
     </form>

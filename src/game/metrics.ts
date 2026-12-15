@@ -89,6 +89,7 @@ export function pilotMetrics(state: GameState, today: string): PilotMetrics {
 /** Columnas del CSV, en orden fijo para poder juntar filas de varios teléfonos en una hoja. */
 export const csvColumns = [
   "formato",
+  "codigo",
   "pais",
   "meta",
   "dias_desde_inicio",
@@ -120,6 +121,7 @@ export function exportRow(state: GameState, today: string) {
   const m = pilotMetrics(state, today);
   return {
     formato: exportFormat,
+    codigo: state.pilotCode,
     pais: state.country,
     meta: state.goal,
     dias_desde_inicio: m.daysSinceStart,
@@ -144,4 +146,13 @@ export function exportRow(state: GameState, today: string) {
 export function exportCsv(state: GameState, today: string) {
   const row = exportRow(state, today);
   return `${csvColumns.join(",")}\n${csvColumns.map((k) => cell(row[k])).join(",")}\n`;
+}
+
+/** Sin letras que se confunden (0/O, 1/I/L): se puede dictar en voz alta. */
+const codeLetters = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
+
+export function newPilotCode(random: () => number = Math.random) {
+  let code = "R-";
+  for (let i = 0; i < 4; i++) code += codeLetters[Math.floor(random() * codeLetters.length)];
+  return code;
 }

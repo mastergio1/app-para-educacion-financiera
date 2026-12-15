@@ -284,8 +284,8 @@
 .fill-table {
   margin: 0 0 1rem;
 }
-.fill-table > button {
-  min-height: 44px;
+.fill-table .pills {
+  margin: 0.5rem 0 0;
 }
 .lesson-table td.fill-cell input {
   width: 6.5rem;
@@ -305,4 +305,15 @@
 }
 .lesson-table td.fill-cell.is-done {
   font-weight: 700;
+}
+.lesson-table td.fill-cell {
+  vertical-align: middle;
+}
+.lesson-table td.fill-cell input[aria-invalid="true"] {
+  border-color: #a3341f;
+  border-style: solid;
+}
+.lesson-table td.fill-cell.is-revealed small {
+  font-weight: 400;
+  font-size: 0.8rem;
 }

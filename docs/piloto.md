@@ -4,16 +4,18 @@ Rubicon no tiene servidor ni analítica. Para saber si el juego funciona en un a
 
 ## Qué se mide
 
-Son las métricas de la sección 7 de la propuesta. Se ven en **Yo → Mis datos del piloto**.
+Son las métricas de la sección 7 de la propuesta. Se ven en **Yo → Mis datos del piloto**. Para un cartel o un código QR en el aula, el enlace `/#yo/piloto` abre el panel directamente.
 
-| En el teléfono | Cómo se calcula | Meta inicial |
+A cada persona el panel le muestra solo lo suyo, en positivo. Las metas del grupo están solo en esta guía.
+
+| En el teléfono | Cómo se calcula | Meta del grupo |
 |---|---|---|
 | Terminaste la primera lección | Se terminó «¿Dónde está mi dinero?» | 8 de cada 10 |
 | Volviste al día siguiente | Hubo actividad el día 1, contando desde el primer día de uso (día 0) | Línea base |
 | Volviste la segunda semana | Hubo actividad en algún día del 7 al 13 | Línea base |
 | Volviste al mes | Hubo actividad en algún día del 30 al 36 | Línea base |
 | Llegaste a 7 días de racha | La mejor racha llegó a 7 | 1 de cada 4 de quienes terminan la primera lección |
-| Aciertos al primer intento | Las preguntas acertadas al primer intento, sobre el total respondido. No cuenta la segunda oportunidad. Se muestra a partir de 10 preguntas | Entre 60 % y 85 % |
+| Aciertos al primer intento | Las preguntas acertadas al primer intento, sobre el total respondido en los retos, la primera lección y los diagnósticos de los módulos. No cuenta la segunda oportunidad. Se muestra a partir de 10 preguntas | Entre 60 % y 85 % |
 | Protectores y descansos | Cuántos se usaron. Para el primero, se mira si la persona seguía jugando en los días 7 a 13 después | Más de la mitad sigue |
 
 Mientras la ventana de un regreso no termina, el panel dice «Todavía es pronto» y el archivo deja esa celda vacía. Las métricas no se pueden saber hasta que pasan esos días.
@@ -28,11 +30,11 @@ Dos métricas de la propuesta no se miden en el teléfono:
 **Copiar mis datos** o **Descargar archivo** produce una sola fila CSV:
 
 ```
-formato,pais,meta,dias_desde_inicio,primera_leccion,volvio_d1,volvio_d7,volvio_d30,dias_activos,mejor_racha,racha_7,preguntas,aciertos_primer_intento,protectores_usados,dias_descanso,siguio_tras_protector,lecciones,retos_del_dia,repasos_rescatados
-1,ve,2,12,1,1,1,,8,6,0,64,47,1,0,,3,7,2
+formato,codigo,pais,meta,dias_desde_inicio,primera_leccion,volvio_d1,volvio_d7,volvio_d30,dias_activos,mejor_racha,racha_7,preguntas,aciertos_primer_intento,protectores_usados,dias_descanso,siguio_tras_protector,lecciones,retos_del_dia,repasos_rescatados
+1,R-7K3Q,ve,2,12,1,1,1,,8,6,0,64,47,1,0,,3,7,2
 ```
 
-El archivo no lleva nombre, correo, fechas ni respuestas concretas. Solo lleva conteos, días contados desde el primer día de uso, el país elegido y `meta`, que es la meta diaria elegida (1, 2 o 3 actividades al día), no la meta del piloto. Si el archivo llega por mensaje, quien lo recibe sabe de quién es: para un análisis anónimo, que una persona del grupo junte los archivos y entregue solo el resumen. En las celdas de sí o no, `1` es sí, `0` es no y la celda vacía significa que todavía es pronto.
+El archivo no lleva nombre, correo, fechas ni respuestas concretas. Solo lleva conteos, días contados desde el primer día de uso, el código al azar, el país elegido y `meta`, que es la meta diaria elegida (1, 2 o 3 actividades al día), no la meta del piloto. Si el archivo llega por mensaje, quien lo recibe sabe de quién es: para un análisis anónimo, que una persona del grupo junte los archivos y entregue solo el resumen. En las celdas de sí o no, `1` es sí, `0` es no y la celda vacía significa que todavía es pronto.
 
 ## Cómo juntar los resultados
 
@@ -46,4 +48,4 @@ npm run piloto -- carpeta-con-los-csv
 
 El resumen arma la tabla de la propuesta: el resultado de cada métrica, cuántas personas ya se pueden medir (la base) y la meta. Al final reparte las filas por país.
 
-Lo mejor es pedir los datos dos veces: al cumplir 14 días, para el D1 y el D7, y al cumplir 37 días, para el D30. Guarda cada ronda en una carpeta distinta y ejecuta el resumen por separado: las filas no llevan identificador, así que juntas se contarían dos veces.
+Lo mejor es pedir los datos dos veces: al cumplir 14 días, para el D1 y el D7, y al cumplir 37 días, para el D30. Cada fila lleva un código al azar (por ejemplo, `R-7K3Q`) que se crea en el teléfono y no dice nada de la persona: si alguien envía su fila dos veces, el resumen se queda con la más reciente. Puedes juntar las dos rondas en la misma carpeta.

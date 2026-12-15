@@ -1275,11 +1275,11 @@
   display: none;
 }
 .pilot > summary::after {
-  content: "▾";
+  content: "▾" / "";
   font-size: 1.1rem;
 }
 .pilot[open] > summary::after {
-  content: "▴";
+  content: "▴" / "";
 }
 .pilot > summary h2 {
   margin: 0;
@@ -1309,4 +1309,7 @@
 .pilot-band {
   border-left: 3px solid var(--ink);
   padding-left: 0.6rem;
+}
+.pilot .pills button {
+  min-height: 44px;
 }

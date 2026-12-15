@@ -151,6 +151,8 @@ export interface GameState {
   introDone: string | null;
   /** Días en que se respondió «Ahora no» a la invitación a instalar (se ofrece 2 veces como máximo). */
   installNo: string[];
+  /** Código anónimo al azar para el piloto: evita contar dos veces la misma fila exportada. */
+  pilotCode: string | null;
 }
 
 /** Lo hecho en un día: actividades por tipo y aciertos. */
@@ -224,6 +226,7 @@ export function newGame(): GameState {
     seasonDay: null,
     introDone: null,
     installNo: [],
+    pilotCode: null,
   };
 }
 

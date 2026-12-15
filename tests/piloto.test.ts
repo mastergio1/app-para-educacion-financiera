@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { addDays, newGame, parseGame, record } from "../src/game/engine.ts";
 import type { GameState } from "../src/game/engine.ts";
-import { csvColumns, exportCsv, exportRow, pilotMetrics } from "../src/game/metrics.ts";
+import { csvColumns, exportCsv, exportRow, newPilotCode, pilotMetrics } from "../src/game/metrics.ts";
 
 const start = "2026-11-02";
 function playOn(days: number[], detail = {}): GameState {
@@ -87,5 +87,13 @@ test("la fila exportada no lleva fechas y respeta las columnas", () => {
   assert.doesNotMatch(csv, /\d{4}-\d{2}-\d{2}/);
   const [header, values] = csv.trim().split("\n");
   assert.equal(header.split(",").length, values.split(",").length);
-  assert.match(values, /^1,neutro,2,1,0,1,,,2,2,0,10,8,/);
+  assert.match(values, /^1,,neutro,2,1,0,1,,,2,2,0,10,8,/);
+});
+
+test("el código del piloto es corto, sin letras que se confunden, y va en la fila", () => {
+  const code = newPilotCode();
+  assert.match(code, /^R-[A-HJKMNP-Z2-9]{4}$/);
+  const s = { ...playOn([0]), pilotCode: code };
+  assert.equal(exportRow(s, start).codigo, code);
+  assert.equal(parseGame(JSON.stringify(playOn([0]))).pilotCode, null);
 });
