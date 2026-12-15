@@ -851,6 +851,7 @@ function App() {
               <FxLab
                 titleRef={titleRef}
                 onMastered={() => save(fxMasteryKey)}
+                country={game.state.country}
               />
             )}
             {screen === "bank" && (

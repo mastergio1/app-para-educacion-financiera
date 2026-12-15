@@ -1,6 +1,10 @@
 import { useEffect, useRef, useState } from "react";
 import type { FormEvent, RefObject } from "react";
 import { bs, parseCents, usd } from "./fees";
+import { localizeText } from "./curriculum/localize";
+import { moduleMoney } from "./localMoney";
+import type { ModuleMoney } from "./localMoney";
+import { packById } from "./game/locale";
 import {
   bondPrice,
   fxCases,
@@ -111,6 +115,8 @@ function SelectControl({
 type ScenarioProps = {
   titleRef: RefObject<HTMLHeadingElement | null>;
   onMastered: () => void;
+  /** País del juego: el laboratorio de devaluación usa su moneda (Internacional, bolívares). */
+  country?: string;
 };
 export function RatesLab({ titleRef, onMastered }: ScenarioProps) {
   const [rate, setRate] = useState(rateExample.rate);
@@ -230,7 +236,10 @@ export function RatesLab({ titleRef, onMastered }: ScenarioProps) {
   );
 }
 
-export function FxLab({ titleRef, onMastered }: ScenarioProps) {
+export function FxLab({ titleRef, onMastered, country }: ScenarioProps) {
+  const money = moduleMoney(packById(country ?? "ve"));
+  const t = (text: string) => localizeText(text, money);
+  const lbs = (cents: number) => t(bs(cents));
   const [localBps, setLocal] = useState(fxExample.localBps);
   const [closeQuote, setClose] = useState(fxExample.closeQuote);
   const input = { ...fxExample, localBps, closeQuote };
@@ -245,9 +254,9 @@ export function FxLab({ titleRef, onMastered }: ScenarioProps) {
             ¿Qué queda al cambiar de moneda?
           </h1>
           <p className="dek">
-            El banco mantiene un activo en bolívares durante un año y mide el
-            resultado en dólares. Prueba qué pasa cuando el activo crece y al
-            cierre hacen falta más bolívares para comprar un dólar.
+            {t(
+              "El banco mantiene un activo en bolívares durante un año y mide el resultado en dólares. Prueba qué pasa cuando el activo crece y al cierre hacen falta más bolívares para comprar un dólar.",
+            )}
           </p>
           <p className="meta">Dinero ficticio · Semilla D01 · Versión 1</p>
         </div>
@@ -256,11 +265,11 @@ export function FxLab({ titleRef, onMastered }: ScenarioProps) {
           <dl className="bank-ledger">
             <div>
               <dt>Activo del banco</dt>
-              <dd>{bs(fxExample.capital)}</dd>
+              <dd>{lbs(fxExample.capital)}</dd>
             </div>
             <div>
               <dt>Por US$1</dt>
-              <dd>{bs(fxExample.openQuote)}</dd>
+              <dd>{lbs(fxExample.openQuote)}</dd>
             </div>
             <div>
               <dt>Valor equivalente</dt>
@@ -273,17 +282,17 @@ export function FxLab({ titleRef, onMastered }: ScenarioProps) {
         <section className="bank-controls">
           <h2>Ajusta el escenario</h2>
           <SelectControl
-            label="Rendimiento local en Bs"
+            label={t("Rendimiento local en Bs")}
             value={localBps}
             options={[-10000, -1000, 0, 1000, 2000]}
             format={(n) => percent(n, true)}
             onChange={setLocal}
           />
           <SelectControl
-            label="Bs por US$1 al cierre"
+            label={money.k === 1 ? "Bs por US$1 al cierre" : `${money.symbol} por US$1 al cierre`}
             value={closeQuote}
             options={[1000, 1200, 1500, 1800]}
-            format={bs}
+            format={lbs}
             onChange={setClose}
           />
           <button
@@ -305,17 +314,17 @@ export function FxLab({ titleRef, onMastered }: ScenarioProps) {
           <h2>El mismo saldo al cierre</h2>
           <p>
             Tras el rendimiento local, el banco tiene{" "}
-            <strong>{bs(adjusted.localClose)}</strong>. Compara su valor en
+            <strong>{lbs(adjusted.localClose)}</strong>. Compara su valor en
             dólares con dos cotizaciones.
           </p>
           <Comparison
             base={base.usdClose}
             adjusted={adjusted.usdClose}
-            baseLabel={"Al cambio inicial · " + bs(fxExample.openQuote)}
-            adjustedLabel={"Al cambio elegido · " + bs(closeQuote)}
+            baseLabel={"Al cambio inicial · " + lbs(fxExample.openQuote)}
+            adjustedLabel={"Al cambio elegido · " + lbs(closeQuote)}
           />
           <p>
-            El valor de un bolívar medido en dólares{" "}
+            {t("El valor de un bolívar medido en dólares")}{" "}
             {closeQuote === fxExample.openQuote
               ? "se mantiene"
               : closeQuote > fxExample.openQuote
@@ -330,16 +339,16 @@ export function FxLab({ titleRef, onMastered }: ScenarioProps) {
       <details className="bank-details">
         <summary>Convención cambiaria y supuestos</summary>
         <p>
-          La cotización indica cuántos bolívares compran US$1. Para convertir un
-          saldo en Bs a dólares, se divide entre esa cotización. Un aumento de
-          12 a 15 Bs por US$1 encarece el dólar un 25 % y reduce el valor en
-          dólares del bolívar un 20 %.
+          {t(
+            "La cotización indica cuántos bolívares compran US$1. Para convertir un saldo en Bs a dólares, se divide entre esa cotización. Un aumento de Bs 12 a Bs 15 por US$1 encarece el dólar un 25 % y reduce el valor en dólares del bolívar un 20 %.",
+          )}
         </p>
         <p>
           Rendimiento en US$ = (1 + rendimiento local) × (cotización inicial ÷
-          cotización final) − 1. Cada tasa se usa en forma decimal. Una
-          apreciación del bolívar del 20 % y un rendimiento local del 10 %
-          producen 1,20 × 1,10 − 1 = 32 % en US$.
+          cotización final) − 1. Cada tasa se usa en forma decimal.{" "}
+          {t(
+            "Una apreciación del bolívar del 20 % y un rendimiento local del 10 % producen 1,20 × 1,10 − 1 = 32 % en US$.",
+          )}
         </p>
         <p>
           Periodo ficticio del 7 de diciembre de 2026 al 7 de diciembre de 2027.
@@ -349,7 +358,7 @@ export function FxLab({ titleRef, onMastered }: ScenarioProps) {
           describen este activo individual.
         </p>
       </details>
-      <MarketChallenge mode="fx" onMastered={onMastered} />
+      <MarketChallenge mode="fx" onMastered={onMastered} money={money} />
     </article>
   );
 }
@@ -394,8 +403,9 @@ function rateQuestion(s: (typeof rateCases)[number]) {
       ".",
   };
 }
-function currencyQuestion(s: FxScenario & { id: string }) {
+function currencyQuestion(s: FxScenario & { id: string }, money: ModuleMoney) {
   const end = fxPosition(s);
+  const t = (text: string) => localizeText(text, money);
   return {
     id: s.id,
     amount: end.usdClose,
@@ -405,7 +415,7 @@ function currencyQuestion(s: FxScenario & { id: string }) {
         : s.closeQuote < s.openQuote
           ? "stronger"
           : "same",
-    prompt:
+    prompt: t(
       "El activo empieza con " +
       bs(s.capital) +
       ". Durante un año rinde " +
@@ -415,24 +425,28 @@ function currencyQuestion(s: FxScenario & { id: string }) {
       " y al cierre cuesta " +
       bs(s.closeQuote) +
       ".",
-    explanation:
+    ),
+    explanation: t(
       "Al cierre quedan " +
       bs(end.localClose) +
       ". Dividir ese saldo por " +
-      numberFormat.format(s.closeQuote / 100) +
-      " Bs por US$1 da " +
+      bs(s.closeQuote) +
+      " por US$1 da " +
       usd(end.usdClose) +
       ". La variación del valor del bolívar en dólares es " +
       percent(end.fxBps, true) +
       ".",
+    ),
   };
 }
 function MarketChallenge({
   mode,
   onMastered,
+  money = moduleMoney(),
 }: {
   mode: MarketMode;
   onMastered: () => void;
+  money?: ModuleMoney;
 }) {
   const [active, setActive] = useState(false);
   const [index, setIndex] = useState(0);
@@ -448,7 +462,7 @@ function MarketChallenge({
   const rates = mode === "rates";
   const item = rates
     ? rateQuestion(rateCases[index])
-    : currencyQuestion(fxCases[index]);
+    : currencyQuestion(fxCases[index], money);
   const reasons = rates ? rateReasons : fxReasons;
   function submit(e: FormEvent) {
     e.preventDefault();
@@ -478,7 +492,7 @@ function MarketChallenge({
           <p>
             {rates
               ? "Calcula el precio ajustado y explica cómo influyó la tasa."
-              : "Calcula el saldo en dólares y explica cómo cambió el valor del bolívar."}
+              : localizeText("Calcula el saldo en dólares y explica cómo cambió el valor del bolívar.", money)}
           </p>
           <button className="primary" onClick={() => setActive(true)}>
             Resolver un caso nuevo
@@ -517,7 +531,7 @@ function MarketChallenge({
                 }}
               />
               <label htmlFor="market-reason">
-                {rates ? "Efecto de la tasa" : "Valor de un bolívar en dólares"}
+                {rates ? "Efecto de la tasa" : localizeText("Valor de un bolívar en dólares", money)}
               </label>
               <select
                 id="market-reason"

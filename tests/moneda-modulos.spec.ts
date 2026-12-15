@@ -34,3 +34,26 @@ test("con Venezuela el mismo caso sigue en bolívares", async ({ page }) => {
   await expect(page.locator(".course-scene")).toContainText("Ambas opciones entregan Bs 1.000");
   await expect(page.getByLabel(/Costo de B por encima del capital, en Bs/)).toBeVisible();
 });
+
+test("el laboratorio de devaluación habla de la moneda del país", async ({ page }) => {
+  await page.addInitScript(() =>
+    localStorage.setItem("rubicon:juego:v1", JSON.stringify({ version: 1, country: "ar" })),
+  );
+  await page.goto("/?hoy=2026-12-14#laboratorio-devaluacion");
+  const lab = page.locator("article.market-lab");
+  await expect(lab.locator(".dek")).toContainText("activo en pesos argentinos");
+  await expect(lab).not.toContainText("bolívar");
+  await expect(lab).not.toContainText("Bs");
+  // Los porcentajes y el resultado en dólares no cambian con la moneda.
+  const results = page.getByRole("region", { name: "Comparación en dólares" });
+  await expect(results).toContainText("US$88,00");
+  await page.getByLabel("ARS por US$1 al cierre").selectOption("1000");
+  await expect(results).toContainText("US$132,00");
+  await page.getByRole("button", { name: "Resolver un caso nuevo" }).click();
+  await expect(lab.locator(".bank-exam")).toContainText("pesos argentinos");
+  await page.getByLabel("Valor al cierre en US$").fill("80");
+  await page.getByLabel("Valor de un peso argentino en dólares").selectOption("weaker");
+  await page.getByRole("button", { name: "Comprobar resultado" }).click();
+  await expect(page.getByRole("heading", { name: "Caso resuelto" })).toBeVisible();
+  await expect(lab.locator(".bank-exam")).not.toContainText("Bs");
+});

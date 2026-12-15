@@ -47,8 +47,12 @@ test("el candidato permite abrir la lección y reanudarla tras recargar sin red"
   await expect(page.getByText("0 de 24 competencias logradas")).toBeVisible();
 });
 
-import { courses } from "../src/curriculum/courses.ts";
+import { courses as written } from "../src/curriculum/courses.ts";
 import { catalog } from "../src/curriculum/catalog.ts";
+import { localizeCourse } from "../src/curriculum/localize.ts";
+import { caseMoney } from "../src/localMoney.ts";
+// Así se ven con Venezuela (y sin país elegido): las plantillas {tasa:N} quedan como el número.
+const courses = written.map((unit) => localizeCourse(unit, caseMoney));
 for (const unit of courses)
   test(
     "tres lecciones y dos variantes de " + unit.id,
