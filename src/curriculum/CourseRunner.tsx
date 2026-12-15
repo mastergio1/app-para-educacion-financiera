@@ -132,7 +132,8 @@ function LessonTable({ visual, money, revealed = false }: { visual: Visual; mone
         <p className="small">Escribe las cifras que faltan, sin el símbolo, y comprueba. Puedes saltarlo y responder abajo.</p>
       )}
       {!complete && <button type="submit">Comprobar la tabla</button>}
-      <p role="status" className={complete && !revealed ? "lesson-solved" : undefined}>
+      {/* Región viva sin rol «status»: la de la pregunta sigue siendo la única de la página. */}
+      <p aria-live="polite" className={"fill-note" + (complete && !revealed ? " lesson-solved" : "")}>
         {revealed ? "" : note}
       </p>
     </form>

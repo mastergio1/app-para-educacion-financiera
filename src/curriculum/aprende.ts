@@ -99,7 +99,10 @@ export const aprende: CourseUnit[] = [
         q(
           "¿Cómo queda la venta?",
           "Vende tres a Bs 15 y una unidad queda pendiente.",
-          ["Vende tres a Bs 15 y la cuarta a Bs 13.", "Vende las cuatro a Bs 14, su precio mínimo."],
+          [
+            "Vende tres a Bs 15 y la cuarta a Bs 13.",
+            "Vende las cuatro a Bs 14, su precio mínimo.",
+          ],
           "El vendedor no acepta menos de Bs 14.",
         ),
         q(
@@ -345,7 +348,10 @@ export const aprende: CourseUnit[] = [
         q(
           "Si el segundo fondo también pasara a tener 60 % en Cacao, ¿qué ocurriría?",
           "Cacao representaría 60 % de la cartera.",
-          ["Seguiría siendo 30 % de la cartera.", "Cacao pasaría a 120 % de la cartera."],
+          [
+            "Seguiría siendo 30 % de la cartera.",
+            "Cacao pasaría a 120 % de la cartera.",
+          ],
           "Suma las dos mitades expuestas.",
         ),
         "0,50 × 60 % + 0,50 × 0 % = 30 %. Con la misma posición en ambos fondos habría más concentración.",
@@ -439,7 +445,10 @@ export const aprende: CourseUnit[] = [
         q(
           "¿Qué dato buscarías para saber si produjo más?",
           "Unidades producidas en períodos comparables.",
-          ["Los bolívares facturados este mes y el anterior.", "El nuevo precio de lista de cada pan."],
+          [
+            "Los bolívares facturados este mes y el anterior.",
+            "El nuevo precio de lista de cada pan.",
+          ],
           "Separa cantidad de precio.",
           {
             "Los bolívares facturados este mes y el anterior.":

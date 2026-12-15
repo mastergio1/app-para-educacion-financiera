@@ -225,9 +225,16 @@ export const organiza: CourseUnit[] = [
           columns: ["Concepto", "Valor"],
           rows: [
             { cells: ["Saldo anterior", "US$200"] },
-            { cells: ["Intereses del mes (2 %)", "?"] },
+            {
+              cells: ["Intereses del mes (2 %)", "?"],
+              fill: { answer: "US$4", hint: "Es el 2 % de US$200: multiplica US$200 × 0,02." },
+            },
             { cells: ["Pago mínimo", "−US$10"], tone: "limit" },
-            { cells: ["Nuevo saldo", "?"], tone: "total" },
+            {
+              cells: ["Nuevo saldo", "?"],
+              tone: "total",
+              fill: { answer: "US$194", hint: "Suma los intereses al saldo anterior y resta el pago de US$10." },
+            },
           ],
         },
         {

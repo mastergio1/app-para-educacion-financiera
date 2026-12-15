@@ -691,7 +691,10 @@ export const quick: QuickQuestion[] = [
     prompt:
       "Debes {L:500} en la tarjeta y pagas solo el mínimo. ¿Qué pasa con la deuda?",
     correct: "Genera intereses, quizá sobre el saldo completo",
-    wrong: ["Queda congelada sin costo", "Se perdona al mes siguiente"],
+    wrong: [
+      "Queda congelada sin intereses hasta que pagues",
+      "El banco perdona el resto al mes siguiente",
+    ],
     whyWrong: [
       "Nada se congela: el banco cobra intereses sobre lo que no pagaste, o sobre todo el saldo.",
       "Una deuda no se perdona sola; si no la pagas, crece con intereses y cargos.",
@@ -1001,8 +1004,11 @@ export const quick: QuickQuestion[] = [
     id: "quick-28",
     prompt:
       "Un dado justo salió 6 tres veces seguidas. ¿Qué probabilidad hay de que salga 6 en el próximo tiro?",
-    correct: "1 de 6, igual que siempre",
-    wrong: ["Menos, porque ya salió mucho", "Más, porque va en racha"],
+    correct: "1 de 6, igual que en cada tiro",
+    wrong: [
+      "Menos de 1 de 6, porque ya salió mucho",
+      "Más de 1 de 6, porque va en racha",
+    ],
     whyWrong: [
       "El dado no recuerda tiros anteriores; creer que «ya no toca» es la falacia del jugador.",
       "Las rachas no cambian la probabilidad de un dado justo: sigue siendo 1 de 6.",
@@ -1029,7 +1035,10 @@ export const quick: QuickQuestion[] = [
     prompt:
       "Tu meta cambió: necesitarás tu dinero en 6 meses, no en 5 años. ¿Qué ajuste tiene más sentido?",
     correct: "Pasarlo a opciones de menor riesgo y fácil acceso",
-    wrong: ["Arriesgar más para llegar más rápido", "No cambiar nada"],
+    wrong: [
+      "Arriesgar más para llegar más rápido a la meta",
+      "No cambiar nada, porque el plan ya funcionaba",
+    ],
     whyWrong: [
       "Con 6 meses no hay tiempo de recuperarte si cae justo antes de que lo necesites.",
       "Si cae poco antes de usarlo, no tendrás tiempo para esperar que se recupere.",

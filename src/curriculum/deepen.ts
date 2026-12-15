@@ -12,25 +12,28 @@ export const deepen: Record<string, Question> = {
   ),
   deudas: q(
     "Dos préstamos exigen el mismo total y plazo. Uno descuenta Bs 50 del desembolso inicial. ¿Son equivalentes para financiar una compra hoy?",
-    "Hay que comparar cuánto efectivo neto recibe la persona en cada uno.",
+    "No: hay que comparar el efectivo neto que entrega cada uno.",
     [
-      "Sí, porque el total pagado coincide.",
-      "El que descuenta Bs 50 siempre entrega más efectivo.",
+      "Sí, porque el total pagado y el plazo coinciden en ambos.",
+      "No: el que descuenta Bs 50 siempre entrega más efectivo.",
     ],
     "La cifra nominal puede diferir del desembolso disponible.",
   ),
   patrimonio: q(
     "Una herramienta propia sube US$30 en valor estimado sin que se venda. ¿Qué cambia hoy?",
     "Aumenta el patrimonio estimado y la caja sigue igual.",
-    ["La caja sube US$30.", "Las deudas bajan US$30."],
+    [
+      "La caja sube US$30 aunque la herramienta no se venda.",
+      "Las deudas bajan US$30 y el patrimonio sube igual.",
+    ],
     "Separa valoración y cobro.",
   ),
   "pagos-seguros": q(
     "La referencia coincide, pero el abono que muestra tu propia app es por Bs 45 y vendiste por Bs 450. ¿Qué verificarías?",
     "El monto pendiente antes de entregar como si estuviera todo pagado.",
     [
-      "Solo los últimos dígitos de la referencia.",
-      "El logotipo en la captura.",
+      "Solo los últimos dígitos de la referencia, que ya coinciden.",
+      "El logotipo de la entidad en la captura que envió el comprador.",
     ],
     "Un pago auténtico también puede ser parcial.",
   ),
@@ -53,8 +56,8 @@ export const deepen: Record<string, Question> = {
     "Dos semanas dejaron excedentes de US$8 y US$0. ¿Qué registro distingue disciplina de capacidad para ahorrar?",
     "Anotar la revisión en ambas semanas y el aporte real de cada una.",
     [
-      "Inventar US$4 de aporte en cada semana.",
-      "Eliminar la semana sin excedente.",
+      "Anotar US$4 de aporte en cada semana para promediar los US$8.",
+      "Eliminar del registro la semana que no dejó excedente.",
     ],
     "La acción de revisar puede repetirse con resultados diferentes.",
   ),
@@ -88,7 +91,10 @@ export const deepen: Record<string, Question> = {
   economia: q(
     "La inflación mensual de una cesta pasa de 8 % a 3 %. ¿Qué puedes inferir sobre el último mes?",
     "Los precios de la cesta siguieron subiendo, a menor ritmo.",
-    ["La cesta se abarató 5 %.", "Todos sus productos bajaron."],
+    [
+      "La cesta se abarató 5 %, la diferencia entre 8 % y 3 %.",
+      "Todos sus productos bajaron de precio en el último mes.",
+    ],
     "Mira el signo de la variación además del cambio de ritmo.",
   ),
   empresa: q(
@@ -102,8 +108,11 @@ export const deepen: Record<string, Question> = {
   ),
   sesgos: q(
     "Cuatro personas cuentan que ganaron y nadie informó sus pérdidas. ¿Qué pedirías para evaluar la experiencia del grupo?",
-    "Todas las rondas comparables, incluidos quienes perdieron o abandonaron.",
-    ["Una quinta anécdota favorable.", "Solo el mayor premio."],
+    "Todas las rondas, incluidas las de quienes perdieron o abandonaron.",
+    [
+      "Una quinta anécdota favorable que confirme las cuatro primeras.",
+      "Solo el mayor premio que obtuvo alguien del grupo.",
+    ],
     "Pregunta qué experiencias quedaron fuera de la muestra.",
   ),
   cartera: q(
@@ -116,7 +125,7 @@ export const deepen: Record<string, Question> = {
     "Un gasto vence en 10 días. Tienes el monto exacto reservado y una oferta promete devolverlo al día 8, pero su contrato permite demorar el pago 5 días. ¿Qué revisarías?",
     "El posible cobro al día 13 y cómo cubrir el gasto si se retrasa.",
     [
-      "Solo la fecha esperada del día 8.",
+      "Solo la fecha esperada del día 8, que llega antes del gasto.",
       "Solo si el rendimiento anunciado es positivo.",
     ],
     "Prueba el plan también con el retraso permitido.",

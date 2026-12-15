@@ -13,12 +13,15 @@ export const practica: CourseUnit[] = [
         q(
           "¿Qué entrada forma parte de las ventas?",
           "Lo cobrado por reparar ventiladores.",
-          ["El préstamo recibido.", "El valor de la mesa."],
+          [
+            "El préstamo para ampliar la mesa.",
+            "El valor de la mesa de trabajo.",
+          ],
           "Identifica lo que paga el cliente por el servicio.",
           {
-            "El préstamo recibido.":
+            "El préstamo para ampliar la mesa.":
               "¿El banco pagó por una reparación o espera que le devuelvan el dinero?",
-            "El valor de la mesa.":
+            "El valor de la mesa de trabajo.":
               "¿Un cliente pagó al taller por esa mesa durante el período?",
           },
         ),
@@ -69,23 +72,26 @@ export const practica: CourseUnit[] = [
           "¿Cómo explicarías su situación?",
           "Tiene ganancia en el período y un faltante de caja para mañana.",
           [
-            "Puede pagar todo porque facturó US$200.",
-            "Tiene pérdidas porque le falta efectivo.",
+            "Puede pagar todo mañana porque facturó US$200 en el mes.",
+            "Tiene pérdidas en el período porque le falta efectivo hoy.",
           ],
           "Distingue el resultado del mes de la caja del día.",
         ),
         q(
           "¿Qué dato sustenta el problema inmediato?",
           "Hay US$15 para un vencimiento de US$25 antes del próximo cobro.",
-          ["El alquiler superó las ventas.", "Todo lo facturado ya se cobró."],
+          [
+            "El alquiler de US$45 y las piezas superaron los US$200 facturados.",
+            "La ganancia de US$35 ya está cobrada y en la caja.",
+          ],
           "Usa las fechas de cobro y pago.",
         ),
         q(
           "Si cobrara US$12 de una factura pendiente hoy, ¿qué cambiaría?",
           "La caja llegaría a US$27 y cubriría la cuota sin duplicar ventas.",
           [
-            "La ganancia aumentaría otra vez en US$12.",
-            "La cuota desaparecería sin pagarla.",
+            "La ganancia del mes subiría a US$47 y la caja seguiría igual.",
+            "La cuota de US$25 bajaría a US$13 sin necesidad de pagarla.",
           ],
           "Cobrar una cuenta ya registrada cambia el tipo de activo.",
         ),
@@ -103,7 +109,7 @@ export const practica: CourseUnit[] = [
           "¿Qué lectura reúne resultado y balance?",
           "Obtuvo ganancia y la caja cubre el vencimiento inmediato.",
           [
-            "Perdió dinero porque debe US$180.",
+            "Perdió dinero en el mes porque debe US$180 en total.",
             "Su ganancia equivale a los US$200 de activos.",
           ],
           "La deuda pendiente es un saldo, no todo un gasto del mes.",
@@ -147,14 +153,14 @@ export const practica: CourseUnit[] = [
           "¿Qué señal describe mejor la presión?",
           "Miedo a quedar fuera por ver que otros se suman.",
           [
-            "Una garantía sobre el dinero.",
-            "Tres verificaciones independientes.",
+            "Una garantía de que el dinero del alquiler vuelve.",
+            "Tres verificaciones independientes de la oferta.",
           ],
           "Pregúntate qué dato nuevo aportó cada mensaje.",
           {
-            "Una garantía sobre el dinero.":
+            "Una garantía de que el dinero del alquiler vuelve.":
               "¿Qué documento del caso garantiza recuperar el dinero?",
-            "Tres verificaciones independientes.":
+            "Tres verificaciones independientes de la oferta.":
               "¿Los tres amigos hicieron verificaciones separadas antes de reenviar la oferta?",
           },
         ),
@@ -167,14 +173,14 @@ export const practica: CourseUnit[] = [
           "¿Qué dato conviene añadir para revisar esa regla?",
           "Cuándo necesitará el efectivo y qué riesgos siguen presentes.",
           [
-            "Solo el precio de compra.",
-            "Cuántos días lleva mirando la pantalla.",
+            "El precio de compra de US$20, para saber cuándo recupera.",
+            "Cuántos días lleva mirando la pantalla sin vender.",
           ],
           "El precio pasado no fija el valor ni la liquidez futura.",
           {
-            "Solo el precio de compra.":
+            "El precio de compra de US$20, para saber cuándo recupera.":
               "¿Qué dice el precio que pagaste sobre cuándo podrás cubrir tu gasto actual?",
-            "Cuántos días lleva mirando la pantalla.":
+            "Cuántos días lleva mirando la pantalla sin vender.":
               "¿Mirar la pantalla cambia el plazo de tu obligación o el precio al que podrías vender?",
           },
         ),
@@ -187,14 +193,14 @@ export const practica: CourseUnit[] = [
           "¿Qué ejercicio pondría a prueba esa confianza?",
           "Anotar antes el supuesto y un escenario en que falle.",
           [
-            "Recordar solo las rondas ganadas.",
-            "Aumentar la apuesta por la racha.",
+            "Recordar solo las rondas ganadas para medir su acierto.",
+            "Aumentar la apuesta para aprovechar la racha de aciertos.",
           ],
           "Piensa qué resultado podría contradecir su explicación.",
           {
-            "Recordar solo las rondas ganadas.":
+            "Recordar solo las rondas ganadas para medir su acierto.":
               "¿Qué conclusión sacarías si añadieras también las rondas perdidas?",
-            "Aumentar la apuesta por la racha.":
+            "Aumentar la apuesta para aprovechar la racha de aciertos.":
               "¿Aumentar el monto comprueba que la regla funciona o solo aumenta la pérdida posible?",
           },
         ),
@@ -212,17 +218,17 @@ export const practica: CourseUnit[] = [
             "Esperar información verificable sin comprometer el alquiler.",
           ],
           [
-            "Transferir para evitar quedarse fuera.",
-            "Tomar los seis reenvíos como garantía.",
+            "Transferir hoy para no quedarse fuera de la ganancia anunciada.",
+            "Tomar los seis reenvíos como garantía de que la oferta es real.",
           ],
           "Protege la obligación con fecha y comprueba el origen.",
         ),
         q(
           "¿Qué evidencia pesa más que el entusiasmo?",
-          "Los seis reenvíos provienen del mismo mensaje y faltan condiciones verificables.",
+          "Los seis reenvíos son el mismo mensaje y faltan condiciones verificables.",
           [
-            "Seis contactos representan seis auditorías.",
-            "La palabra «segura» elimina el riesgo.",
+            "Seis contactos que reenvían equivalen a seis comprobaciones distintas.",
+            "La palabra «segura» en el mensaje elimina el riesgo de perder.",
           ],
           "Distingue repetición de comprobación.",
         ),
@@ -247,8 +253,8 @@ export const practica: CourseUnit[] = [
             "Posponer cualquier decisión hasta cubrir el transporte.",
           ],
           [
-            "Usar todo porque lleva dos aciertos.",
-            "Contar la próxima ganancia como saldo disponible.",
+            "Usar los Bs 600 en otra ronda porque lleva dos aciertos.",
+            "Contar la próxima ganancia como saldo disponible esta semana.",
           ],
           "Observa qué dinero ya tiene destino.",
         ),
@@ -256,8 +262,8 @@ export const practica: CourseUnit[] = [
           "¿Qué dato pone a prueba la confianza?",
           "Una pérdida del 50 % dejaría Bs 300 y la salida puede tardar.",
           [
-            "Dos rondas prueban que su capacidad es estable.",
-            "Una buena racha elimina los costos.",
+            "Dos rondas ganadas prueban que su capacidad es estable.",
+            "Una racha de dos aciertos reduce la pérdida posible al 25 %.",
           ],
           "Calcula el saldo en un desenlace adverso.",
         ),
@@ -344,8 +350,8 @@ export const practica: CourseUnit[] = [
           "¿Qué dato justifica la elección?",
           "B tiene US$70 líquidos y solo US$30 sujetos al choque.",
           [
-            "B tiene el doble de Cacao que A.",
-            "El bloqueo termina antes del viernes.",
+            "B tiene el doble de Cacao que A y por eso resiste el choque.",
+            "El bloqueo termina antes del viernes y libera los US$30 de Cacao.",
           ],
           "Relaciona exposición y fecha de retiro.",
         ),
@@ -375,8 +381,8 @@ export const practica: CourseUnit[] = [
           "¿Qué dato respalda su ventaja en este escenario?",
           "A tiene US$100 líquidos y menor exposición a Solar.",
           [
-            "Solar y Telar cayeron igual.",
-            "B logra el rescate antes del pago.",
+            "Solar y Telar cayeron igual, 40 % cada uno.",
+            "B rescata sus US$100 de Solar antes del pago.",
           ],
           "El choque se aplica a un solo activo.",
         ),
@@ -384,8 +390,8 @@ export const practica: CourseUnit[] = [
           "Si solo Telar cayera 40 % en lugar de Solar, ¿qué pasaría con el acceso al dinero?",
           "La caja de ambas seguiría igual y A aún cubriría la meta.",
           [
-            "La caja de B aumentaría US$40.",
-            "Los títulos dejarían de estar bloqueados.",
+            "La caja de B aumentaría US$40 y también cubriría la meta.",
+            "Los títulos de Telar dejarían de estar bloqueados.",
           ],
           "Cambiar el activo afectado no cambia las fechas ni la caja.",
         ),
@@ -443,14 +449,14 @@ export const practica: CourseUnit[] = [
           "¿Qué falta antes de cambiar de decisión?",
           "Conocer el costo total, las condiciones y el riesgo.",
           [
-            "Basta con una fecha más corta.",
-            "Basta con que se comparta mucho.",
+            "Basta con que el retiro sea al día cinco, antes de los diez.",
+            "Basta con que la oferta se comparta mucho en el grupo.",
           ],
           "Una sola mejora no resuelve los demás supuestos.",
           {
-            "Basta con una fecha más corta.":
+            "Basta con que el retiro sea al día cinco, antes de los diez.":
               "¿Cuánto recibiría después de la comisión que la oferta aún no informa?",
-            "Basta con que se comparta mucho.":
+            "Basta con que la oferta se comparta mucho en el grupo.":
               "¿Qué dato verificable sobre costos, riesgo o retiro añade un reenvío?",
           },
         ),
@@ -465,11 +471,11 @@ export const practica: CourseUnit[] = [
           "¿Qué plan encaja con las fechas?",
           [
             "Cubrir el pago, separar la reserva y mantener líquido el excedente.",
-            "Cubrir pago y reserva y esperar condiciones compatibles antes de comprometer el resto.",
+            "Cubrir pago y reserva y esperar condiciones compatibles para el resto.",
           ],
           [
-            "Colocar todo el saldo en la oferta de 60 días.",
-            "Gastar hoy el cobro de US$40 prometido.",
+            "Colocar todo el saldo en la oferta de 60 días porque paga 5 %.",
+            "Gastar hoy los US$40 prometidos y cubrir el pago cuando lleguen.",
           ],
           "Ordena las fechas y convierte todo a una unidad común.",
         ),
@@ -486,8 +492,8 @@ export const practica: CourseUnit[] = [
           "Si ya no necesitara el excedente hasta el día 90, ¿bastaría el cambio de plazo para preferir esa oferta?",
           "Todavía debe comparar el neto: el 5 % del excedente es menor que US$2.",
           [
-            "Sí, cualquier tasa positiva mejora el efectivo.",
-            "Sí, se suman los US$40 esperados al rendimiento.",
+            "Sí, cualquier tasa positiva mejora el efectivo aunque cobre US$2.",
+            "Sí, porque el 5 % se aplica también a los US$40 esperados.",
           ],
           "Aplica el porcentaje solo al excedente original.",
         ),
@@ -509,25 +515,25 @@ export const practica: CourseUnit[] = [
           ],
           [
             "Bloquearlo porque el rendimiento bruto es positivo.",
-            "Usar la reserva de alimentación para aumentar el aporte.",
+            "Usar la reserva de alimentación para aumentar el aporte a B.",
           ],
           "Un neto positivo no adelanta el día del retiro.",
         ),
         q(
           "¿Qué dato sostiene la elección?",
-          "Los materiales vencen mañana y el rescate puede llegar 25 días tarde para el próximo gasto.",
+          "El rescate de B llega al día 45, 25 días después del próximo gasto.",
           [
-            "Mario dispone de todo el ingreso futuro.",
-            "La oferta promete disponibilidad desde mañana.",
+            "Mario puede contar desde hoy con el pago del otro encargo prometido.",
+            "B permite retirar al día 20, justo cuando lo necesita.",
           ],
           "Compara el día 20 con el día 45.",
         ),
         q(
           "Si el próximo gasto se moviera al día 60, ¿qué podrías revisar?",
-          "Comparar el neto de US$2 y el riesgo de incumplimiento con conservar efectivo.",
+          "Comparar el neto de US$2 y el riesgo de impago con conservar efectivo.",
           [
-            "Dar por seguro el rendimiento aunque el emisor falle.",
-            "Invertir también el dinero de materiales sin revisarlo.",
+            "Dar por seguros los US$3 de rendimiento aunque el emisor falle.",
+            "Invertir también los US$90 de materiales sin revisar el plazo.",
           ],
           "Aplica el 5 % al excedente y descuenta el cargo.",
         ),

@@ -121,3 +121,26 @@ test("en España (1 € = US$1) no se muestra la línea de tasa", async ({ page 
   await expect(page.getByRole("table", { name: /Los dos servicios/ })).toBeVisible();
   await expect(page.locator(".case-rate")).toHaveCount(0);
 });
+
+test("el estado de cuenta de Valeria se completa tecleando, con una pista por celda", async ({ page }) => {
+  await chooseCountry(page, "co");
+  await page.goto(editorial + "/?hoy=2026-12-14#curso/deudas/leccion/2");
+  const interest = page.getByLabel("Intereses del mes (2 %), en dólares");
+  const balance = page.getByLabel("Nuevo saldo, en dólares");
+  await interest.fill("4");
+  await balance.fill("190");
+  await page.getByRole("button", { name: "Comprobar la tabla" }).click();
+  // La celda acertada queda fija; la otra recibe su pista y el foco.
+  await expect(page.locator(".fill-table .fill-note")).toContainText("Nuevo saldo: todavía no.");
+  await expect(page.locator(".fill-table .fill-note")).toContainText("Suma los intereses");
+  await expect(balance).toBeFocused();
+  await expect(page.getByRole("row", { name: /Intereses del mes/ })).toContainText("US$4 ✓");
+  await balance.fill("194");
+  await balance.press("Enter");
+  await expect(page.locator(".fill-table .lesson-solved")).toContainText("¡Tabla completa!");
+  await expect(page.getByRole("button", { name: "Comprobar la tabla" })).toHaveCount(0);
+  // Saltarse la tabla también vale: al ver el ejemplo, las cifras aparecen resueltas.
+  await page.reload();
+  await page.getByRole("button", { name: "Ver ejemplo guiado" }).click();
+  await expect(page.getByRole("row", { name: /Nuevo saldo/ })).toContainText("US$194");
+});
