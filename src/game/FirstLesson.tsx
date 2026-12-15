@@ -90,6 +90,8 @@ export function FirstLesson({ game, titleRef }: { game: Game; titleRef: RefObjec
   // Caso final: la cifra se escribe, no se elige.
   const [typed, setTyped] = useState("");
   const [typedNote, setTypedNote] = useState("");
+  // Como Brilliant: un primer error da una pista y otro intento antes de la solución.
+  const [tries, setTries] = useState(0);
   // El cierre va en dos pantallas: lo que ganaste y lo que sigue mañana.
   const [closing, setClosing] = useState(0);
   const suggested = useRef(deviceCountry());
@@ -114,6 +116,13 @@ export function FirstLesson({ game, titleRef }: { game: Game; titleRef: RefObjec
   useEffect(() => {
     if (step > 0) titleRef.current?.focus();
   }, [step, closing, titleRef]);
+
+  // El botón fijo de «Siguiente» no debe tapar la corrección: se muestra entera, por encima de él.
+  useEffect(() => {
+    if (answered === null) return;
+    const reduce = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+    document.querySelector(".round .feedback")?.scrollIntoView({ block: "end", behavior: reduce ? "auto" : "smooth" });
+  }, [answered]);
 
   function grade(value: string, correct: boolean) {
     if (answered !== null) return;
@@ -227,13 +236,24 @@ export function FirstLesson({ game, titleRef }: { game: Game; titleRef: RefObjec
           <i /> PRIMERA LECCIÓN · LO QUE SIGUE
         </p>
         <h1 ref={titleRef} tabIndex={-1}>
-          {goal.met ? "Tu día 2 te espera" : "Te falta una actividad para tu meta"}
+          {goal.met
+            ? "Tu día 2 te espera"
+            : goal.goal - goal.done === 1
+              ? "Te falta una actividad para tu meta"
+              : `Te faltan ${goal.goal - goal.done} actividades para tu meta`}
         </h1>
-        <p className="tomorrow">
-          Mañana, día 2 de tu racha: {tomorrow.icon} <strong>{tomorrow.name}</strong>. ¿Te lo recordamos?
-        </p>
-        <Reminder game={game} compact />
-        <InstallInvite game={game} />
+        {goal.met ? (
+          <>
+            <p className="tomorrow">
+              Mañana, día 2 de tu racha: {tomorrow.icon} <strong>{tomorrow.name}</strong>. ¿Te lo recordamos?
+            </p>
+            <Reminder game={game} compact />
+            <InstallInvite game={game} />
+          </>
+        ) : (
+          // Primero lo de hoy; el recordatorio llega al cerrar el reto, con la meta cumplida.
+          <p className="dek">El reto del día dura 1 minuto y completa tu meta de hoy.</p>
+        )}
         <div className="round-next">
           {goal.met ? (
             <a className="primary" href="#organiza-saldos">
@@ -254,15 +274,21 @@ export function FirstLesson({ game, titleRef }: { game: Game; titleRef: RefObjec
 
   const b = introBalances(step);
   const { total, options } = introTotal();
+  const converts = Boolean(pack.symbol) && pack.caseRate !== 1;
   // Los dos errores típicos del caso final, para decir cuál fue.
+  // Sumar moneda local y dólares sin convertir: el error que esta lección enseña a evitar.
+  const unconverted = converts ? (b.bank + b.cash) * pack.caseRate + b.wallet : null;
   const totalSlip = (value: number) =>
-    value === options[0]
+    value === unconverted
+      ? "Sumaste cifras en monedas distintas: primero divide cada saldo en moneda local entre la tasa del caso."
+      : converts && value === total * pack.caseRate
+        ? "Ese es el total en moneda local; la pregunta lo pide en dólares."
+      : value === options[0]
       ? `Te faltó sumar el pago de ${usd(introIncome, pack)} que llegó a la billetera.`
       : value === options[1]
-        ? `Contaste dos veces los ${usd(introMove, pack)} que pasaron del banco al efectivo.`
+        ? `Contaste dos veces lo que sacaste del cajero (${converts ? `${local(introMove, pack)}, ${usd(introMove, pack)}` : usd(introMove, pack)}): ya está en tu efectivo y ya no en el banco.`
         : "";
   // Con «Internacional» todo está en dólares y en España la tasa del caso es 1: no hay conversión que enseñar.
-  const converts = Boolean(pack.symbol) && pack.caseRate !== 1;
   const top = introOrder()[0];
   const guessNote = !guess
     ? undefined
@@ -496,12 +522,19 @@ export function FirstLesson({ game, titleRef }: { game: Game; titleRef: RefObjec
               e.preventDefault();
               if (answered !== null) return;
               const cents = parseCents(cleanAmount(typed));
-              if (cents === null || cents < 0) {
-                setTypedNote("Escribe solo la cifra en dólares, por ejemplo 150.");
+              const digits = Number(cleanAmount(typed).replace(/[.,]/g, ""));
+              const value = unconverted !== null && digits === unconverted ? unconverted : cents === null ? null : cents / 100;
+              if (value === null || value < 0) {
+                setTypedNote("Escribe una sola cifra en dólares, sin puntos de miles; por ejemplo, 150.");
+                return;
+              }
+              if (value !== total && tries === 0) {
+                setTries(1);
+                setTypedNote(`Casi. ${totalSlip(value) || "Pasa cada saldo a dólares y súmalos con la billetera."} Inténtalo otra vez.`);
                 return;
               }
               setTypedNote("");
-              grade(String(cents / 100), cents === total * 100);
+              grade(String(value), value === total);
             }}
           >
             <label htmlFor="intro-total">Total en dólares</label>
@@ -510,6 +543,8 @@ export function FirstLesson({ game, titleRef }: { game: Game; titleRef: RefObjec
               <input
                 id="intro-total"
                 inputMode="decimal"
+                enterKeyHint="done"
+                aria-invalid={typedNote ? true : undefined}
                 autoComplete="off"
                 value={typed}
                 disabled={answered !== null}
@@ -522,7 +557,7 @@ export function FirstLesson({ game, titleRef }: { game: Game; titleRef: RefObjec
               {answered === null && <button className="primary">Comprobar</button>}
             </span>
             {typedNote && (
-              <p id="intro-total-note" role="alert">
+              <p id="intro-total-note" role="alert" className={tries ? "typed-hint" : undefined}>
                 {typedNote}
               </p>
             )}

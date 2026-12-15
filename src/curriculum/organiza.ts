@@ -56,13 +56,13 @@ export const organiza: CourseUnit[] = [
             { cells: ["Streaming de series", "US$9"] },
             { cells: ["Música", "US$6"] },
             { cells: ["Almacenamiento en la nube", "US$3"] },
-            { cells: ["Plataforma de video (sin abrir hace 2 meses)", "US$8"], tone: "muted" },
+            { cells: ["Plataforma de video (sin usar desde hace 2 meses)", "US$8"] },
             { cells: ["Límite que fijó", "US$20"], tone: "limit" },
           ],
         },
         {
           figure: "US$312 al año",
-          text: "suman los cuatro cargos en 12 meses. Sin la plataforma que no usa, US$216: US$96 de vuelta a su bolsillo.",
+          text: "se van en los cuatro cargos. Sin la plataforma que no usa serían US$216: US$96 que vuelven a su bolsillo.",
         },
       ),
       l(
@@ -188,17 +188,17 @@ export const organiza: CourseUnit[] = [
       ),
         {
           caption: "Cronograma de Mario si acepta la compra",
-          columns: ["Cuota", "Mes 1", "Mes 2", "Mes 3", "Mes 4"],
+          columns: ["Concepto", "Cada mes, durante 4 meses"],
           rows: [
-            { cells: ["Compra anterior", "US$25", "US$25", "US$25", "US$25"] },
-            { cells: ["Otra compra", "US$20", "US$20", "US$20", "US$20"] },
-            { cells: ["Auriculares (nueva)", "US$30", "US$30", "US$30", "US$30"] },
-            { cells: ["Libre después de gastos fijos", "US$60", "US$60", "US$60", "US$60"], tone: "limit" },
+            { cells: ["Cuota de una compra anterior", "US$25"] },
+            { cells: ["Cuota de otra compra", "US$20"] },
+            { cells: ["Cuota de los auriculares (nueva)", "US$30"] },
+            { cells: ["Libre después de gastos fijos", "US$60"], tone: "limit" },
           ],
         },
         {
           figure: "US$127",
-          text: "pagaría por unos auriculares de US$120 «sin interés» si una sola cuota se atrasa.",
+          text: "pagaría, como mínimo, por unos auriculares de US$120 «sin interés» si se atrasa en una cuota; con US$15 de déficit cada mes, pueden ser más.",
         },
       ),
       visual(
@@ -215,28 +215,30 @@ export const organiza: CourseUnit[] = [
             "US$4": "¿Los US$4 son lo que baja la deuda o lo que cuesta sostenerla un mes?",
           },
         ),
-        "El interés es US$200 × 0,02 = US$4, así que de los US$10 solo US$6 reducen la deuda, que queda en US$194. Pagar más que el mínimo hace que una parte mayor de cada pago baje la deuda.",
+        "El interés es US$200 × 0,02 = US$4, así que de los US$10 solo US$6 reducen la deuda, que queda en US$194. Pagar más que el mínimo hace que una parte mayor de cada pago baje la deuda. Ojo: muchas tarjetas calculan el mínimo como un porcentaje del saldo, que baja cada mes; pagando solo ese mínimo se tarda mucho más.",
       ),
         {
-          caption: "Estado de cuenta de la tarjeta de Valeria",
+          caption: "Estado de cuenta de la tarjeta de Valeria · complétalo",
           columns: ["Concepto", "Valor"],
           rows: [
-            { cells: ["Saldo pendiente", "US$200"], tone: "total" },
-            { cells: ["Interés mensual", "2 %"] },
-            { cells: ["Pago mínimo del mes", "US$10"], tone: "limit" },
-            { cells: ["Compras nuevas", "Ninguna"] },
+            { cells: ["Saldo anterior", "US$200"] },
+            { cells: ["Intereses del mes (2 %)", "?"] },
+            { cells: ["Pago mínimo", "−US$10"], tone: "limit" },
+            { cells: ["Nuevo saldo", "?"], tone: "total" },
           ],
         },
         {
           figure: minimum.months + " meses",
           text:
-            "tardaría en pagar los US$200 con pagos de US$10, y pagaría " +
+            "si sigue pagando US$10 cada mes: " +
             dollars(minimum.paid) +
-            " en total. Con US$20 al mes: " +
-            doubled.months +
-            " meses y " +
-            dollars(doubled.paid) +
-            ".",
+            " en total, " +
+            dollars(minimum.interest) +
+            " de intereses.",
+          versus: {
+            figure: doubled.months + " meses",
+            text: "con US$20 al mes: " + dollars(doubled.paid) + " en total, " + dollars(doubled.interest) + " de intereses.",
+          },
         },
       ),
       l(

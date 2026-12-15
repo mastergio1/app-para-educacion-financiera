@@ -23,6 +23,8 @@ export interface Visual {
 export interface Takeaway {
   figure: string;
   text: string;
+  /** Otra cifra para ponerla al lado («26 meses» frente a «12 meses»). */
+  versus?: { figure: string; text: string };
 }
 export interface Lesson {
   title: string;

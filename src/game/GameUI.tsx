@@ -169,6 +169,8 @@ export function TodayCard({ game, marks, available }: { game: Game; marks: Marks
   const chestOpen = state.chestWeek === weekOf(day);
   const eventOpen = state.eventWeek !== weekOf(day) && state.activeDays.length > 0;
   const firstVisit = !state.introDone && state.activeDays.length === 0;
+  // En la primera visita, el título de «Tu día» es el de la página: lo demás está plegado.
+  const Heading = firstVisit ? "h1" : "h2";
   const rest = (
     <>
     <Quests game={game} />
@@ -228,7 +230,7 @@ export function TodayCard({ game, marks, available }: { game: Game; marks: Marks
           <p className="eyebrow">
             <i /> TU DÍA
           </p>
-          <h2 id="today-title">
+          <Heading id="today-title">
             {resting(state, day)
               ? "Modo descanso activo 😴"
               : goal.met
@@ -236,7 +238,7 @@ export function TodayCard({ game, marks, available }: { game: Game; marks: Marks
                 : streak > 0
                   ? `Racha de ${streak} ${streak === 1 ? "día" : "días"}. ¡Sigue!`
                   : "Empieza tu racha hoy"}
-          </h2>
+          </Heading>
         </div>
         <div className="today-flame" aria-hidden="true">
           <span>🔥</span>

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { Fragment, useEffect, useId, useRef, useState } from "react";
 import type { FormEvent } from "react";
 import { deepen } from "./deepen";
 import { courses } from "./courses";
@@ -8,21 +8,38 @@ import { courseProgress } from "./catalog";
 import { RelatedLabs } from "./Curriculum";
 import type { CourseProps } from "./Curriculum";
 import { parseCents } from "../fees";
-import { localizeCourse, localizeStandalone, storedMoney } from "./localize";
+import { localizeCourse, localizeStandalone, storedCountry, storedMoney } from "./localize";
 import { cleanAmount } from "../localMoney";
 import type { ModuleMoney } from "../localMoney";
 
 /** Estado de cuenta o cronograma de la lección, legible en un teléfono. */
 function LessonTable({ visual }: { visual: Visual }) {
+  const id = useId();
+  const box = useRef<HTMLDivElement>(null);
+  // Solo es una parada de foco si hay que desplazarla de lado para verla entera.
+  const [scrolls, setScrolls] = useState(false);
+  useEffect(() => {
+    const el = box.current;
+    if (!el) return;
+    const check = () => setScrolls(el.scrollWidth > el.clientWidth + 1);
+    check();
+    window.addEventListener("resize", check);
+    return () => window.removeEventListener("resize", check);
+  }, [visual]);
+  // Muchas columnas o celdas largas: versión compacta.
+  const wide =
+    visual.columns.length > 3 || (visual.columns.length > 2 && visual.rows.some((r) => r.cells.some((c) => c.length > 12)));
+  const bars = visual.rows.some((r) => r.bar !== undefined);
   return (
     <div
-      className={visual.columns.length > 3 ? "lesson-table is-wide" : "lesson-table"}
+      ref={box}
+      className={"lesson-table" + (wide ? " is-wide" : "") + (scrolls ? " is-scrolling" : "")}
       role="region"
-      aria-label={visual.caption}
-      tabIndex={0}
+      aria-labelledby={id}
+      tabIndex={scrolls ? 0 : undefined}
     >
       <table>
-        <caption>{visual.caption}</caption>
+        <caption id={id}>{visual.caption}</caption>
         <thead>
           <tr>
             {visual.columns.map((c, i) => (
@@ -34,26 +51,29 @@ function LessonTable({ visual }: { visual: Visual }) {
         </thead>
         <tbody>
           {visual.rows.map((row, i) => (
-            <tr key={i} className={row.tone ? "is-" + row.tone : undefined}>
-              {row.cells.map((cell, j) =>
-                j === 0 ? (
-                  <th key={j} scope="row">
-                    {cell}
-                  </th>
-                ) : (
-                  <td key={j}>
-                    {cell}
-                    {row.bar !== undefined && j === row.cells.length - 1 && (
-                      <span
-                        aria-hidden="true"
-                        className="lesson-bar"
-                        style={{ width: Math.round(Math.max(0, Math.min(1, row.bar)) * 100) + "%" }}
-                      />
-                    )}
+            <Fragment key={i}>
+              <tr className={(row.tone ? "is-" + row.tone : "") + (bars ? " has-bar" : "") || undefined}>
+                {row.cells.map((cell, j) =>
+                  j === 0 ? (
+                    <th key={j} scope="row">
+                      {cell}
+                    </th>
+                  ) : (
+                    <td key={j}>{cell}</td>
+                  ),
+                )}
+              </tr>
+              {row.bar !== undefined && (
+                <tr className={"bar-row" + (row.tone ? " is-" + row.tone : "")} aria-hidden="true">
+                  <td colSpan={visual.columns.length}>
+                    <span
+                      className="lesson-bar"
+                      style={{ width: Math.round(Math.max(0, Math.min(1, row.bar)) * 100) + "%" }}
+                    />
                   </td>
-                ),
+                </tr>
               )}
-            </tr>
+            </Fragment>
           ))}
         </tbody>
       </table>
@@ -74,6 +94,7 @@ function LessonWork({
 }) {
   const [feedback, setFeedback] = useState("");
   const [explained, reveal] = useState(false);
+  const [solved, setSolved] = useState(false);
   const example = useRef<HTMLHeadingElement>(null);
   useEffect(() => {
     if (explained) example.current?.focus();
@@ -90,7 +111,10 @@ function LessonWork({
               <button
                 key={choice}
                 onClick={() => {
-                  if (lesson.check.correct.includes(choice)) reveal(true);
+                  if (lesson.check.correct.includes(choice)) {
+                    setSolved(true);
+                    reveal(true);
+                  }
                   else
                     setFeedback(
                       lesson.check.followUps?.[choice] ?? lesson.check.hint,
@@ -102,27 +126,34 @@ function LessonWork({
             ))}
           </div>
           <p role="status">{feedback}</p>
-          <button
-            className="textbtn"
-            onClick={() => setFeedback(lesson.check.hint)}
-          >
-            Pedir una pista
-          </button>{" "}
-          <button className="textbtn" onClick={() => reveal(true)}>
-            Ver ejemplo guiado
-          </button>
+          <div className="lesson-help">
+            <button className="ghost" onClick={() => setFeedback(lesson.check.hint)}>
+              Pedir una pista
+            </button>
+            <button className="ghost" onClick={() => reveal(true)}>
+              Ver ejemplo guiado
+            </button>
+          </div>
         </>
       )}
       {explained && (
         <section className="calculation">
+          {solved && <p className="lesson-solved">✓ ¡Bien!</p>}
           <h2 ref={example} tabIndex={-1}>
             Así se resuelve
           </h2>
           <p>{lesson.explanation}</p>
           {lesson.takeaway && (
-            <p className="lesson-takeaway">
-              <strong>{lesson.takeaway.figure}</strong> {lesson.takeaway.text}
-            </p>
+            <div className={lesson.takeaway.versus ? "lesson-takeaway is-versus" : "lesson-takeaway"}>
+              <p>
+                <strong>{lesson.takeaway.figure}</strong> {lesson.takeaway.text}
+              </p>
+              {lesson.takeaway.versus && (
+                <p>
+                  <strong>{lesson.takeaway.versus.figure}</strong> {lesson.takeaway.versus.text}
+                </p>
+              )}
+            </div>
           )}
           <a href={next} onClick={complete}>
             {linkText}
@@ -337,6 +368,7 @@ export function CourseRunner({
   titleRef,
 }: CourseProps) {
   const [money] = useState(storedMoney);
+  const [country] = useState(storedCountry);
   const course = localizeCourse(courses.find((m) => m.id === entry.id)!, money);
   const progress = courseProgress(entry, marks);
   const lessonNumber = /^leccion\/[1-3]$/.test(section)
@@ -362,9 +394,13 @@ export function CourseRunner({
     ? raw?.lessons[lessonNumber - 1]
     : assessment
       ? raw?.cases[variant]
-      : undefined;
+      : extra
+        ? deepen[entry.id]
+        : undefined;
   const pageText = rawPage ? JSON.stringify(rawPage) : "";
-  const converts = pageText.includes("US$") && (/Bs \d/.test(pageText) || pageText.includes("{tasa:"));
+  // Sin conversión que enseñar (España, 1 € = US$1), la línea no aporta y no se muestra.
+  const converts =
+    money.pack.caseRate !== 1 && pageText.includes("US$") && (/Bs \d/.test(pageText) || pageText.includes("{tasa:"));
   useEffect(() => {
     titleRef.current?.focus({ preventScroll: true });
     window.scrollTo(0, 0);
@@ -381,7 +417,9 @@ export function CourseRunner({
       </h1>
       {converts && (
         <p className="case-rate">
-          Cifras ficticias · referencia de los casos: US$1 = {money.bs(50)}. Si un caso usa otra tasa, la dice.
+          {country === "neutro"
+            ? "Cifras ficticias en bolívares de ejemplo · referencia de los casos: US$1\u00a0=\u00a0Bs\u00a050. Si un caso usa otra tasa, la dice."
+            : `Cifras ficticias · referencia de los casos: US$1\u00a0=\u00a0${money.bs(50)}. Si un caso usa otra tasa, la dice.`}
         </p>
       )}
       {lesson ? (

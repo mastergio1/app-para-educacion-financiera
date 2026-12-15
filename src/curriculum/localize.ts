@@ -124,6 +124,7 @@ function visualTexts(lesson: Lesson) {
   return [
     ...(lesson.visual ? [lesson.visual.caption, ...lesson.visual.columns, ...lesson.visual.rows.flatMap((r) => r.cells)] : []),
     ...(lesson.takeaway ? [lesson.takeaway.figure, lesson.takeaway.text] : []),
+    ...(lesson.takeaway?.versus ? [lesson.takeaway.versus.figure, lesson.takeaway.versus.text] : []),
   ];
 }
 
@@ -141,7 +142,15 @@ function localizeLesson(lesson: Lesson, base: ModuleMoney): Lesson {
         rows: lesson.visual.rows.map((r) => ({ ...r, cells: r.cells.map(t) })),
       },
     }),
-    ...(lesson.takeaway && { takeaway: { figure: t(lesson.takeaway.figure), text: t(lesson.takeaway.text) } }),
+    ...(lesson.takeaway && {
+      takeaway: {
+        figure: t(lesson.takeaway.figure),
+        text: t(lesson.takeaway.text),
+        ...(lesson.takeaway.versus && {
+          versus: { figure: t(lesson.takeaway.versus.figure), text: t(lesson.takeaway.versus.text) },
+        }),
+      },
+    }),
     title: localizeText(lesson.title, m),
     scene: localizeText(lesson.scene, m),
     check: localizeQuestion(lesson.check, m),
@@ -185,5 +194,14 @@ export function storedMoney(): ModuleMoney {
     return moduleMoney(packById(parseGame(localStorage.getItem(gameKey)).country));
   } catch {
     return moduleMoney();
+  }
+}
+
+/** País elegido en el juego («neutro» si no hay ninguno). */
+export function storedCountry(): string {
+  try {
+    return parseGame(localStorage.getItem(gameKey)).country;
+  } catch {
+    return "neutro";
   }
 }

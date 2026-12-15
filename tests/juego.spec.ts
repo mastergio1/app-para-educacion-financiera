@@ -31,6 +31,8 @@ test("el inicio muestra la racha, la meta del día y el siguiente módulo de la 
   // En la primera visita solo se ve la primera lección; lo demás está a un toque.
   await expect(today.getByRole("link", { name: /Empieza aquí/ })).toBeVisible();
   await expect(today.getByRole("link", { name: /Cofre semanal/ })).toBeHidden();
+  // El título de la página es «Tu día», no el módulo destacado.
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Empieza tu racha hoy");
   await today.getByText("Prefiero explorar: ver todo lo de hoy").click();
   await expect(today.getByRole("link", { name: /Continuar mi ruta/ })).toContainText(
     "Módulo 1: ¿Dónde está mi dinero?",
@@ -310,7 +312,7 @@ test.describe("primera lección desde un teléfono en Colombia", () => {
     // 7: el total en dólares se escribe; un error típico dice cuál fue.
     await expect(page.getByLabel("Total en dólares")).toHaveAttribute("inputmode", "decimal");
     await page.getByRole("button", { name: "Comprobar" }).click();
-    await expect(page.getByRole("alert")).toContainText("Escribe solo la cifra en dólares");
+    await expect(page.getByRole("alert")).toContainText("Escribe una sola cifra en dólares");
     await page.getByLabel("Total en dólares").fill("US$ 210");
     await page.getByRole("button", { name: "Comprobar" }).click();
     await expect(page.locator(".feedback")).toContainText("US$210");
@@ -363,8 +365,31 @@ test.describe("primera lección desde un teléfono en Colombia", () => {
     await expect(page.locator(".round-head")).toContainText("7 DE 7");
     await page.getByLabel("Total en dólares").fill("190");
     await page.getByRole("button", { name: "Comprobar" }).click();
+    // Primer error: pista y otro intento, como Brilliant.
+    await expect(page.getByRole("alert")).toContainText("Casi. Te faltó sumar el pago de US$20");
+    await expect(page.getByLabel("Total en dólares")).toHaveAttribute("aria-invalid", "true");
+    await page.getByRole("button", { name: "Comprobar" }).click();
     await expect(page.locator(".feedback")).toContainText("Escribiste US$190. Te faltó sumar el pago de US$20");
     await expect(page.getByLabel("Total en dólares")).toBeDisabled();
+    // La corrección queda a la vista, por encima del botón fijo.
+    const feedback = await page.locator(".feedback").boundingBox();
+    const next = await page.getByRole("button", { name: /Ver resultado/ }).boundingBox();
+    expect(feedback!.y + feedback!.height).toBeLessThanOrEqual(next!.y + 1);
+  });
+
+  test("sumar pesos y dólares sin convertir tiene su propio aviso", async ({ page }) => {
+    await page.addInitScript(() => {
+      localStorage.setItem("rubicon:juego:v1", JSON.stringify({ version: 1, country: "co", onboarded: true }));
+      if (!sessionStorage.getItem("rubicon:empieza"))
+        sessionStorage.setItem("rubicon:empieza", JSON.stringify({ day: "2026-12-14", step: 7, right: 4, guess: "cash" }));
+    });
+    await page.goto("/?hoy=2026-12-14#empieza");
+    await page.getByLabel("Total en dólares").fill("640.050");
+    await page.getByRole("button", { name: "Comprobar" }).click();
+    await expect(page.getByRole("alert")).toContainText("Sumaste cifras en monedas distintas");
+    await page.getByLabel("Total en dólares").fill("210");
+    await page.getByRole("button", { name: "Comprobar" }).click();
+    await expect(page.locator(".feedback")).toContainText("¡Bien!");
   });
 });
 

@@ -184,24 +184,74 @@
   color: #7a4a2f;
   font-style: italic;
 }
+.lesson-table tr.has-bar th,
+.lesson-table tr.has-bar td {
+  border-top: 1px solid #e1e6da;
+  padding-bottom: 0.15rem;
+}
+.lesson-table tr.bar-row td {
+  border-top: 0;
+  padding-top: 0;
+  padding-bottom: 0.55rem;
+  text-align: left;
+}
+/* Barra a todo el ancho de la fila; el gasto va en otro color, como umbral. */
 .lesson-bar {
   display: block;
-  height: 0.4rem;
-  margin: 0.3rem 0 0 auto;
-  border-radius: 0.2rem;
+  height: 0.55rem;
+  border-radius: 0.3rem;
   background: #698565;
 }
-.lesson-takeaway {
+.lesson-table tr.bar-row.is-limit td {
+  background: #f3ecd9;
+}
+.lesson-table tr.bar-row.is-limit .lesson-bar {
+  background: #a8741a;
+}
+.lesson-table.is-scrolling {
+  background:
+    linear-gradient(to left, rgba(23, 58, 46, 0.18), transparent 1.2rem) right / 1.2rem 100% no-repeat local,
+    #fbfcf8;
+}
+/* La cifra final: grande, por encima del estilo general de .calculation strong. */
+.calculation .lesson-takeaway {
   margin: 1rem 0;
   padding: 0.9rem 1.1rem;
   border-radius: 0.75rem;
   background: #173a2e;
   color: #f7f4ea;
 }
-.lesson-takeaway strong {
+.calculation .lesson-takeaway p {
+  margin: 0;
+}
+.calculation .lesson-takeaway strong {
   display: block;
-  font-size: 1.8rem;
+  font-size: 1.9rem;
   line-height: 1.1;
+  color: #f7f4ea;
+}
+.calculation .lesson-takeaway.is-versus {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1rem;
+}
+.calculation .lesson-takeaway.is-versus p + p {
+  border-left: 1px solid rgba(247, 244, 234, 0.35);
+  padding-left: 1rem;
+}
+.course-work .lesson-help {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-top: 0.75rem;
+}
+.course-work .lesson-help button {
+  min-height: 2.75rem;
+}
+.lesson-solved {
+  margin: 0 0 0.25rem;
+  font-weight: 700;
+  color: #2f6b3a;
 }
 .course-work .case-rate {
   font-size: 0.9rem;
@@ -224,4 +274,8 @@
 .lesson-table.is-wide th:last-child,
 .lesson-table.is-wide td:last-child {
   padding-right: 0.7rem;
+}
+.calculation .lesson-takeaway.is-versus strong {
+  font-size: 1.6rem;
+  white-space: nowrap;
 }

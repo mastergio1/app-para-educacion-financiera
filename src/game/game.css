@@ -113,7 +113,8 @@
   gap: 12px;
   align-items: center;
 }
-.today h2 {
+.today h2,
+.today h1#today-title {
   margin: 6px 0 0;
   font-size: 1.35rem;
   line-height: 1.2;
@@ -1227,4 +1228,35 @@
   min-height: 2.75rem;
   font-size: 1.25rem;
   padding: 0.3rem 0.6rem;
+}
+.home-more {
+  margin: 1rem 0;
+}
+.home-more > summary {
+  cursor: pointer;
+  min-height: 2.75rem;
+  padding: 0.6rem 0;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+/* La corrección queda por encima del botón fijo «Siguiente». */
+.round .feedback {
+  scroll-margin-bottom: 92px;
+}
+.round .typed-hint {
+  color: #7a4a2f;
+  font-weight: 600;
+}
+/* Objetivos táctiles de al menos 44 px */
+.quests-title {
+  min-height: 44px;
+}
+.time input[type="time"] {
+  min-height: 44px;
+}
+.hero .reason-entry {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
 }

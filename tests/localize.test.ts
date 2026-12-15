@@ -157,7 +157,7 @@ test("las tablas de las lecciones nuevas salen en la moneda y el formato del paÃ
   const co = moduleMoney(packById("co"));
   const monedas = localizeCourse(courses.find((u) => u.id === "monedas")!, co);
   const remesa = monedas.lessons.find((l) => l.visual)!;
-  assert.deepEqual(remesa.visual!.rows[1].cells.map(plain), ["Tasa que aplica", "COP 4.000 por US$", "COP 3.680 por US$"]);
+  assert.deepEqual(remesa.visual!.rows[1].cells.map(plain), ["Tasa que aplica (por US$)", "COP 4.000", "COP 3.680"]);
   const mx = moduleMoney(packById("mx"));
   const deudas = localizeCourse(courses.find((u) => u.id === "deudas")!, mx);
   const minimo = deudas.lessons.find((l) => l.title === "El pago mÃ­nimo de la tarjeta")!;

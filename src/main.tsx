@@ -415,6 +415,7 @@ function App() {
     ? "¡Lo lograste!"
     : "Por practicar";
   const titleProps = { ref: titleRef, tabIndex: -1 };
+  const firstVisit = !game.state.introDone && game.state.activeDays.length === 0;
   const moduleTitle = "Lo que ganas y lo que te queda";
   return (
     <>
@@ -483,10 +484,18 @@ function App() {
                 <p className="eyebrow">
                   <i /> APRENDE · MÓDULO 14
                 </p>
-                <h1 {...titleProps}>
-                  Lo que ganas
-                  <br />y lo que <em>te queda.</em>
-                </h1>
+                {/* En la primera visita el título de la página es «Tu día»; el módulo 14 queda como sección. */}
+                {firstVisit ? (
+                  <h2 className="hero-title" {...titleProps}>
+                    Lo que ganas
+                    <br />y lo que <em>te queda.</em>
+                  </h2>
+                ) : (
+                  <h1 {...titleProps}>
+                    Lo que ganas
+                    <br />y lo que <em>te queda.</em>
+                  </h1>
+                )}
                 <p className="dek">
                   Descubre cómo una comisión cambia tu resultado, incluso cuando
                   el rendimiento es positivo.

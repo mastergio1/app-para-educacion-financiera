@@ -92,18 +92,32 @@ test("la lección dibuja el estado de cuenta y cierra con la proyección de la d
   await page.goto(editorial + "/?hoy=2026-12-14#curso/deudas/leccion/2");
   const table = page.getByRole("table", { name: /Estado de cuenta de la tarjeta de Valeria/ });
   await expect(table).toBeVisible();
-  await expect(table.getByRole("row", { name: /Pago mínimo del mes/ })).toContainText("US$10");
+  await expect(table.getByRole("row", { name: /Pago mínimo/ })).toContainText("US$10");
   await page.getByRole("button", { name: "US$6" }).click();
+  await expect(page.locator(".lesson-solved")).toHaveText("✓ ¡Bien!");
   await expect(page.locator(".lesson-takeaway")).toContainText("26 meses");
   await expect(page.locator(".lesson-takeaway")).toContainText("US$257,99");
+  await expect(page.locator(".lesson-takeaway")).toContainText("12 meses");
+  // La cifra final se ve grande, no al tamaño del texto.
+  const size = await page.locator(".lesson-takeaway strong").first().evaluate((e) => parseFloat(getComputedStyle(e).fontSize));
+  expect(size).toBeGreaterThanOrEqual(28);
 });
 
 test("las páginas que convierten muestran la tasa de referencia de los casos", async ({ page }) => {
   await chooseCountry(page, "co");
   await page.goto(editorial + "/?hoy=2026-12-14#curso/monedas/leccion/3");
   await expect(page.locator(".case-rate")).toContainText("US$1 = COP 4.000");
-  await expect(page.getByRole("table", { name: /Los dos servicios/ })).toContainText("COP 3.680 por US$");
+  await expect(page.getByRole("table", { name: /Los dos servicios/ })).toContainText("COP 3.680");
   // Una lección sin dólares no la necesita.
   await page.goto(editorial + "/?hoy=2026-12-14#curso/deudas/leccion/2");
+  await expect(page.locator(".case-rate")).toHaveCount(0);
+});
+
+test("en España (1 € = US$1) no se muestra la línea de tasa", async ({ page }) => {
+  await page.addInitScript(() =>
+    localStorage.setItem("rubicon:juego:v1", JSON.stringify({ version: 1, country: "es", onboarded: true })),
+  );
+  await page.goto(editorial + "/?hoy=2026-12-14#curso/monedas/leccion/3");
+  await expect(page.getByRole("table", { name: /Los dos servicios/ })).toBeVisible();
   await expect(page.locator(".case-rate")).toHaveCount(0);
 });

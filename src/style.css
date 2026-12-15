@@ -578,3 +578,16 @@ footer {
   display: block;
   margin-top: 0.5rem;
 }
+/* Primera visita: el módulo 14 baja a sección para no competir con «Empieza aquí». */
+.hero-title {
+  font-size: clamp(32px, 7vw, 48px);
+  line-height: 1.05;
+  letter-spacing: -0.05em;
+  font-weight: 570;
+  margin-bottom: 18px;
+}
+.hero-title em {
+  font-family: Georgia, serif;
+  font-weight: 400;
+  color: #4e6948;
+}

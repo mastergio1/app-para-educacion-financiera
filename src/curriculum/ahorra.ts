@@ -131,7 +131,7 @@ export const ahorra: CourseUnit[] = [
   {
     id: "monedas",
     objective:
-      "Comparar conservar bolívares, convertir hoy o convertir después, con tasas fechadas y el precio de la meta, y medir el costo real de cambiar o enviar dinero: comisión fija más margen en la tasa.",
+      "Comparar conservar bolívares, convertir hoy o convertir después, con tasas fechadas y el precio de la meta, y medir el costo real de cambiar, enviar o recibir dinero: comisión fija más margen en la tasa.",
     lessons: [
       l(
         "Separar inflación y valor nominal",
@@ -166,8 +166,8 @@ export const ahorra: CourseUnit[] = [
       ),
       visual(
         l(
-        "El costo real del dinero que llega de afuera",
-        "En una simulación del 14 de diciembre de 2026, a Rosa le llegan US$100 desde el exterior: un envío de su hermana, que trabaja en otro país, y los quiere en moneda local. La tasa de referencia del día es Bs 50 por US$. El servicio A cobra US$3 de comisión y convierte a esa tasa. El servicio B no cobra comisión, pero convierte a Bs 46 por US$.",
+        "El costo real de recibir dinero del exterior",
+        "En una simulación del 7 de diciembre de 2026, la hermana de Rosa, que trabaja en otro país, le envía US$100, y Rosa quiere recibirlos en moneda local. La tasa de referencia del día es Bs 50 por US$. El servicio A descuenta US$3 de comisión de los US$100 y convierte el resto a esa tasa. El servicio B no cobra comisión, pero convierte a Bs 46 por US$.",
         q(
           "¿Con qué servicio recibe más Rosa?",
           "A: llegan Bs 4.850 frente a Bs 4.600.",
@@ -180,20 +180,20 @@ export const ahorra: CourseUnit[] = [
               "¿Descontaste los US$3 de comisión antes de convertir?",
           },
         ),
-        "A entrega (100 − 3) × {tasa:50} = Bs 4.850 y B, 100 × {tasa:46} = Bs 4.600. La «comisión cero» de B esconde un margen de Bs 400 en la tasa, unos US$8, frente a los US$3 visibles de A.",
+        "A entrega (100 − 3) × {tasa:50} = Bs 4.850 y B, 100 × {tasa:46} = Bs 4.600. La «comisión cero» de B esconde un margen de Bs 400 en la tasa, es decir, US$8, frente a los US$3 visibles de A.",
       ),
         {
           caption: "Los dos servicios, para US$100",
           columns: ["", "Servicio A", "Servicio B"],
           rows: [
             { cells: ["Comisión", "US$3", "US$0"] },
-            { cells: ["Tasa que aplica", "Bs 50 por US$", "Bs 46 por US$"] },
-            { cells: ["Tasa de referencia", "Bs 50 por US$", "Bs 50 por US$"], tone: "limit" },
+            { cells: ["Tasa que aplica (por US$)", "Bs 50", "Bs 46"], tone: "limit" },
+            { cells: ["Tasa de referencia (por US$)", "Bs 50", "Bs 50"] },
           ],
         },
         {
           figure: "US$8",
-          text: "es lo que cobra de verdad el servicio «sin comisión», escondido en la tasa: casi el triple de los US$3 visibles de A.",
+          text: "es lo que cobra de verdad el servicio «sin comisión», escondido en la tasa: casi tres veces los US$3 visibles de A.",
         },
       ),
     ],
@@ -307,7 +307,7 @@ export const ahorra: CourseUnit[] = [
       ),
         {
           caption: "Lo que cobró Inés, ya descontados sus costos",
-          columns: ["Mes", "Ingreso"],
+          columns: ["", "Monto"],
           rows: [
             { cells: ["Hace tres meses", "US$420"], bar: 420 / 510 },
             { cells: ["Hace dos meses", "US$510"], bar: 1 },
@@ -317,7 +317,7 @@ export const ahorra: CourseUnit[] = [
         },
         {
           figure: "US$210",
-          text: "cobró por encima de su base de US$360 en estos tres meses: es el colchón para el próximo mes flojo.",
+          text: "cobró por encima de su base de US$360 en estos tres meses. Si aparta lo que pase de la base, como esos US$210, arma un colchón para los meses flojos.",
         },
       ),
       l(
