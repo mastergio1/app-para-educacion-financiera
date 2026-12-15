@@ -131,7 +131,7 @@ export const ahorra: CourseUnit[] = [
   {
     id: "monedas",
     objective:
-      "Comparar conservar bolívares, convertir hoy o convertir después, con tasas fechadas, costo de cambio y precio de la meta.",
+      "Comparar conservar bolívares, convertir hoy o convertir después, con tasas fechadas y el precio de la meta, y medir el costo real de cambiar o enviar dinero: comisión fija más margen en la tasa.",
     lessons: [
       l(
         "Separar inflación y valor nominal",
@@ -165,19 +165,21 @@ export const ahorra: CourseUnit[] = [
         "Bs 3.000 ÷ {tasa:60} = US$50. El día 7 eran US$60. Estas dos cotizaciones solo describen este escenario.",
       ),
       l(
-        "Incluir comisiones de conversión",
-        "En el caso del 7 de diciembre de 2026 cambias Bs 1.000 a Bs 50 por dólar y se descuentan US$2 del resultado.",
+        "El costo real de enviar dinero",
+        "En una simulación del 14 de diciembre de 2026, Rosa envía US$100 a su familia. La tasa de referencia del día es Bs 50 por US$. El servicio A cobra US$3 de comisión y convierte a esa tasa. El servicio B no cobra comisión, pero convierte a Bs 46 por US$.",
         q(
-          "¿Cuántos dólares recibes?",
-          "US$18",
-          ["US$20", "US$19,96"],
-          "Convierte primero y descuenta el cargo en la moneda indicada.",
+          "¿Con qué servicio recibe más su familia?",
+          "A: llegan Bs 4.850 frente a Bs 4.600.",
+          ["B, porque no cobra comisión.", "A: llegan Bs 4.997."],
+          "Calcula cuánto llega en moneda local con cada servicio: descuenta la comisión y usa la tasa que de verdad aplica cada uno.",
           {
-            US$20: "¿En qué momento descontaste los US$2 de cargo?",
-            "US$19,96": "¿El cargo está expresado en bolívares o en dólares?",
+            "B, porque no cobra comisión.":
+              "¿Cuánto en moneda local entrega B por cada dólar, comparado con la tasa de referencia?",
+            "A: llegan Bs 4.997.":
+              "¿Los US$3 de comisión se descuentan en dólares o en moneda local?",
           },
         ),
-        "Bs 1.000 ÷ {tasa:50} = US$20 brutos. Después de US$2 de comisión quedan US$18. La operación inversa podría tener otro precio y otro costo.",
+        "A entrega (100 − 3) × {tasa:50} = Bs 4.850 y B, 100 × {tasa:46} = Bs 4.600. La «comisión cero» de B esconde un margen de Bs 400 en la tasa, unos US$8, frente a los US$3 visibles de A.",
       ),
     ],
     cases: [
@@ -251,7 +253,7 @@ export const ahorra: CourseUnit[] = [
   {
     id: "disciplina",
     objective:
-      "Diseñar un plan semanal que proteja lo necesario y ajustar un hábito tras observar un cambio real de ingreso.",
+      "Diseñar un plan semanal o mensual que proteja lo necesario aunque el ingreso varíe, y ajustar un hábito tras observar un cambio real de ingreso.",
     lessons: [
       l(
         "Reconocer gastos impulsivos",
@@ -271,24 +273,21 @@ export const ahorra: CourseUnit[] = [
         "Escribe la compra y espera hasta revisar el saldo destinado al transporte. El plazo de la oferta no cambia el costo de llegar al trabajo.",
       ),
       l(
-        "Diseñar un hábito de ahorro",
-        "Los cobros llegan en días distintos. Quieres separar parte del excedente sin tocar alquiler ni comida.",
+        "Presupuestar con ingresos de apps",
+        "Inés hace repartos con una app. En los últimos tres meses cobró US$420, US$510 y US$360, ya descontados combustible y mantenimiento. Sus gastos necesarios suman US$330 al mes y va a armar el presupuesto del mes próximo.",
         q(
-          "¿Qué regla se puede repetir al cobrar?",
-          "Revisar gastos necesarios y separar una parte del excedente.",
-          [
-            "Apartar siempre lo mismo aunque falte comida.",
-            "Contar cada promesa de pago como ahorro.",
-          ],
-          "Ancla la acción a un cobro que sí ocurrió.",
+          "¿Qué ingreso usa como base para ese presupuesto?",
+          "US$360, su mes más bajo.",
+          ["US$510, su mejor mes.", "US$430, el promedio de los tres meses."],
+          "Busca una cifra que haya llegado en los tres meses, no solo en algunos.",
           {
-            "Apartar siempre lo mismo aunque falte comida.":
-              "¿Qué harías en una semana en que el cobro apenas alcanza para comida?",
-            "Contar cada promesa de pago como ahorro.":
-              "¿Puedes separar hoy un pago que todavía no llegó?",
+            "US$510, su mejor mes.":
+              "Si el próximo mes trae menos pedidos, ¿qué gastos planeados sobre US$510 quedarían sin dinero?",
+            "US$430, el promedio de los tres meses.":
+              "¿En cuántos de los tres meses cobró menos que US$430?",
           },
         ),
-        "Por ejemplo, al cobrar US$20 y reservar US$16 necesarios quedan US$4. Separar US$2 deja un margen de US$2 para otros usos.",
+        "Con una base de US$360 cubre los US$330 necesarios y deja US$30 de margen aunque el mes sea flojo. Lo que entre por encima de la base, como US$150 en un mes de US$510, va primero a un colchón para los meses bajos y después a sus metas.",
       ),
       l(
         "Revisar un plan semanal",

@@ -5,7 +5,7 @@ export const organiza: CourseUnit[] = [
   {
     id: "presupuesto-mensual",
     objective:
-      "Construir un presupuesto que cubra las obligaciones con dinero disponible y asignar el saldo restante sin déficit.",
+      "Construir un presupuesto que cubra las obligaciones con dinero disponible, incluidos los cargos recurrentes pequeños, y asignar el saldo restante sin déficit.",
     lessons: [
       l(
         "Registrar ingresos",
@@ -23,20 +23,24 @@ export const organiza: CourseUnit[] = [
         "Anota US$55 como entrada de este mes. Los US$25 van en la previsión del siguiente. Si llegan antes, actualiza el registro una sola vez.",
       ),
       l(
-        "Agrupar gastos y fijar límites",
-        "La familia cuenta con US$90. Destina US$40 al alquiler y US$30 a comida. Quiere separar US$8 para reponer una herramienta.",
+        "Las suscripciones hormiga",
+        "Sara fijó US$20 al mes para entretenimiento. En su estado de cuenta ve cuatro cargos: series por streaming US$9, música US$6, almacenamiento en la nube US$3 y otra plataforma de video de US$8 que no abre desde hace dos meses.",
         q(
-          "¿Qué límite deja para salidas?",
-          "US$12",
-          ["US$20", "US$28"],
-          "Reserva primero el alquiler, la comida y la herramienta.",
+          "¿Qué ajuste deja sus cargos dentro del límite?",
+          "Cancelar la plataforma que no usa: quedan US$18.",
+          [
+            "Ninguno: cada cargo es menor que US$20.",
+            "Cancelar la nube, que es el cargo más pequeño.",
+          ],
+          "Suma los cargos del mes y compara el total con el límite, no cada cargo por separado.",
           {
-            US$20: "¿Ya apartaste los US$8 para la herramienta?",
-            US$28:
-              "Si gastas US$28 en salidas, ¿alcanza lo que queda para alquiler, comida y herramienta?",
+            "Ninguno: cada cargo es menor que US$20.":
+              "Si sumas los cuatro cargos del mes, ¿caben en US$20?",
+            "Cancelar la nube, que es el cargo más pequeño.":
+              "Sin los US$3 de la nube, ¿cuánto suman los cargos que quedan?",
           },
         ),
-        "Los compromisos suman US$78. Quedan US$12. El alquiler es fijo en este caso y la comida puede variar: si sube, toca revisar el límite.",
+        "Los cuatro cargos suman US$26, US$6 por encima del límite, y en un año serían US$312. Sin la plataforma que no usa quedan US$18 y todavía le sobran US$2 dentro del límite.",
       ),
       l(
         "Leer el flujo de caja mensual",
@@ -136,38 +140,42 @@ export const organiza: CourseUnit[] = [
   {
     id: "deudas",
     objective:
-      "Comparar dos préstamos por el total pagado y comprobar si las cuotas caben en el presupuesto.",
+      "Comparar formas de financiar una compra por el total pagado y comprobar si sus cuotas, sumadas a las que ya existen, caben en el presupuesto de los próximos meses.",
     lessons: [
       l(
-        "Capital de un préstamo",
-        "Luis recibe Bs 900 y acuerda devolver Bs 990 en un pago. No hay otros cargos.",
+        "Cuotas sin interés que sí cuestan",
+        "Mario quiere unos audífonos de US$120 en una tienda en línea: cuatro cuotas mensuales de US$30 «sin interés». Durante esos cuatro meses ya paga otras dos compras a cuotas, de US$25 y US$20. Después de sus gastos fijos le quedan US$60 libres al mes. El contrato cobra US$7 por cada cuota atrasada.",
         q(
-          "¿Cuánto capital recibió?",
-          "Bs 900",
-          ["Bs 990", "Bs 90"],
-          "Identifica el monto entregado al inicio.",
+          "¿Qué debería ver Mario antes de aceptar?",
+          "Las tres cuotas sumarían US$75 al mes y solo tiene US$60 libres.",
+          [
+            "Nada más: sin interés, pagará exactamente US$120.",
+            "Que la cuota de US$30 cabe en sus US$60 libres.",
+          ],
+          "Suma todas las cuotas que salen el mismo mes y compáralas con lo que te queda libre.",
           {
-            "Bs 990": "¿Los Bs 990 se entregan al inicio o se pagan al final?",
-            "Bs 90":
-              "¿Los Bs 90 representan el dinero prestado o el costo adicional?",
+            "Nada más: sin interés, pagará exactamente US$120.":
+              "¿Qué otras cuotas salen cada mes de los mismos US$60 libres?",
+            "Que la cuota de US$30 cabe en sus US$60 libres.":
+              "¿Cuánto queda de los US$60 después de las dos cuotas que ya paga?",
           },
         ),
-        "El capital es Bs 900. Los Bs 90 adicionales son el costo de financiarse en el período pactado.",
+        "Con la nueva compra las cuotas suman US$75 y faltarían US$15 cada mes; si por eso se atrasa una cuota, los audífonos ya cuestan US$127. «Sin interés» no significa «sin costo»: cada plan compromete ingresos que Mario aún no cobra.",
       ),
       l(
-        "Cómo se calculan los intereses",
-        "Un préstamo ficticio cobra 2 % mensual de interés simple sobre US$100 durante tres meses, sin amortizaciones intermedias.",
+        "El pago mínimo de la tarjeta",
+        "Valeria debe US$200 en su tarjeta de crédito y no hará compras nuevas. En este caso ficticio, el saldo pendiente paga 2 % mensual de interés y el pago mínimo del mes es US$10.",
         q(
-          "¿Cuánto interés acumula?",
+          "Si paga solo el mínimo, ¿cuánto baja su deuda este mes?",
           "US$6",
-          ["US$2", "US$106"],
-          "Calcula un mes y repite tres veces sobre el mismo capital.",
+          ["US$10", "US$4"],
+          "Calcula primero el interés del mes sobre los US$200 y réstalo del pago.",
           {
-            US$2: "¿Los US$2 corresponden a un mes o a los tres?",
-            US$106: "¿Qué parte de esos US$106 ya pertenecía al capital?",
+            "US$10": "¿Qué parte de esos US$10 se va en el interés del mes?",
+            "US$4": "¿Los US$4 son lo que baja la deuda o lo que cuesta sostenerla un mes?",
           },
         ),
-        "US$100 × 0,02 × 3 = US$6. Se pagan US$106 en total. Si la tasa fuera sobre saldo insoluto, habría que conocer los pagos de capital.",
+        "El interés es US$200 × 0,02 = US$4, así que de los US$10 solo US$6 reducen la deuda, que queda en US$194. Pagar más que el mínimo hace que una parte mayor de cada pago baje la deuda.",
       ),
       l(
         "Comparar el costo total",
