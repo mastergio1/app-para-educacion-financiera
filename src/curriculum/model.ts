@@ -15,6 +15,8 @@ export interface Numeric {
   label: string;
   answer: number;
   hint: string;
+  /** La cifra se pide en la moneda local del país: se lee con sus separadores y decimales. */
+  local?: boolean;
 }
 export interface StudyCase {
   title: string;

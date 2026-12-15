@@ -41,7 +41,7 @@ export const aprende: CourseUnit[] = [
               "¿Hay cinco títulos ofrecidos a un precio que admita el comprador?",
           },
         ),
-        "Como 11 es menor que 12, las órdenes no coinciden. Registrar una intención de compra no significa que se haya ejecutado.",
+        "Como Bs 11 es menor que Bs 12, las órdenes no coinciden. Registrar una intención de compra no significa que se haya ejecutado.",
       ),
       l(
         "Cómo se forma el precio de una operación",

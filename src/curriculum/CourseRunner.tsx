@@ -8,6 +8,8 @@ import { courseProgress } from "./catalog";
 import { RelatedLabs } from "./Curriculum";
 import type { CourseProps } from "./Curriculum";
 import { parseCents } from "../fees";
+import { localizeCourse, localizeQuestion, storedMoney } from "./localize";
+import type { ModuleMoney } from "../localMoney";
 
 function LessonWork({
   lesson,
@@ -79,10 +81,12 @@ function Challenge({
   item,
   next,
   complete,
+  money,
 }: {
   item: StudyCase;
   next: string;
   complete: () => void;
+  money: ModuleMoney;
 }) {
   const [answers, setAnswers] = useState<Response>({
     decision: "",
@@ -121,18 +125,21 @@ function Challenge({
   function submit(event: FormEvent) {
     event.preventDefault();
     if (step === "decide") {
-      const value = item.numeric ? parseCents(raw) : null;
+      // Una cifra en moneda local se lee con los separadores y decimales del país.
+      const local = item.numeric?.local;
+      const unit = local && money.decimals === 0 ? 1 : 100;
+      const value = item.numeric ? (local ? money.parse(raw) : parseCents(raw)) : null;
       if (!answers.decision || (item.numeric && value === null)) {
         setError(
           item.numeric
-            ? "Elige una decisión y escribe una cifra con hasta dos decimales."
+            ? `Elige una decisión y escribe una cifra ${local ? money.inputRule : "con hasta dos decimales"}.`
             : "Elige una decisión para continuar.",
         );
         return;
       }
       setAnswers((a) => ({
         ...a,
-        number: value === null ? null : value / 100,
+        number: value === null ? null : value / unit,
       }));
       setError("");
       setStep("explain");
@@ -202,8 +209,10 @@ function Challenge({
                     }}
                   />
                   <small id="case-format">
-                    Usa coma o punto. Para pérdidas o deudas netas puedes
-                    escribir el signo menos.
+                    {item.numeric.local
+                      ? `Escribe la cifra en ${money.plural}, ${money.inputRule}, sin el símbolo.`
+                      : "Usa coma o punto."}{" "}
+                    Para pérdidas o deudas netas puedes escribir el signo menos.
                   </small>
                 </div>
               )}
@@ -236,7 +245,8 @@ export function CourseRunner({
   save,
   titleRef,
 }: CourseProps) {
-  const course = courses.find((m) => m.id === entry.id)!;
+  const [money] = useState(storedMoney);
+  const course = localizeCourse(courses.find((m) => m.id === entry.id)!, money);
   const progress = courseProgress(entry, marks);
   const lessonNumber = /^leccion\/[1-3]$/.test(section)
     ? Number(section.at(-1))
@@ -244,7 +254,8 @@ export function CourseRunner({
   const assessment = section === "reto/a" || section === "reto/b";
   const variant = section === "reto/b" ? 1 : 0;
   const lesson = course.lessons[lessonNumber - 1];
-  const extra = section === "profundizar" ? deepen[entry.id] : null;
+  const extra =
+    section === "profundizar" && deepen[entry.id] ? localizeQuestion(deepen[entry.id], money) : null;
   const title = extra
     ? "Profundizar con otro supuesto"
     : lesson
@@ -291,6 +302,7 @@ export function CourseRunner({
       ) : assessment ? (
         <Challenge
           item={course.cases[variant]}
+          money={money}
           next={entry.route + (variant ? "/reto/a" : "/reto/b")}
           complete={() => save(entry.prefix + "mastered")}
         />

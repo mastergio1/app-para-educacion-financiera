@@ -47,7 +47,7 @@ export const deepen: Record<string, Question> = {
       "Solo el operador por su tasa más alta.",
       "Las dos dejan al menos Bs 990.",
     ],
-    "El operador entrega 20 × 55 − 150 = Bs 950.",
+    "El operador entrega 20 × {tasa:55} − Bs 150 = Bs 950.",
   ),
   disciplina: q(
     "Dos semanas dejaron excedentes de US$8 y US$0. ¿Qué registro distingue disciplina de capacidad para ahorrar?",

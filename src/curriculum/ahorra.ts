@@ -162,7 +162,7 @@ export const ahorra: CourseUnit[] = [
               "Si Bs 60 compran un dólar, ¿debes agrupar o multiplicar los Bs 3.000?",
           },
         ),
-        "3.000 ÷ 60 = US$50. El día 7 eran US$60. Estas dos cotizaciones solo describen este escenario.",
+        "Bs 3.000 ÷ {tasa:60} = US$50. El día 7 eran US$60. Estas dos cotizaciones solo describen este escenario.",
       ),
       l(
         "Incluir comisiones de conversión",
@@ -177,7 +177,7 @@ export const ahorra: CourseUnit[] = [
             "US$19,96": "¿El cargo está expresado en bolívares o en dólares?",
           },
         ),
-        "Bs 1.000 ÷ 50 = US$20 brutos. Después de US$2 de comisión quedan US$18. La operación inversa podría tener otro precio y otro costo.",
+        "Bs 1.000 ÷ {tasa:50} = US$20 brutos. Después de US$2 de comisión quedan US$18. La operación inversa podría tener otro precio y otro costo.",
       ),
     ],
     cases: [
@@ -205,11 +205,11 @@ export const ahorra: CourseUnit[] = [
           ["No, pediría Bs 6.300.", "Solo si eliminas la comisión de hoy."],
           "El pago directo se calcula con el nuevo precio del dólar en la tienda.",
         ),
-        "Pagar en bolívares requiere 105 × 60 = Bs 6.300. Cambiar hoy deja US$119. Cambiar el día 14 deja US$99.",
+        "Pagar en bolívares requiere 105 × {tasa:60} = Bs 6.300. Cambiar hoy deja US$119. Cambiar el día 14 deja US$99.",
         amount(
           "Dólares netos si esperas para cambiar",
           99,
-          "Divide Bs 6.000 por 60 y resta US$1.",
+          "Divide Bs 6.000 por {tasa:60} y resta US$1.",
         ),
       ),
       exercise(
@@ -239,11 +239,11 @@ export const ahorra: CourseUnit[] = [
           ],
           "Compara cada saldo final con el nuevo precio.",
         ),
-        "Conservar deja Bs 9.000. Cambiar hoy y vender después deja 98 × 75 = Bs 7.350. Cambiar el día 8 entrega US$118 y revenderlos deja Bs 8.850.",
+        "Conservar deja Bs 9.000. Cambiar hoy y vender después deja 98 × {tasa:75} = Bs 7.350. Cambiar el día 8 entrega US$118 y revenderlos deja Bs 8.850.",
         amount(
           "US$ netos que recibirías al cambiar el día 8",
           118,
-          "Divide 9.000 por 75 y resta el cargo en dólares.",
+          "Divide Bs 9.000 por {tasa:75} y resta el cargo en dólares.",
         ),
       ),
     ],

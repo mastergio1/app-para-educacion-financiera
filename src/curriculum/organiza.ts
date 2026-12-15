@@ -238,7 +238,7 @@ export const organiza: CourseUnit[] = [
           "Si dispone de Bs 550 cada mes y busca el menor total, ¿qué elegiría?",
           "A",
           ["B", "Ambos cuestan igual."],
-          "Calcula 2 × 540 y 4 × 280.",
+          "Calcula 2 × Bs 540 y 4 × Bs 280.",
         ),
         "B cuesta Bs 1.120 en total frente a Bs 1.080 de A. Con Bs 300 solo B cabe. Con Bs 550 puede escoger A y ahorrarse Bs 40.",
         amount(
@@ -366,7 +366,7 @@ export const organiza: CourseUnit[] = [
           ["El patrimonio aumenta Bs 200.", "Desaparece toda la deuda."],
           "Anota tanto la salida de la cuenta como la reducción de deuda.",
         ),
-        "1.200 − 1.500 = −Bs 300. Tras pagar: 1.000 − 1.300 = −Bs 300.",
+        "Bs 1.200 − Bs 1.500 = −Bs 300. Tras pagar: Bs 1.000 − Bs 1.300 = −Bs 300.",
         amount(
           "Patrimonio neto en Bs, con signo",
           -300,
