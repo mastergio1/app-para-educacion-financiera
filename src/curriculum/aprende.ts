@@ -75,8 +75,8 @@ export const aprende: CourseUnit[] = [
           "¿Por qué no se completa?",
           "La oferta de Bs 14 supera el máximo aceptado.",
           [
-            "Las órdenes grandes siempre se cancelan.",
-            "El emisor debe vender títulos nuevos.",
+            "Solo quedan cuatro títulos a Bs 12 en todo el libro.",
+            "Las órdenes de seis títulos o más siempre se cancelan.",
           ],
           "Mira el precio del siguiente vendedor.",
         ),
@@ -99,15 +99,15 @@ export const aprende: CourseUnit[] = [
         q(
           "¿Cómo queda la venta?",
           "Vende tres a Bs 15 y una unidad queda pendiente.",
-          ["Vende cuatro a Bs 14.", "Vende cuatro a Bs 13."],
+          ["Vende tres a Bs 15 y la cuarta a Bs 13.", "Vende las cuatro a Bs 14, su precio mínimo."],
           "El vendedor no acepta menos de Bs 14.",
         ),
         q(
           "¿Qué registro explica el efectivo recibido?",
           "Solo la compra de tres a Bs 15 es compatible.",
           [
-            "Se promedian primero todos los precios.",
-            "Hay ocho compradores distintos.",
+            "Se promedian Bs 15 y Bs 13 y resulta Bs 14.",
+            "Hay ocho compradores distintos que pagan desde Bs 13.",
           ],
           "La cantidad publicada es de títulos, no de personas.",
         ),
@@ -181,14 +181,14 @@ export const aprende: CourseUnit[] = [
           "¿Qué pregunta falta antes de comprometer ese efectivo?",
           "Cómo cubrir el gasto en su fecha incluso si baja el precio.",
           [
-            "Qué título suena más estable.",
-            "Cuál tuvo el mayor dividendo el año pasado.",
+            "Qué título suena más estable entre el bono y la acción.",
+            "Cuál de los dos pagó el mayor dividendo el año pasado.",
           ],
           "Separa la fecha de pago del riesgo de perder valor.",
           {
-            "Qué título suena más estable.":
+            "Qué título suena más estable entre el bono y la acción.":
               "¿Qué instrumento deja efectivo suficiente el día 30?",
-            "Cuál tuvo el mayor dividendo el año pasado.":
+            "Cuál de los dos pagó el mayor dividendo el año pasado.":
               "¿El dividendo pasado asegura un precio de venta suficiente el día del pago?",
           },
         ),
@@ -218,8 +218,8 @@ export const aprende: CourseUnit[] = [
           "Si el gasto pasara al día 60, sin reventa ni otras entradas, ¿cómo quedaría el plan?",
           "Ningún instrumento asegura un cobro suficiente para esa fecha.",
           [
-            "El papel vencería automáticamente el día 60.",
-            "El bono pagaría una parte al día 60.",
+            "El papel comercial vencería automáticamente el día 60.",
+            "El bono adelantaría una parte de sus US$112 al día 60.",
           ],
           "Revisa si cambió la fecha del instrumento.",
         ),
@@ -243,8 +243,8 @@ export const aprende: CourseUnit[] = [
           "¿Qué dato sostiene tu decisión?",
           "El gasto puede llegar antes de cualquier retiro o venta.",
           [
-            "La renta fija siempre pierde.",
-            "La empresa repartirá al menos US$4.",
+            "La renta fija siempre pierde frente al efectivo guardado.",
+            "La empresa repartirá al menos US$4 antes del día 20.",
           ],
           "La pregunta se refiere a liquidez en una fecha concreta.",
         ),
@@ -328,8 +328,8 @@ export const aprende: CourseUnit[] = [
           "¿Cómo evaluarías la exposición a Cacao?",
           "Mirar el peso dentro del primer fondo y su peso en la cartera.",
           [
-            "Usar 60 % para toda la cartera.",
-            "Dividir en tres por haber tres empresas.",
+            "Usar el 60 % del primer fondo como peso de toda la cartera.",
+            "Dividir la cartera en tres partes iguales por las tres empresas.",
           ],
           "Sigue el dinero desde la cartera hasta cada tenencia.",
         ),
@@ -345,7 +345,7 @@ export const aprende: CourseUnit[] = [
         q(
           "Si el segundo fondo también pasara a tener 60 % en Cacao, ¿qué ocurriría?",
           "Cacao representaría 60 % de la cartera.",
-          ["Seguiría siendo 30 %.", "Pasaría a 120 %."],
+          ["Seguiría siendo 30 % de la cartera.", "Cacao pasaría a 120 % de la cartera."],
           "Suma las dos mitades expuestas.",
         ),
         "0,50 × 60 % + 0,50 × 0 % = 30 %. Con la misma posición en ambos fondos habría más concentración.",
@@ -439,12 +439,12 @@ export const aprende: CourseUnit[] = [
         q(
           "¿Qué dato buscarías para saber si produjo más?",
           "Unidades producidas en períodos comparables.",
-          ["Solo bolívares facturados.", "Solo el nuevo precio de lista."],
+          ["Los bolívares facturados este mes y el anterior.", "El nuevo precio de lista de cada pan."],
           "Separa cantidad de precio.",
           {
-            "Solo bolívares facturados.":
+            "Los bolívares facturados este mes y el anterior.":
               "Si cada pan cuesta más, ¿podría subir la facturación vendiendo la misma cantidad?",
-            "Solo el nuevo precio de lista.":
+            "El nuevo precio de lista de cada pan.":
               "¿Con el precio de un pan puedes saber cuántos panes salieron del horno?",
           },
         ),
@@ -459,8 +459,8 @@ export const aprende: CourseUnit[] = [
           "¿Qué lectura sostienen los datos?",
           "Sube el precio de la cesta y bajan las unidades de pan vendidas.",
           [
-            "El crédito causó por sí solo ambas variaciones.",
-            "Toda la economía produjo 10 % menos.",
+            "La subida de la tasa causó por sí sola ambas variaciones.",
+            "Toda la economía del país produjo 4 % menos en febrero.",
           ],
           "Separa observaciones locales de explicaciones causales.",
         ),
@@ -468,8 +468,8 @@ export const aprende: CourseUnit[] = [
           "¿Qué evidencia limita la conclusión?",
           "Un solo mercado y dos meses no aíslan el efecto de la tasa.",
           [
-            "La tasa fue publicada con un mes de atraso.",
-            "El índice mide el número de panes.",
+            "La tasa se publicó con un mes de atraso respecto del índice.",
+            "El índice de la cesta mide el número de panes vendidos.",
           ],
           "Revisa cobertura, unidad y período.",
         ),
@@ -477,8 +477,8 @@ export const aprende: CourseUnit[] = [
           "Si más comercios reportaran unidades y precios durante un año, ¿qué mejoraría?",
           "La comparación de actividad y precios con mayor cobertura temporal.",
           [
-            "Quedaría probada cualquier causa elegida.",
-            "La caída local desaparecería de los registros.",
+            "Quedaría probado que la tasa causó la caída en la venta de pan.",
+            "La caída local de febrero desaparecería de los registros anuales.",
           ],
           "Más observaciones amplían el contraste, pero también influyen otros factores.",
         ),
@@ -496,8 +496,8 @@ export const aprende: CourseUnit[] = [
           "¿Qué se puede afirmar sobre este taller?",
           "Facturó más bolívares por el mismo número de reparaciones.",
           [
-            "Reparó un 5 % más.",
-            "Todos los talleres crecieron al mismo ritmo.",
+            "Reparó un 5 % más porque facturó Bs 100 adicionales.",
+            "Todos los talleres del barrio crecieron al mismo ritmo.",
           ],
           "Lee el conteo físico además de la facturación.",
         ),

@@ -37,14 +37,14 @@ export const organiza: CourseUnit[] = [
           "Cancelar la plataforma que no usa: los cargos bajan a US$18.",
           [
             "Ninguno: cada cargo es menor que US$20.",
-            "Cancelar la nube, que es el cargo más pequeño.",
+            "Cancelar la nube, el cargo más pequeño: los cargos bajan a US$23.",
           ],
           "Suma los cargos del mes y compara el total con el límite, no cada cargo por separado.",
           {
             "Ninguno: cada cargo es menor que US$20.":
               "Si sumas los cuatro cargos del mes, ¿caben en US$20?",
-            "Cancelar la nube, que es el cargo más pequeño.":
-              "Sin los US$3 de la nube, ¿cuánto suman los cargos que quedan?",
+            "Cancelar la nube, el cargo más pequeño: los cargos bajan a US$23.":
+              "Con US$23 en cargos, ¿quedas dentro del límite de US$20?",
           },
         ),
         "Los cuatro cargos suman US$26, US$6 por encima del límite, y en un año serían US$312. Sin la plataforma que no usa, los cargos bajan a US$18 y todavía le sobran US$2 dentro del límite.",
@@ -103,15 +103,18 @@ export const organiza: CourseUnit[] = [
           "¿Qué cifra fija el límite?",
           "Después de esenciales y ahorro se han asignado US$112.",
           [
-            "La comida cuesta menos que la vivienda.",
-            "El ingreso coincide con los gastos esenciales.",
+            "Los esenciales suman US$100, así que quedan US$20 para ocio.",
+            "El ocio puede usar los US$120 que cobra este mes.",
           ],
           "Suma también el dinero que Ana desea separar.",
         ),
         q(
           "Si el transporte subiera US$10, ¿qué cambiarías?",
           "Eliminar ocio y bajar el ahorro a US$10 si mantiene los esenciales.",
-          ["Conservar todo el plan original.", "Subir ocio a US$18."],
+          [
+            "Conservar el ahorro de US$12 y bajar el ocio de US$8 a US$2.",
+            "Mantener el plan y cubrir los US$10 extra con el ocio de US$8.",
+          ],
           "Con el nuevo transporte quedarían US$10 tras los esenciales.",
         ),
         "Los esenciales suman US$100. Separar US$12 deja US$8 para ocio. Con US$10 más de transporte el ahorro de US$12 ya excedería en US$2 lo disponible.",
@@ -173,14 +176,14 @@ export const organiza: CourseUnit[] = [
           "¿Qué debería ver Mario antes de aceptar?",
           "Las tres cuotas sumarían US$75 al mes y solo tiene US$60 libres.",
           [
-            "Nada más: sin interés, pagará exactamente US$120.",
-            "Que la cuota de US$30 cabe en sus US$60 libres.",
+            "Nada más: «sin interés» significa que pagará exactamente US$120.",
+            "Que la cuota nueva de US$30 cabe en sus US$60 libres al mes.",
           ],
           "Suma todas las cuotas que salen el mismo mes y compáralas con lo que te queda libre.",
           {
-            "Nada más: sin interés, pagará exactamente US$120.":
+            "Nada más: «sin interés» significa que pagará exactamente US$120.":
               "¿Qué otras cuotas salen cada mes de los mismos US$60 libres?",
-            "Que la cuota de US$30 cabe en sus US$60 libres.":
+            "Que la cuota nueva de US$30 cabe en sus US$60 libres al mes.":
               "¿Cuánto queda de los US$60 después de las dos cuotas que ya paga?",
           },
         ),
@@ -272,7 +275,10 @@ export const organiza: CourseUnit[] = [
         q(
           "¿Qué comparación sostiene tu elección?",
           "A suma US$110 y su último pago de US$29 cabe.",
-          ["B suma US$19 en total.", "A entrega más capital que B."],
+          [
+            "B cuesta menos porque su cuota es de US$19.",
+            "A entrega US$108 de capital y B solo US$100.",
+          ],
           "Ambos entregan US$100 netos.",
         ),
         q(
@@ -301,8 +307,8 @@ export const organiza: CourseUnit[] = [
           "¿Por qué puede convenir ese plan pese al total?",
           "La cuota de Bs 280 cabe y la de Bs 540 excede el límite.",
           [
-            "B devuelve menos dinero en total.",
-            "Los intereses son cero en ambos.",
+            "B devuelve Bs 1.080 en total, menos que los Bs 1.120 de A.",
+            "Ninguna cuota tiene interés, así que ambas cuestan Bs 1.000.",
           ],
           "El pago más bajo y el costo más bajo pueden corresponder a planes distintos.",
         ),
@@ -479,14 +485,14 @@ export const organiza: CourseUnit[] = [
           "¿Qué harías con el código?",
           "Guardarlo y consultar por el canal oficial que ya conoces.",
           [
-            "Leerlo si el interlocutor sabe tu nombre.",
-            "Reenviarlo a quien mandó el mensaje.",
+            "Leerlo solo si quien llama ya conoce tu nombre y tu cuenta.",
+            "Reenviarlo por mensaje a quien llama para liberar la transferencia.",
           ],
           "Piensa para qué sirve el código de un solo uso.",
           {
-            "Leerlo si el interlocutor sabe tu nombre.":
-              "¿Saber tu nombre demuestra que la llamada viene del banco?",
-            "Reenviarlo a quien mandó el mensaje.":
+            "Leerlo solo si quien llama ya conoce tu nombre y tu cuenta.":
+              "¿Conocer tu nombre y tu cuenta demuestra que la llamada viene del banco?",
+            "Reenviarlo por mensaje a quien llama para liberar la transferencia.":
               "¿Cómo confirmarías quién pide el código usando un canal que elegiste tú?",
           },
         ),
@@ -521,23 +527,26 @@ export const organiza: CourseUnit[] = [
           "¿Qué acción protege el cobro?",
           "Pausar la entrega y abrir por mi cuenta la app oficial.",
           [
-            "Dar el código para acelerar el abono.",
-            "Entregar por la imagen recibida.",
+            "Dar el código para que el abono se confirme más rápido.",
+            "Entregar por la imagen, que muestra los Bs 420 exactos.",
           ],
           "Comprueba el movimiento fuera del mensaje.",
         ),
         q(
           "¿Qué evidencia sostiene la pausa?",
           "Falta el abono propio y piden un código de acceso.",
-          ["El importe es pequeño.", "El mensaje tiene un logotipo conocido."],
+          [
+            "El importe de Bs 420 es demasiado alto para una feria.",
+            "El mensaje no lleva el logotipo conocido de la entidad.",
+          ],
           "Una marca visual no autentica la operación.",
         ),
         q(
           "¿Qué permitiría dar por recibido ese pago?",
           "Un abono firme en mi cuenta que coincida en monto y referencia.",
           [
-            "Una copia más nítida de la imagen.",
-            "Una promesa por nota de voz.",
+            "Una copia más nítida de la imagen, con la referencia visible.",
+            "Una nota de voz de la compradora que confirme el monto enviado.",
           ],
           "Usa un comprobante independiente de quien quiere retirar.",
         ),
@@ -548,10 +557,10 @@ export const organiza: CourseUnit[] = [
         "Una persona dice que te pagó dos veces Bs 260 y pide devolver uno a un tercero. La app oficial muestra un solo abono de Bs 260.",
         q(
           "¿Qué haces antes de mover dinero?",
-          "Consultar con la entidad por su canal habitual y conservar la referencia.",
+          "Consultar a la entidad por su canal habitual y guardar la referencia.",
           [
-            "Transferir Bs 260 al tercero por urgencia.",
-            "Compartir la clave para que revisen.",
+            "Transferir Bs 260 al tercero ya, para no quedarte con dinero ajeno.",
+            "Compartir tu clave con la persona para que revise el doble abono.",
           ],
           "Cuenta las operaciones confirmadas en tu registro.",
         ),
@@ -565,8 +574,8 @@ export const organiza: CourseUnit[] = [
           "Si la entidad confirma un duplicado, ¿cómo procederías?",
           "Seguir el procedimiento de devolución verificado por la entidad.",
           [
-            "Pagar a cualquier número enviado por mensajería.",
-            "Entregar el código al supuesto remitente.",
+            "Devolver el monto al número que la persona envió por mensajería.",
+            "Entregar el código al remitente para que la entidad lo revierta.",
           ],
           "Confirmar el error no autentica un nuevo destinatario.",
         ),

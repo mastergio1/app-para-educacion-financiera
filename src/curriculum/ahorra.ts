@@ -74,8 +74,8 @@ export const ahorra: CourseUnit[] = [
           "¿Qué dato explica la diferencia?",
           "En el compuesto la tasa del segundo año se aplica a US$110.",
           [
-            "El compuesto empezó con más capital.",
-            "El simple aplica interés al interés.",
+            "El compuesto empezó con US$110 y el simple con US$100.",
+            "En el simple la tasa del segundo año se aplica a US$110.",
           ],
           "Reconstruye el saldo después del primer cierre.",
         ),
@@ -103,10 +103,10 @@ export const ahorra: CourseUnit[] = [
         ),
         q(
           "¿Por qué elegirlo en este caso?",
-          "Permite disponer del capital y dos intereses de US$10 en la fecha necesaria.",
+          "Deja disponibles US$220 justo al terminar el segundo año.",
           [
-            "El interés compuesto siempre da menos.",
-            "C permite retirar antes que S.",
+            "El compuesto siempre deja menos: a tres años C daría US$230.",
+            "C permite retirar antes que S, al cerrar el primer año.",
           ],
           "Distingue saldo proyectado y dinero accesible.",
         ),
@@ -211,8 +211,8 @@ export const ahorra: CourseUnit[] = [
           "¿Qué cuenta respalda la elección?",
           "El cambio de hoy deja US$119 y el pago directo costaría Bs 6.300.",
           [
-            "Los Bs 6.000 alcanzan para cualquier cotización.",
-            "El cambio del día 14 también deja US$119.",
+            "Pagar en bolívares costaría Bs 5.250, menos que tus Bs 6.000.",
+            "El cambio del día 14 también deja US$119 después de la comisión.",
           ],
           "Usa la cotización de la fecha de cada operación.",
         ),
@@ -276,12 +276,15 @@ export const ahorra: CourseUnit[] = [
         q(
           "¿Qué dato mirarías antes de decidir?",
           "Cuánto pasaje queda cubierto después de comprar.",
-          ["Cuántas personas compraron.", "Cuántos minutos quedan de oferta."],
+          [
+            "Cuántas personas ya compraron la misma oferta hoy.",
+            "Cuántos minutos quedan antes de que venza la oferta.",
+          ],
           "Relaciona la compra con una necesidad concreta.",
           {
-            "Cuántas personas compraron.":
+            "Cuántas personas ya compraron la misma oferta hoy.":
               "¿Qué cambia en tu saldo para los pasajes si compra otra persona?",
-            "Cuántos minutos quedan de oferta.":
+            "Cuántos minutos quedan antes de que venza la oferta.":
               "Cuando termine la oferta, ¿cuánto necesitas aún para llegar al trabajo?",
           },
         ),
@@ -357,7 +360,10 @@ export const ahorra: CourseUnit[] = [
         q(
           "¿Qué dato usarías el domingo para revisar el hábito?",
           "Lo cobrado, lo gastado y el aporte que efectivamente separó.",
-          ["El descuento anunciado.", "Los cobros que otras personas esperan."],
+          [
+            "Lo que habría ahorrado con el descuento de la promoción.",
+            "Lo que planeaba ahorrar, aunque no lo haya separado aún.",
+          ],
           "La revisión semanal necesita movimientos ocurridos.",
         ),
         q(
@@ -380,17 +386,17 @@ export const ahorra: CourseUnit[] = [
           "¿Qué anotaría como plan revisado?",
           "Reducir el aporte al excedente real y revisar el siguiente cobro.",
           [
-            "Mantener US$10 usando parte del transporte.",
-            "Registrar los US$14 que aún no cobró.",
+            "Mantener el aporte de US$10 usando US$4 del dinero del transporte.",
+            "Registrar como cobrados los US$14 que espera recibir más adelante.",
           ],
           "Construye el plan con los US$36 disponibles.",
         ),
         q(
           "¿Qué explica que la meta anterior necesite ajuste?",
-          "Las necesidades y el margen suman US$30.",
+          "Las necesidades y el margen suman US$30 de los US$36 cobrados.",
           [
-            "Todo ahorro exige una cuota idéntica.",
-            "El ingreso previsto equivale a efectivo.",
+            "El ahorro de US$10 debe ser idéntico todas las semanas.",
+            "Los US$50 previstos ya cuentan como dinero disponible.",
           ],
           "Suma las tres reservas.",
         ),
@@ -474,7 +480,7 @@ export const ahorra: CourseUnit[] = [
         "De enero a diciembre, Alba puede apartar US$35 mensuales sin endeudarse. Reserva US$30 mensuales de enero a abril para una matrícula de US$120. Destina mayo a diciembre a un equipo de US$240 y empieza esa segunda meta en cero. Sin intereses. Los pagos vencen al final del último mes indicado.",
         q(
           "¿Cuál plan cubre ambas fechas?",
-          "Destinar US$30 al mes a matrícula primero y US$30 al mes al equipo después.",
+          "US$30 al mes a la matrícula hasta abril y US$30 al equipo desde mayo.",
           [
             "Ahorrar todo para diciembre y pagar la matrícula entonces.",
             "Destinar US$20 en cada uno de los cuatro meses a matrícula.",
@@ -485,15 +491,18 @@ export const ahorra: CourseUnit[] = [
           "¿Qué dato muestra que la segunda meta cabe?",
           "Hay ocho aportes disponibles y el necesario es menor que US$35.",
           [
-            "Hay doce aportes para la segunda meta.",
-            "El equipo cuesta menos que la matrícula.",
+            "Hay doce aportes de US$35 para juntar los US$240 del equipo.",
+            "Bastan US$20 al mes durante los doce meses del año.",
           ],
           "Cuenta solo desde mayo hasta diciembre.",
         ),
         q(
           "Si perdiera dos de esos ocho aportes y no tuviera otra reserva, ¿qué pasaría?",
           "Necesitaría US$40 por mes y tendría que ajustar plazo o meta.",
-          ["Bastarían US$30 en seis meses.", "Le sobrarían US$30 al final."],
+          [
+            "Bastarían los mismos US$30 al mes durante los seis meses restantes.",
+            "Subiría a US$35 por mes y el plan seguiría cabiendo sin cambios.",
+          ],
           "Divide los US$240 entre seis.",
         ),
         "Los cuatro aportes de US$30 cubren US$120. Para el equipo: 240 ÷ 8 = US$30 al mes. Con seis meses, US$40 excede la capacidad de US$35.",
@@ -519,15 +528,18 @@ export const ahorra: CourseUnit[] = [
           "¿Qué dato muestra la restricción?",
           "Faltan US$240 y seis aportes de US$35 solo añaden US$210.",
           [
-            "La herramienta vence antes de junio.",
-            "Ya tiene la mitad del precio.",
+            "Faltan US$360 y seis aportes de US$35 solo añaden US$210.",
+            "Ya tiene US$180, la mitad del precio, y le bastan US$30 al mes.",
           ],
           "Compara lo que falta con lo que efectivamente puede apartar.",
         ),
         q(
           "Si el precio bajara a US$330, ¿qué ocurriría?",
           "Los seis aportes de US$35 alcanzarían exactamente.",
-          ["Seguirían faltando US$30.", "Necesitaría US$55 al mes."],
+          [
+            "Seguirían faltando US$30 aunque aporte US$35 cada mes.",
+            "Necesitaría US$55 al mes para pagar el nuevo precio completo.",
+          ],
           "Resta los US$120 ya reservados al nuevo precio.",
         ),
         "El aporte necesario original es (360 − 120) ÷ 6 = US$40, superior al límite. El nuevo precio igualaría el ahorro final de US$330.",
