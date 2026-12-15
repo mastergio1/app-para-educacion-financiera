@@ -1,4 +1,4 @@
-import { addDays, daysBetween, type GameState } from "./engine.ts";
+import { addDays, daysBetween, weekOf, type GameState } from "./engine.ts";
 
 /**
  * Métricas del piloto, calculadas en el propio dispositivo con lo que ya guarda el juego.
@@ -90,6 +90,7 @@ export function pilotMetrics(state: GameState, today: string): PilotMetrics {
 export const csvColumns = [
   "formato",
   "codigo",
+  "aula",
   "pais",
   "meta",
   "dias_desde_inicio",
@@ -108,6 +109,9 @@ export const csvColumns = [
   "lecciones",
   "retos_del_dia",
   "repasos_rescatados",
+  "retos_de_clase",
+  "reto_clase",
+  "reto_clase_total",
 ] as const;
 
 /** Versión del formato exportado: súbela si cambian las columnas. */
@@ -119,9 +123,11 @@ const cell = (value: boolean | number | string | null) =>
 /** Una fila anónima: sin fechas, sin nombres, sin respuestas concretas. */
 export function exportRow(state: GameState, today: string) {
   const m = pilotMetrics(state, today);
+  const thisWeek = state.classWeek?.week === weekOf(today) ? state.classWeek : null;
   return {
     formato: exportFormat,
     codigo: state.pilotCode,
+    aula: state.classroom?.code ?? null,
     pais: state.country,
     meta: state.goal,
     dias_desde_inicio: m.daysSinceStart,
@@ -140,6 +146,10 @@ export function exportRow(state: GameState, today: string) {
     lecciones: m.lessons,
     retos_del_dia: m.dailies,
     repasos_rescatados: m.reviewsRescued,
+    retos_de_clase: state.counters.classRounds,
+    // Solo el reto de clase de esta semana: es el que el docente compara con el resto del grupo.
+    reto_clase: thisWeek ? thisWeek.right : null,
+    reto_clase_total: thisWeek ? thisWeek.total : null,
   } satisfies Record<(typeof csvColumns)[number], boolean | number | string | null>;
 }
 

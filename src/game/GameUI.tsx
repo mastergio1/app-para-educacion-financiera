@@ -59,12 +59,14 @@ import { seasonOf } from "./seasons.ts";
 import { installMode, onInstallChange, promptInstall } from "./firstRun.ts";
 import { challengeText, reminderIcs, whatsappLink } from "./social.ts";
 import { accuracyRange, exportCsv, minAsked, newPilotCode, pilotMetrics } from "./metrics.ts";
+import { classFormat, classRoundKey, classRoutes } from "./classroom.ts";
+import { ClassRoundNote, MyClass } from "./Classroom.tsx";
 import type { Returned } from "./metrics.ts";
 import type { Game, Toast } from "./useGame.ts";
 import "./game.css";
 
 type TitleRef = RefObject<HTMLHeadingElement | null>;
-export const gameRoutes = { me: "#yo", daily: "#reto", chest: "#cofre", review: "#repaso", event: "#evento", season: "#temporada", intro: "#empieza", pilot: "#yo/piloto" };
+export const gameRoutes = { me: "#yo", daily: "#reto", chest: "#cofre", review: "#repaso", event: "#evento", season: "#temporada", intro: "#empieza", pilot: classRoutes.pilot, join: classRoutes.join, teacher: classRoutes.teacher, classRound: classRoutes.round };
 
 // ---------- Barra del juego (cabecera) ----------
 
@@ -171,6 +173,7 @@ export function TodayCard({ game, marks, available }: { game: Game; marks: Marks
   const chestOpen = state.chestWeek === weekOf(day);
   const eventOpen = state.eventWeek !== weekOf(day) && state.activeDays.length > 0;
   const firstVisit = !state.introDone && state.activeDays.length === 0;
+  const classPending = Boolean(state.classroom) && state.classWeek?.week !== weekOf(day);
   // En la primera visita, el título de «Tu día» es el de la página: lo demás está plegado.
   const Heading = firstVisit ? "h1" : "h2";
   const rest = (
@@ -205,6 +208,18 @@ export function TodayCard({ game, marks, available }: { game: Game; marks: Marks
             <strong>Repaso exprés</strong>
             <small>
               {Math.min(reviews, reviewBatch)} {Math.min(reviews, reviewBatch) === 1 ? "tarjeta" : "tarjetas"} · 1 minuto
+            </small>
+          </span>
+          <span aria-hidden="true">→</span>
+        </a>
+      )}
+      {classPending && state.classroom && (
+        <a className="today-next" href={gameRoutes.classRound}>
+          <span className="big-icon" aria-hidden="true">🏫</span>
+          <span>
+            <strong>Reto de tu clase</strong>
+            <small>
+              {state.classroom.name} · {formats[classFormat(state.classroom.code, weekOf(day))].name} · igual para todos
             </small>
           </span>
           <span aria-hidden="true">→</span>
@@ -770,6 +785,8 @@ export function MeScreen({ game, marks, titleRef }: { game: Game; marks: Marks; 
         </div>
       </section>
 
+      <MyClass game={game} />
+
       <PilotPanel game={game} day={day} />
 
       <section aria-labelledby="country-title">
@@ -906,6 +923,9 @@ function PilotPanel({ game, day }: { game: Game; day: string }) {
         <p className="small" role="status">
           {note}
         </p>
+        <p className="small">
+          ¿Eres docente? En el <a href={gameRoutes.teacher}>modo docente</a> creas tu clase y ves el resumen del grupo.
+        </p>
       </details>
     </section>
   );
@@ -997,7 +1017,7 @@ function installAgain(state: Game["state"], day: string) {
 
 // ---------- Rondas: reto del día, cofre y repaso ----------
 
-type Mode = "daily" | "chest" | "review" | "event" | "season";
+type Mode = "daily" | "chest" | "review" | "event" | "season" | "class";
 type Reward = ReturnType<Game["award"]>;
 
 function cardIsCalc(card: Card) {
@@ -1048,6 +1068,8 @@ interface Summary {
   retried: number;
   fixed: number;
   duel: Duel | null;
+  /** Reto de clase: si este fue el primer intento de la semana (el que cuenta para el grupo). */
+  classFirst?: boolean;
 }
 
 /** Reto de un amigo que llegó por enlace: misma ronda, mismas tarjetas. */
@@ -1087,10 +1109,15 @@ export function RoundScreen({ game, mode, titleRef, marks }: { game: Game; mode:
   const day = today();
   const pack = packById(game.state.country);
   const [duel, setDuel] = useState(() => (mode === "daily" ? parseDuel(location.search) : null));
-  const reach = duel?.reach ?? reachOf(marks);
+  // La clase de la que se es estudiante o, si no, la que se creó como docente (para probar el reto).
+  const klass = game.state.classroom ?? game.state.teacher;
+  const classWeek = weekOf(day);
+  // En el reto de clase todos ven las mismas tarjetas, sin importar cuántos módulos lleve cada uno.
+  const reach = mode === "class" ? 24 : (duel?.reach ?? reachOf(marks));
   const practiceList = practiceFormats(day);
   const [format, setFormat] = useState<Format>(() => {
     if (duel) return duel.format;
+    if (mode === "class" && klass) return classFormat(klass.code, classWeek);
     return game.state.dailyDone !== day ? formatFor(day) : practiceList[0];
   });
   const [round, setRound] = useState(0);
@@ -1105,6 +1132,8 @@ export function RoundScreen({ game, mode, titleRef, marks }: { game: Game; mode:
         .slice(0, reviewBatch)
         .map((r) => cardFromId(r.id, day, r.step))
         .filter((c): c is Card => c !== null);
+    if (mode === "class" && klass)
+      return dailyRound(classRoundKey(klass.code, classWeek) + (round ? `#${round}` : ""), format, reach);
     return dailyRound(roundKey, format, reach);
     // La ronda se arma una vez por formato y número de ronda.
   }, [mode, format, round, duel]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -1130,7 +1159,9 @@ export function RoundScreen({ game, mode, titleRef, marks }: { game: Game; mode:
           ? `Evento de la semana: ${venture.icon} ${venture.name}`
           : mode === "season"
             ? `${season.icon} ${season.name}`
-            : formats[format].name;
+            : mode === "class" && klass
+              ? `Reto de la clase: ${klass.name}`
+              : formats[format].name;
 
   function answer(correct: boolean) {
     if (answered !== null) return;
@@ -1238,6 +1269,20 @@ export function RoundScreen({ game, mode, titleRef, marks }: { game: Game; mode:
         true,
       );
       setSummary({ ...base, passed, reward });
+      return;
+    }
+    if (mode === "class") {
+      // Solo el primer intento de la semana cuenta para el grupo; los demás son práctica.
+      const classFirst = Boolean(game.state.classroom) && game.state.classWeek?.week !== classWeek;
+      if (classFirst) game.update((s) => ({ ...s, classWeek: { week: classWeek, right, total } }));
+      const reward = game.award(
+        "practice",
+        "Reto de la clase",
+        { correct: right, perfect: right === total, add: { ...add, classRounds: 1 }, ...pilot },
+        undefined,
+        true,
+      );
+      setSummary({ ...base, passed: true, reward, classFirst });
       return;
     }
     const first = game.state.dailyDone !== day;
@@ -1486,6 +1531,7 @@ export function RoundScreen({ game, mode, titleRef, marks }: { game: Game; mode:
           {mode === "review" && summary.right > 0 && <li>🦉 Cada tarjeta que aciertas vuelve más adelante, hasta 30 días.</li>}
           {chestFailed && <li>Necesitas {chestPass} de 10. Puedes intentarlo otra vez con preguntas nuevas.</li>}
         </ul>
+        {mode === "class" && <ClassRoundNote game={game} first={summary.classFirst ?? false} />}
         {setupAt === round && <Onboarding game={game} onDone={() => setSetupAt(null)} />}
         {mode === "daily" && (
           <p className="tomorrow">
@@ -1509,6 +1555,11 @@ export function RoundScreen({ game, mode, titleRef, marks }: { game: Game; mode:
           {mode === "daily" && (
             <button className="ghost" onClick={() => restart(nextPractice)}>
               {formats[nextPractice].icon} Otra ronda: {formats[nextPractice].name}
+            </button>
+          )}
+          {mode === "class" && (
+            <button className="ghost" onClick={() => restart()}>
+              Practicar otra vez (no cambia tu resultado)
             </button>
           )}
           {(chestFailed || eventLost || seasonLost) && (
@@ -1535,6 +1586,8 @@ export function RoundScreen({ game, mode, titleRef, marks }: { game: Game; mode:
                 ? "MI EMPRENDIMIENTO"
                 : mode === "season"
                   ? `TEMPORADA DE ${monthNames[season.month - 1].toUpperCase()}`
+                : mode === "class"
+                  ? "RETO DE LA CLASE"
                 : duel
                 ? "RETO DE UN AMIGO"
                 : practice

@@ -1,0 +1,187 @@
+import { seedOf, weekPlan } from "./daily.ts";
+import type { Format } from "./daily.ts";
+import { accuracyRange } from "./metrics.ts";
+
+/**
+ * Modo aula sin servidor. La clase es solo un código que el docente crea en su teléfono y
+ * comparte por enlace; cada estudiante lo guarda en el suyo. Con el código, todos juegan el
+ * mismo reto de clase cada semana, y las filas del piloto se pueden filtrar por clase.
+ */
+
+export const classRoutes = { join: "#unirse", teacher: "#docente", round: "#reto-clase", pilot: "#yo/piloto" } as const;
+
+export interface ClassInfo {
+  code: string;
+  name: string;
+}
+
+/** Sin letras que se confunden (0/O, 1/I/L): se puede dictar o escribir en la pizarra. */
+const letters = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
+const codePattern = /^AULA-[A-HJKMNP-Z2-9]{4}$/;
+export const maxClassName = 40;
+
+export function newClassCode(random: () => number = Math.random) {
+  let code = "AULA-";
+  for (let i = 0; i < 4; i++) code += letters[Math.floor(random() * letters.length)];
+  return code;
+}
+
+/** Quita lo que rompería una celda del CSV o un enlace, y recorta el largo. */
+export function cleanClassName(raw: string) {
+  return raw
+    .replace(/[,;\n\r\t"<>]/g, " ")
+    .replace(/\s+/g, " ")
+    .trim()
+    .slice(0, maxClassName);
+}
+
+export function normalizeCode(raw: string) {
+  const code = raw.trim().toUpperCase().replace(/\s+/g, "");
+  const full = code.startsWith("AULA-") ? code : "AULA-" + code.replace(/^AULA/, "");
+  return codePattern.test(full) ? full : null;
+}
+
+/** Enlace para unirse: lleva el código y el nombre; abrirlo no une a nadie sin confirmar. */
+export function joinLink(base: string, info: ClassInfo) {
+  const params = new URLSearchParams({ aula: info.code, clase: info.name });
+  return `${base}?${params}#unirse`;
+}
+
+export function parseJoin(search: string): ClassInfo | null {
+  const params = new URLSearchParams(search);
+  const code = normalizeCode(params.get("aula") ?? "");
+  if (!code) return null;
+  return { code, name: cleanClassName(params.get("clase") ?? "") || "Mi clase" };
+}
+
+/** El reto de clase cambia cada semana, pero es igual para toda la clase. */
+export function classRoundKey(code: string, week: string) {
+  return `aula:${code}:${week}`;
+}
+
+export function classFormat(code: string, week: string): Format {
+  return weekPlan[seedOf(classRoundKey(code, week)) % weekPlan.length];
+}
+
+// ---------- Resumen del grupo (en la app y en scripts/piloto-resumen.mjs) ----------
+
+export type Row = Record<string, string>;
+
+/**
+ * Lee filas exportadas: un archivo, varios pegados uno tras otro o una hoja con muchas filas.
+ * Las cabeceras repetidas se ignoran y cada fila se lee con la cabecera que tenga encima.
+ */
+export function parseRows(text: string): Row[] {
+  let header: string[] | null = null;
+  const rows: Row[] = [];
+  for (const line of text.split(/\r?\n/)) {
+    if (!line.trim()) continue;
+    const cells = line.split(/[,;\t]/).map((c) => c.trim());
+    if (cells[0] === "formato") {
+      header = cells;
+      continue;
+    }
+    if (!header || !/^\d+$/.test(cells[0])) continue;
+    const h = header;
+    rows.push(Object.fromEntries(h.map((k, i) => [k, cells[i] ?? ""])));
+  }
+  return rows;
+}
+
+/** La misma persona puede enviar su fila dos veces: se queda la más reciente (por su código). */
+export function latestRows(rows: Row[]): Row[] {
+  const byCode = new Map<string, Row>();
+  const anonymous: Row[] = [];
+  for (const row of rows) {
+    if (!row.codigo) {
+      anonymous.push(row);
+      continue;
+    }
+    const before = byCode.get(row.codigo);
+    if (!before || Number(row.dias_desde_inicio || 0) >= Number(before.dias_desde_inicio || 0)) byCode.set(row.codigo, row);
+  }
+  return [...byCode.values(), ...anonymous];
+}
+
+export interface Metric {
+  label: string;
+  /** Proporción de 0 a 1, o null si nadie se puede medir todavía. */
+  value: number | null;
+  /** Personas que ya se pueden medir (o preguntas, en los aciertos). */
+  base: number;
+  baseLabel: string;
+  goal: string;
+  /** Si el resultado cumple la meta del grupo; null cuando la meta es medir la línea base. */
+  met: boolean | null;
+}
+
+export interface Summary {
+  people: number;
+  /** Filas de otras clases que se dejaron fuera. */
+  otherClasses: number;
+  metrics: Metric[];
+  countries: [string, number][];
+  /** Reto de clase de esta semana: cuántas personas lo jugaron y aciertos promedio. */
+  classChallenge: { played: number; right: number; total: number } | null;
+}
+
+function share(rows: Row[], key: string, filter: (r: Row) => boolean = () => true) {
+  const known = rows.filter(filter).filter((r) => r[key] === "0" || r[key] === "1");
+  const yes = known.filter((r) => r[key] === "1").length;
+  return { value: known.length ? yes / known.length : null, base: known.length };
+}
+
+const people = (n: number) => `${n} ${n === 1 ? "persona" : "personas"}`;
+
+export function summarize(all: Row[], classCode: string | null = null): Summary {
+  const latest = latestRows(all);
+  const rows = classCode ? latest.filter((r) => r.aula === classCode) : latest;
+  const metric = (label: string, s: { value: number | null; base: number }, goal: string, target?: (v: number) => boolean): Metric => ({
+    label,
+    ...s,
+    baseLabel: people(s.base),
+    goal,
+    met: s.value === null || !target ? null : target(s.value),
+  });
+  const asked = rows.reduce((t, r) => t + Number(r.preguntas || 0), 0);
+  const right = rows.reduce((t, r) => t + Number(r.aciertos_primer_intento || 0), 0);
+  const accuracy = asked ? right / asked : null;
+  const played = rows.filter((r) => r.reto_clase !== undefined && r.reto_clase !== "");
+  const countries = new Map<string, number>();
+  for (const r of rows) countries.set(r.pais || "—", (countries.get(r.pais || "—") ?? 0) + 1);
+  return {
+    people: rows.length,
+    otherClasses: latest.length - rows.length,
+    metrics: [
+      metric("Terminan la primera lección", share(rows, "primera_leccion"), "80 % o más", (v) => v >= 0.8),
+      metric("Vuelven al día siguiente (D1)", share(rows, "volvio_d1"), "Línea base"),
+      metric("Vuelven la segunda semana (D7)", share(rows, "volvio_d7"), "Línea base"),
+      metric("Vuelven al mes (D30)", share(rows, "volvio_d30"), "Línea base"),
+      metric(
+        "Llegan a 7 días de racha (de quienes terminan la 1.ª lección)",
+        share(rows, "racha_7", (r) => r.primera_leccion === "1"),
+        "25 % o más",
+        (v) => v >= 0.25,
+      ),
+      metric("Siguen una semana después de un protector o descanso", share(rows, "siguio_tras_protector"), "Más de 50 %", (v) => v > 0.5),
+      {
+        label: "Aciertan al primer intento",
+        value: accuracy,
+        base: asked,
+        baseLabel: `${asked} ${asked === 1 ? "pregunta" : "preguntas"}`,
+        goal: "Entre 60 % y 85 %",
+        met: accuracy === null ? null : accuracy >= accuracyRange[0] && accuracy <= accuracyRange[1],
+      },
+    ],
+    countries: [...countries.entries()].sort((a, b) => b[1] - a[1]),
+    classChallenge: played.length
+      ? {
+          played: played.length,
+          right: played.reduce((t, r) => t + Number(r.reto_clase), 0),
+          total: played.reduce((t, r) => t + Number(r.reto_clase_total || 0), 0),
+        }
+      : null,
+  };
+}
+
+export const percentText = (v: number | null) => (v === null ? "—" : `${Math.round(v * 100)} %`);

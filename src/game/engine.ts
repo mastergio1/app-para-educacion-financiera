@@ -86,6 +86,8 @@ export interface Counters {
   asked: number;
   /** De esas, las acertadas al primer intento. */
   firstTry: number;
+  /** Retos de clase jugados (modo aula). */
+  classRounds: number;
 }
 
 export interface ReviewCard {
@@ -153,6 +155,12 @@ export interface GameState {
   installNo: string[];
   /** Código anónimo al azar para el piloto: evita contar dos veces la misma fila exportada. */
   pilotCode: string | null;
+  /** Clase a la que se unió (modo aula): código y nombre que puso el docente. */
+  classroom: { code: string; name: string; joined: string } | null;
+  /** Clase que este teléfono creó como docente. */
+  teacher: { code: string; name: string } | null;
+  /** Primer intento del reto de clase de la semana (lunes): es el que cuenta para el grupo. */
+  classWeek: { week: string; right: number; total: number } | null;
 }
 
 /** Lo hecho en un día: actividades por tipo y aciertos. */
@@ -191,6 +199,7 @@ export function emptyCounters(): Counters {
     restUsed: 0,
     asked: 0,
     firstTry: 0,
+    classRounds: 0,
   };
 }
 
@@ -227,6 +236,9 @@ export function newGame(): GameState {
     introDone: null,
     installNo: [],
     pilotCode: null,
+    classroom: null,
+    teacher: null,
+    classWeek: null,
   };
 }
 

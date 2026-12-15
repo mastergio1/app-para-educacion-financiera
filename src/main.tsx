@@ -59,6 +59,7 @@ import {
   gameRoutes,
 } from "./game/GameUI";
 import { FirstLesson } from "./game/FirstLesson";
+import { JoinScreen, TeacherScreen } from "./game/Classroom";
 import { RatesLab, FxLab, LabNavigation, labRoutes } from "./MarketScenarios";
 import { PulsePage } from "./PulsePage";
 import { pulseRoute } from "./pulseCatalog";
@@ -105,7 +106,10 @@ type Screen =
   | "review"
   | "event"
   | "season"
-  | "intro";
+  | "intro"
+  | "join"
+  | "teacher"
+  | "classRound";
 const gameScreens: Record<string, Screen> = {
   [gameRoutes.me]: "me",
   [gameRoutes.daily]: "daily",
@@ -115,6 +119,9 @@ const gameScreens: Record<string, Screen> = {
   [gameRoutes.season]: "season",
   [gameRoutes.intro]: "intro",
   [gameRoutes.pilot]: "me",
+  [gameRoutes.join]: "join",
+  [gameRoutes.teacher]: "teacher",
+  [gameRoutes.classRound]: "classRound",
 };
 const labKeys = new Set([
   bankMasteryKey,
@@ -691,6 +698,14 @@ function App() {
             {screen === "me" && (
               <MeScreen game={game} marks={milestones} titleRef={titleRef} />
             )}
+            {screen === "join" && <JoinScreen game={game} titleRef={titleRef} />}
+            {screen === "teacher" && <TeacherScreen game={game} titleRef={titleRef} />}
+            {screen === "classRound" &&
+              (game.state.classroom || game.state.teacher ? (
+                <RoundScreen key="class" game={game} mode="class" titleRef={titleRef} marks={milestones} />
+              ) : (
+                <JoinScreen game={game} titleRef={titleRef} />
+              ))}
             {(screen === "daily" ||
               screen === "chest" ||
               screen === "review" ||

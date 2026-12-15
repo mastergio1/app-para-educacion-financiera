@@ -87,7 +87,7 @@ test("la fila exportada no lleva fechas y respeta las columnas", () => {
   assert.doesNotMatch(csv, /\d{4}-\d{2}-\d{2}/);
   const [header, values] = csv.trim().split("\n");
   assert.equal(header.split(",").length, values.split(",").length);
-  assert.match(values, /^1,,neutro,2,1,0,1,,,2,2,0,10,8,/);
+  assert.match(values, /^1,,,neutro,2,1,0,1,,,2,2,0,10,8,/);
 });
 
 test("el código del piloto es corto, sin letras que se confunden, y va en la fila", () => {

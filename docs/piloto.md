@@ -30,21 +30,33 @@ Dos métricas de la propuesta no se miden en el teléfono:
 **Copiar mis datos** o **Descargar archivo** produce una sola fila CSV:
 
 ```
-formato,codigo,pais,meta,dias_desde_inicio,primera_leccion,volvio_d1,volvio_d7,volvio_d30,dias_activos,mejor_racha,racha_7,preguntas,aciertos_primer_intento,protectores_usados,dias_descanso,siguio_tras_protector,lecciones,retos_del_dia,repasos_rescatados
-1,R-7K3Q,ve,2,12,1,1,1,,8,6,0,64,47,1,0,,3,7,2
+formato,codigo,aula,pais,meta,dias_desde_inicio,primera_leccion,volvio_d1,volvio_d7,volvio_d30,dias_activos,mejor_racha,racha_7,preguntas,aciertos_primer_intento,protectores_usados,dias_descanso,siguio_tras_protector,lecciones,retos_del_dia,repasos_rescatados,retos_de_clase,reto_clase,reto_clase_total
+1,R-7K3Q,AULA-4F9M,ve,2,12,1,1,1,,8,6,0,64,47,1,0,,3,7,2,2,4,5
 ```
 
-El archivo no lleva nombre, correo, fechas ni respuestas concretas. Solo lleva conteos, días contados desde el primer día de uso, el código al azar, el país elegido y `meta`, que es la meta diaria elegida (1, 2 o 3 actividades al día), no la meta del piloto. Si el archivo llega por mensaje, quien lo recibe sabe de quién es: para un análisis anónimo, que una persona del grupo junte los archivos y entregue solo el resumen. En las celdas de sí o no, `1` es sí, `0` es no y la celda vacía significa que todavía es pronto.
+El archivo no lleva nombre, correo, fechas ni respuestas concretas. Solo lleva conteos, días contados desde el primer día de uso, el código al azar, el código de la clase (`aula`, si se unió a una), el país elegido y `meta`, que es la meta diaria elegida (1, 2 o 3 actividades al día), no la meta del piloto. Si el archivo llega por mensaje, quien lo recibe sabe de quién es: para un análisis anónimo, que una persona del grupo junte los archivos y entregue solo el resumen. En las celdas de sí o no, `1` es sí, `0` es no y la celda vacía significa que todavía es pronto.
+
+## Modo aula: crear la clase
+
+En el teléfono del docente, abre **`/#docente`** (también hay un enlace al final de «Mis datos del piloto»).
+
+1. **Crea la clase.** Escribe un nombre, por ejemplo «4.º año B», sin nombres de personas. La app crea un código como `AULA-7K3Q`. La clase vive solo en tu teléfono: no hay cuenta ni servidor.
+2. **Invita.** Comparte el enlace por el grupo de la clase (hay un botón para WhatsApp) o escribe el código en la pizarra; quien no tenga el enlace entra en `/#unirse` y lo escribe. Abrir el enlace no une a nadie: cada estudiante confirma con «Unirme a la clase» y puede salir cuando quiera desde «Yo».
+3. **El reto de la semana.** Cada semana (de lunes a domingo) la clase tiene un reto con las mismas 5 tarjetas para todos, en «Tu día» y en `/#reto-clase`. El primer intento de cada estudiante es el que cuenta; después puede practicar sin cambiar su resultado. Puedes probarlo desde el modo docente: tu intento no se guarda.
 
 ## Cómo juntar los resultados
 
 1. Pide a cada participante que pulse **Copiar mis datos** y te lo envíe, o que descargue el archivo `rubicon-piloto.csv`.
-2. Guarda todos los archivos en una carpeta. Si te llegaron pegados en mensajes, ponlos en una sola hoja de cálculo; las cabeceras repetidas no molestan.
-3. Ejecuta el resumen:
+2. **En la app:** en el modo docente, pega todo lo que te llegó en «Filas recibidas» o elige los archivos. El resumen aparece al momento, solo con tu clase (puedes quitar el filtro). Nada sale de tu teléfono.
+3. **En una computadora**, si prefieres: guarda los archivos en una carpeta (si te llegaron pegados en mensajes, ponlos en una sola hoja de cálculo; las cabeceras repetidas no molestan) y ejecuta el resumen. Es el mismo cálculo que el de la app:
 
 ```bash
 npm run piloto -- carpeta-con-los-csv
 ```
+
+Para quedarte con una sola clase, añade `--aula AULA-7K3Q` antes de la carpeta.
+
+Además de las métricas, el resumen muestra cuántas personas jugaron el reto de clase de esta semana y sus aciertos al primer intento: `reto_clase` y `reto_clase_total` solo traen el reto de la semana en que se copió la fila.
 
 El resumen arma la tabla de la propuesta: el resultado de cada métrica, cuántas personas ya se pueden medir (la base) y la meta. Al final reparte las filas por país.
 

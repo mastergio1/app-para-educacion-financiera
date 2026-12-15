@@ -1313,3 +1313,97 @@
 .pilot .pills button {
   min-height: 44px;
 }
+
+/* Modo aula */
+.pills a.button {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 8px 12px;
+  border-radius: 12px;
+  border: 1px solid var(--line);
+  background: #fff;
+  color: var(--ink);
+  text-decoration: none;
+  font-weight: 600;
+}
+.pills a.button.ghost {
+  font-weight: 400;
+}
+.pills button {
+  min-height: 44px;
+}
+.class-code {
+  font-family: var(--mono);
+  letter-spacing: 0.04em;
+}
+.class-code.big {
+  font-size: 1.6rem;
+  background: var(--lime);
+  padding: 0.1rem 0.5rem;
+  border-radius: 8px;
+}
+.class-link {
+  font-family: var(--mono);
+  font-size: 0.8rem;
+  overflow-wrap: anywhere;
+  background: #fff;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 0.5rem 0.75rem;
+}
+.class-form label,
+.classroom .file-label {
+  display: block;
+  font-weight: 600;
+  margin: 0.75rem 0 0.35rem;
+}
+.class-form input,
+.classroom textarea {
+  width: 100%;
+  min-height: 44px;
+  padding: 0.5rem 0.75rem;
+  font: inherit;
+  border: 1px solid var(--ink);
+  border-radius: 8px;
+  background: #fff;
+}
+.class-form input[aria-invalid="true"] {
+  border: 2px solid #a3341f;
+}
+.classroom textarea {
+  font-family: var(--mono);
+  font-size: 0.8rem;
+}
+.classroom input[type="file"] {
+  min-height: 44px;
+  max-width: 100%;
+}
+.classroom .check {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 44px;
+  margin-top: 0.5rem;
+}
+.class-promises {
+  padding-left: 1.2rem;
+}
+.class-note {
+  border-left: 3px solid var(--ink);
+  padding-left: 0.6rem;
+}
+.group-summary th small {
+  display: block;
+  font-weight: 400;
+  font-size: 0.78rem;
+  color: #5b6b62;
+}
+.class-challenge {
+  background: var(--lime);
+  border-radius: 8px;
+  padding: 0.5rem 0.75rem;
+}
+.today-class {
+  margin: 0.5rem 0 0;
+}
