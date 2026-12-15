@@ -7,7 +7,7 @@ import { useSyncExternalStore } from "react";
 import { addDays, currentStreak } from "./engine.ts";
 import type { GameState } from "./engine.ts";
 
-const apiBase: string = (import.meta.env.VITE_API_URL ?? "").replace(/\/+$/, "");
+const apiBase: string = (import.meta.env?.VITE_API_URL ?? "").replace(/\/+$/, "");
 export const communityEnabled = apiBase !== "";
 export const communityRoute = "#comunidad";
 const storeKey = "rubicon:comunidad:v1";
@@ -29,11 +29,18 @@ export interface Friend {
   together: number;
   weekXp: number;
   cheered: boolean;
-  notifications: boolean;
 }
 
 export interface Snapshot {
-  me: { nick: string; country: string; friendCode: string; reminder: string | null; notifications: boolean; weekXp: number };
+  me: {
+    nick: string;
+    country: string;
+    friendCode: string;
+    reminder: string | null;
+    notifications: boolean;
+    weekXp: number;
+    streak: number;
+  };
   day: string;
   week: string;
   daysLeft: number;
@@ -47,6 +54,10 @@ export interface Snapshot {
   } | null;
   lastWeek: { week: string; tier: number; name: string; rank: number; size: number; move: "up" | "down" | "stay" } | null;
   friends: Friend[];
+  /** Solicitudes recibidas: quién quiere ser tu amigo. */
+  requests: { code: string; nick: string; country: string }[];
+  /** Códigos a los que enviaste solicitud y todavía no aceptan. */
+  pending: string[];
   cheers: string[];
 }
 
@@ -101,9 +112,11 @@ export function useCommunity() {
 
 class ApiError extends Error {
   status: number;
-  constructor(status: number, message: string) {
+  code: string | undefined;
+  constructor(status: number, message: string, code?: string) {
     super(message);
     this.status = status;
+    this.code = code;
   }
 }
 
@@ -123,28 +136,35 @@ async function call<T>(method: string, path: string, body?: unknown): Promise<T>
   }
   if (res.status === 204) return null as T;
   const data = await res.json().catch(() => ({}));
-  if (!res.ok) throw new ApiError(res.status, data.error ?? "Algo falló. Intenta de nuevo en un momento.");
+  if (!res.ok) throw new ApiError(res.status, data.error ?? "Algo falló. Intenta de nuevo en un momento.", data.code);
   return data as T;
 }
 
-/** Ejecuta una acción y guarda la foto de la comunidad que devuelve el servidor. */
+let sequence = 0;
+
+/**
+ * Ejecuta una acción y guarda la foto de la comunidad que devuelve el servidor. Si mientras
+ * tanto empezó otra acción, esta respuesta (más vieja) no pisa a la nueva.
+ */
 async function run<T>(action: () => Promise<T>, pick: (value: T) => Snapshot | null) {
+  const mine = ++sequence;
   set({ status: "loading", error: "" });
   try {
     const value = await action();
     const snapshot = pick(value);
+    if (mine !== sequence) return value;
     if (snapshot && current.session)
       set({ session: { ...current.session, snapshot, savedAt: new Date().toISOString() }, status: "idle" });
     else set({ status: "idle" });
     return value;
   } catch (error) {
     const e = error as ApiError;
-    if (e.status === 401) {
-      // El perfil ya no existe en el servidor (se borró): se vuelve al inicio de la comunidad.
-      set({ session: null, status: "idle", error: "" });
+    // Solo un «sesión no válida» del propio servidor borra el perfil local; un 401 de una red escolar, no.
+    if (e.status === 401 && e.code === "sesion_invalida") {
+      set({ session: null, status: "error", error: "Tu perfil de la comunidad ya no existe en el servidor. Puedes entrar de nuevo." });
       return null;
     }
-    set({ status: e.status === 0 ? "offline" : "error", error: e.message });
+    if (mine === sequence) set({ status: e.status === 0 ? "offline" : "error", error: e.message });
     return null;
   }
 }
@@ -169,28 +189,55 @@ export const refresh = (hoy: string) =>
 export function activityDays(state: GameState, hoy: string) {
   const from = addDays(hoy, -35);
   const days = new Set([...state.activeDays, ...Object.keys(state.perDay)].filter((d) => d >= from && d <= hoy));
-  return [...days].sort().map((day) => ({ day, xp: state.perDay[day] ?? 0 }));
+  return [...days].sort().map((day) => ({ day, xp: state.xpDay?.[day] ?? 0 }));
 }
 
 export const sync = (state: GameState, hoy: string) =>
   run(
-    () => call<Snapshot>("POST", "/actividad", { hoy, tz: tz(), streak: currentStreak(state, hoy), days: activityDays(state, hoy) }),
+    () => call<Snapshot>("POST", "/actividad", {
+        hoy,
+        tz: tz(),
+        country: state.country,
+        streak: currentStreak(state, hoy),
+        days: activityDays(state, hoy),
+      }),
     (s) => s,
   );
 
-export const addFriend = (code: string, hoy: string) => run(() => call<Snapshot>("POST", "/amigos", { code, hoy }), (s) => s);
+/** Envía una solicitud de amistad; si la otra persona ya te la había enviado, quedan conectados. */
+export const addFriend = (code: string, hoy: string) =>
+  run(() => call<{ status: "sent" | "friends"; snapshot: Snapshot }>("POST", "/amigos", { code, hoy }), (r) => r.snapshot);
 
+export const acceptFriend = (code: string, hoy: string) =>
+  run(() => call<Snapshot>("POST", "/amigos/aceptar", { code, hoy }), (s) => s);
+
+/** Rechaza una solicitud o bloquea a un amigo: no puede volver a enviarte solicitudes. */
+export const blockFriend = (code: string, hoy: string) =>
+  run(() => call<Snapshot>("POST", "/amigos/bloquear", { code, hoy }), (s) => s);
+
+/** Quita a un amigo o cancela una solicitud enviada. */
 export async function removeFriend(code: string, hoy: string) {
   await run(() => call<null>("DELETE", `/amigos/${encodeURIComponent(code)}`), () => null);
   return refresh(hoy);
 }
 
-export const cheer = (code: string, hoy: string) =>
-  run(() => call<{ sent: boolean; snapshot: Snapshot }>("POST", "/animar", { code, hoy }), (r) => r.snapshot);
+export const newCode = (hoy: string) => run(() => call<Snapshot>("POST", "/yo/codigo", { hoy }), (s) => s);
+
+export const cheer = (code: string, hoy: string) => run(() => call<Snapshot>("POST", "/animar", { code, hoy }), (s) => s);
 
 export const setNick = (nick: string, hoy: string) => run(() => call<Snapshot>("PATCH", "/yo", { nick, hoy }), (s) => s);
 
+async function dropSubscription() {
+  try {
+    const registration = await navigator.serviceWorker?.getRegistration();
+    await (await registration?.pushManager.getSubscription())?.unsubscribe();
+  } catch {
+    /* Igual se borra en el servidor. */
+  }
+}
+
 export async function leave() {
+  await dropSubscription();
   const done = await run(() => call<null>("DELETE", "/yo").then(() => true), () => null);
   if (done) set({ session: null });
   return done;
@@ -200,8 +247,10 @@ export async function leave() {
 
 export function pushSupport(): "ok" | "install" | "no" {
   if (typeof window === "undefined" || !("serviceWorker" in navigator) || !("PushManager" in window) || !("Notification" in window)) {
-    // En iPhone los avisos solo existen con la app instalada en la pantalla de inicio.
-    return /iPhone|iPad|iPod/.test(navigator.userAgent) ? "install" : "no";
+    // En iPhone y iPad los avisos solo existen con la app instalada en la pantalla de inicio.
+    // El iPad se presenta como Mac: se reconoce porque tiene pantalla táctil.
+    const apple = /iPhone|iPad|iPod/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
+    return apple ? "install" : "no";
   }
   return "ok";
 }
@@ -229,19 +278,14 @@ export async function enablePush(reminder: string, hoy: string) {
     const e = error as ApiError;
     set({
       status: e.status === 0 ? "offline" : "error",
-      error: e.status === 404 ? "Este servidor todavía no envía avisos." : e.message || "No se pudieron activar los avisos.",
+      error: e.status === 404 ? "Los avisos no están disponibles por ahora." : e.message || "No se pudieron activar los avisos.",
     });
     return null;
   }
 }
 
 export async function disablePush(hoy: string) {
-  try {
-    const registration = await navigator.serviceWorker?.getRegistration();
-    await (await registration?.pushManager.getSubscription())?.unsubscribe();
-  } catch {
-    /* Igual se borra en el servidor. */
-  }
+  await dropSubscription();
   await run(() => call<null>("DELETE", "/avisos"), () => null);
   return refresh(hoy);
 }

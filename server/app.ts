@@ -17,8 +17,7 @@ import {
   isReminder,
   maxDailyXp,
   normalizeFriendCode,
-  promoteCount,
-  streakFrom,
+  promoteSlots,
   tiers,
 } from "../src/game/communityRules.ts";
 import type { Player, PushTarget, Store } from "./store.ts";
@@ -44,19 +43,27 @@ export interface Options {
   /** Carpeta con la app construida para servirla en el mismo dominio. */
   staticDir?: string;
   vapidPublic?: string | null;
-  /** Peticiones por minuto y por dirección. */
+  /** Peticiones por minuto por perfil (o por dirección, sin sesión). */
   rateLimit?: number;
+  /** Perfiles nuevos por hora desde una misma dirección (un aula comparte la suya). */
+  signupLimit?: number;
+  /** Detrás de un proxy (Render, Railway, Fly…): la dirección real viene en X-Forwarded-For. */
+  trustProxy?: boolean;
 }
 
 const maxFriends = 50;
+const maxRequestsPerDay = 20;
+const maxMissesPerDay = 10;
 const maxBody = 16 * 1024;
 const countries = new Set(packs.map((p) => p.id));
 
 class HttpError extends Error {
   status: number;
-  constructor(status: number, message: string) {
+  code: string | undefined;
+  constructor(status: number, message: string, code?: string) {
     super(message);
     this.status = status;
+    this.code = code;
   }
 }
 
@@ -74,26 +81,62 @@ const types: Record<string, string> = {
   ".ico": "image/x-icon",
 };
 
+/** Política de contenido para la app servida aquí: solo recursos propios, sin marcos ajenos. */
+const csp = [
+  "default-src 'self'",
+  "script-src 'self'",
+  "style-src 'self' 'unsafe-inline'",
+  "img-src 'self' data:",
+  "font-src 'self' data:",
+  "connect-src 'self'",
+  "worker-src 'self'",
+  "manifest-src 'self'",
+  "base-uri 'self'",
+  "form-action 'self'",
+  "frame-ancestors 'none'",
+].join("; ");
+
 export function daysLeft(day: string) {
   return 6 - Math.round((Date.parse(day) - Date.parse(weekOf(day))) / 86400000);
+}
+
+/** Contador por minuto (o por hora) que desaloja lo más viejo en lugar de vaciarlo todo. */
+function limiter(windowMs: number, max: number, now: () => Date) {
+  const hits = new Map<string, { slot: number; n: number }>();
+  return (key: string, cost = 1) => {
+    const slot = Math.floor(now().getTime() / windowMs);
+    const entry = hits.get(key);
+    if (!entry || entry.slot !== slot) {
+      hits.delete(key);
+      hits.set(key, { slot, n: cost });
+      if (hits.size > 20000) for (const k of [...hits.keys()].slice(0, 5000)) hits.delete(k);
+      return cost <= max;
+    }
+    entry.n += cost;
+    return entry.n <= max;
+  };
+}
+
+/** Clave de una dirección: en IPv6 se agrupa por /64, que es lo que suele tener una casa. */
+function addressKey(ip: string) {
+  const clean = ip.replace(/^::ffff:/, "");
+  return clean.includes(":") ? clean.split(":").slice(0, 4).join(":") + "::/64" : clean;
 }
 
 export function createApp(options: Options) {
   const { store, send } = options;
   const now = options.now ?? (() => new Date());
-  const limit = options.rateLimit ?? 120;
-  const hits = new Map<string, { minute: number; n: number }>();
+  const perMinute = limiter(60000, options.rateLimit ?? 120, now);
+  const signups = limiter(3600000, options.signupLimit ?? 60, now);
+  const misses = new Map<string, number>();
 
-  function checkRate(ip: string, cost = 1) {
-    const minute = Math.floor(now().getTime() / 60000);
-    const entry = hits.get(ip);
-    if (!entry || entry.minute !== minute) {
-      if (hits.size > 10000) hits.clear();
-      hits.set(ip, { minute, n: cost });
-      return;
+  function clientIp(req: IncomingMessage) {
+    if (options.trustProxy) {
+      const forwarded = req.headers["fly-client-ip"] ?? req.headers["x-forwarded-for"];
+      const first = (Array.isArray(forwarded) ? forwarded[0] : forwarded)?.split(",")[0]?.trim();
+      if (first) return first;
     }
-    entry.n += cost;
-    if (entry.n > limit) throw new HttpError(429, "Demasiadas peticiones; espera un minuto.");
+    return req.socket.remoteAddress ?? "?";
   }
 
   /** «Hoy» según el teléfono, que puede ir un día adelante o atrás del servidor por la zona horaria. */
@@ -127,41 +170,42 @@ export function createApp(options: Options) {
     return typeof value === "number" && Number.isInteger(value) && value >= -720 && value <= 840 ? value : 0;
   }
 
-  function streakOf(p: Player, day: string, days: string[]) {
-    // La racha que informa la app incluye protectores y descanso; vale si es de hoy o de ayer.
-    if (p.streak_day && (p.streak_day === day || p.streak_day === addDays(day, -1))) return p.streak;
-    return streakFrom(days, day);
+  /** La racha que informa la app (con protectores y descanso); si no jugó ni hoy ni ayer, se cortó. */
+  function streakOf(p: Player, day: string) {
+    return p.streak_day && (p.streak_day === day || p.streak_day === addDays(day, -1)) ? p.streak : 0;
   }
 
   function snapshot(me: Player, day: string) {
     const week = weekOf(day);
-    const myDays = store.days(me.id).map((d) => d.day);
     const placed = store.league(me.id, week);
     let league = null;
     if (placed) {
       const list = store.ranking(week, placed.grp);
+      const scored = list.filter((m) => m.xp > 0).length;
       league = {
         tier: placed.tier,
         name: tiers[placed.tier].name,
         icon: tiers[placed.tier].icon,
-        promote: placed.tier < tiers.length - 1 ? promoteCount : 0,
-        demote: placed.tier > 0 && list.length >= demoteMinGroup ? demoteCount : 0,
+        promote: placed.tier < tiers.length - 1 ? promoteSlots(scored) : 0,
+        demote: placed.tier > 0 && scored >= demoteMinGroup ? demoteCount : 0,
         members: list.map((m) => ({ nick: m.nick, country: m.country, xp: m.xp, rank: m.rank, me: m.id === me.id })),
       };
     }
     const previous = store.outcome(me.id, addDays(week, -7));
-    const friends = store.friends(me.id).map((f) => {
-      const theirs = store.days(f.id).map((d) => d.day);
+    const oldest = addDays(day, -400);
+    const friendRows = store.friends(me.id);
+    const mine = friendRows.length ? store.days(me.id, oldest) : [];
+    const friends = friendRows.map((f) => {
+      const since = f.since > oldest ? f.since : oldest;
       return {
         code: f.friend_code,
         nick: f.nick,
         country: f.country,
-        streak: streakOf(f, day, theirs),
-        today: theirs.includes(day),
-        together: friendStreak(myDays, theirs, f.since, day),
+        streak: streakOf(f, day),
+        today: store.activeOn(f.id, day),
+        together: friendStreak(mine, store.days(f.id, since), f.since, day),
         weekXp: store.weekXp(f.id, week),
         cheered: store.cheered(me.id, f.id, day),
-        notifications: Boolean(f.endpoint),
       };
     });
     return {
@@ -169,33 +213,54 @@ export function createApp(options: Options) {
         nick: me.nick,
         country: me.country,
         friendCode: me.friend_code,
-        reminder: me.reminder,
+        reminder: me.endpoint ? me.reminder : null,
         notifications: Boolean(me.endpoint),
         weekXp: store.weekXp(me.id, week),
+        streak: streakOf(me, day),
       },
       day,
       week,
       daysLeft: daysLeft(day),
       league,
-      lastWeek: previous && previous.rank > 0
-        ? { ...previous, name: tiers[previous.tier].name }
-        : null,
+      lastWeek: previous && previous.rank > 0 ? { ...previous, name: tiers[previous.tier].name } : null,
       friends,
+      requests: store.incoming(me.id).map((r) => ({ code: r.friend_code, nick: r.nick, country: r.country })),
+      pending: store.outgoing(me.id),
       cheers: store.cheersFor(me.id, day),
     };
   }
 
   function requirePlayer(req: IncomingMessage) {
-    const me = store.authenticate(req.headers.authorization);
-    if (!me) throw new HttpError(401, "Sesión no válida.");
+    const me = store.authenticate(req.headers.authorization, dayOf(now()));
+    if (!me) throw new HttpError(401, "Tu perfil de la comunidad ya no existe en el servidor.", "sesion_invalida");
     return me;
   }
 
-  function friendFrom(value: unknown) {
+  function codeFrom(value: unknown) {
     const code = typeof value === "string" ? normalizeFriendCode(value) : null;
-    if (!code) throw new HttpError(400, "Ese código no parece de amigo: es AMIGO- y 5 letras o números.");
+    if (!code) throw new HttpError(400, "Ese código no parece de amigo: es AMIGO- y 8 letras o números.");
+    return code;
+  }
+
+  /** Busca un código. Para que nadie pruebe códigos al azar, cada perfil tiene 10 fallos por día. */
+  function lookup(me: Player, value: unknown, day: string) {
+    const code = codeFrom(value);
+    const key = `${me.id}:${day}`;
+    if ((misses.get(key) ?? 0) >= maxMissesPerDay)
+      throw new HttpError(429, "Demasiados códigos que no existen hoy. Revisa el código con tu amigo y prueba mañana.");
     const other = store.byCode(code);
-    if (!other) throw new HttpError(404, "No encontramos ese código. Revisa que esté bien escrito.");
+    if (!other) {
+      if (misses.size > 20000) misses.clear();
+      misses.set(key, (misses.get(key) ?? 0) + 1);
+      throw new HttpError(404, "No encontramos ese código. Revisa que esté bien escrito.");
+    }
+    return other;
+  }
+
+  /** Alguien con quien ya hay relación (amigo o solicitud): sin límite de fallos. */
+  function known(value: unknown) {
+    const other = store.byCode(codeFrom(value));
+    if (!other) throw new HttpError(404, "No encontramos ese código.");
     return other;
   }
 
@@ -224,7 +289,7 @@ export function createApp(options: Options) {
     return result === "ok";
   }
 
-  async function api(req: IncomingMessage, url: URL): Promise<[number, unknown]> {
+  async function api(req: IncomingMessage, url: URL, ip: string): Promise<[number, unknown]> {
     const path = url.pathname.replace(/\/+$/, "");
     const method = req.method ?? "GET";
 
@@ -235,6 +300,7 @@ export function createApp(options: Options) {
     }
 
     if (path === "/api/jugadores" && method === "POST") {
+      if (!signups(ip)) throw new HttpError(429, "Se crearon muchos perfiles desde esta conexión. Prueba en un rato.");
       const input = await body(req);
       const day = todayFrom(input.hoy);
       if (!isNickname(input.nick)) throw new HttpError(400, "Elige uno de los apodos propuestos.");
@@ -244,13 +310,14 @@ export function createApp(options: Options) {
     }
 
     const me = requirePlayer(req);
+    if (!perMinute("p:" + me.id)) throw new HttpError(429, "Demasiadas peticiones; espera un minuto.");
 
     if (path === "/api/comunidad" && method === "GET") return [200, snapshot(me, todayFrom(url.searchParams.get("hoy")))];
 
     if (path === "/api/yo" && method === "PATCH") {
       const input = await body(req);
       const day = todayFrom(input.hoy);
-      const fields: Parameters<Store["update"]>[1] = {};
+      const fields: Record<string, string | number | null> = {};
       if ("nick" in input) {
         if (!isNickname(input.nick)) throw new HttpError(400, "Elige uno de los apodos propuestos.");
         fields.nick = input.nick;
@@ -259,11 +326,6 @@ export function createApp(options: Options) {
         if (typeof input.country !== "string" || !countries.has(input.country)) throw new HttpError(400, "País no válido.");
         fields.country = input.country;
       }
-      if ("tz" in input) fields.tz = tzFrom(input.tz);
-      if ("reminder" in input) {
-        if (input.reminder !== null && !isReminder(input.reminder)) throw new HttpError(400, "Hora no válida.");
-        fields.reminder = input.reminder as string | null;
-      }
       store.update(me.id, fields);
       return [200, snapshot(store.player(me.id)!, day)];
     }
@@ -271,6 +333,13 @@ export function createApp(options: Options) {
     if (path === "/api/yo" && method === "DELETE") {
       store.remove(me.id);
       return [204, null];
+    }
+
+    if (path === "/api/yo/codigo" && method === "POST") {
+      const input = await body(req);
+      const day = todayFrom(input.hoy);
+      store.rotateCode(me.id);
+      return [200, snapshot(store.player(me.id)!, day)];
     }
 
     if (path === "/api/actividad" && method === "POST") {
@@ -287,28 +356,61 @@ export function createApp(options: Options) {
       }
       store.recordDays(me.id, clean);
       const streak = Number(input.streak);
-      if (Number.isInteger(streak) && streak >= 0 && streak <= 5000) store.update(me.id, { streak, streak_day: day });
-      if ("tz" in input) store.update(me.id, { tz: tzFrom(input.tz) });
+      const fields: Record<string, string | number | null> = "tz" in input ? { tz: tzFrom(input.tz) } : {};
+      if (Number.isInteger(streak) && streak >= 0 && streak <= 5000) Object.assign(fields, { streak, streak_day: day });
+      if (typeof input.country === "string" && countries.has(input.country)) fields.country = input.country;
+      store.update(me.id, fields);
       // Se entra a la liga de la semana al sumar la primera XP de la semana.
       if (store.weekXp(me.id, weekOf(day)) > 0) store.place(me.id, weekOf(day));
       return [200, snapshot(store.player(me.id)!, day)];
     }
 
+    // Amistad por solicitud: nadie aparece en tu lista ni puede animarte sin que aceptes.
     if (path === "/api/amigos" && method === "POST") {
       const input = await body(req);
       const day = todayFrom(input.hoy);
-      const other = friendFrom(input.code);
+      const other = lookup(me, input.code, day);
       if (other.id === me.id) throw new HttpError(400, "Ese es tu propio código: compártelo con un amigo.");
-      if (!store.isFriend(me.id, other.id)) {
+      let status: "friends" | "sent" = "sent";
+      if (store.isFriend(me.id, other.id)) status = "friends";
+      else if (store.hasRequest(other.id, me.id)) {
+        // La otra persona ya te lo había pedido: con esto quedan conectados.
         if (store.friendCount(me.id) >= maxFriends || store.friendCount(other.id) >= maxFriends)
           throw new HttpError(409, `Se pueden tener hasta ${maxFriends} amigos.`);
         store.befriend(me.id, other.id, day);
+        status = "friends";
+      } else {
+        if (store.friendCount(me.id) >= maxFriends) throw new HttpError(409, `Se pueden tener hasta ${maxFriends} amigos.`);
+        if (store.requestsToday(me.id, day) >= maxRequestsPerDay)
+          throw new HttpError(429, "Ya enviaste muchas solicitudes hoy. Prueba mañana.");
+        // Si esa persona te bloqueó, la solicitud no le llega, pero no se te avisa.
+        if (!store.isBlocked(other.id, me.id)) store.request(me.id, other.id, day);
       }
+      return [200, { status, snapshot: snapshot(me, day) }];
+    }
+
+    if (path === "/api/amigos/aceptar" && method === "POST") {
+      const input = await body(req);
+      const day = todayFrom(input.hoy);
+      const other = known(input.code);
+      if (!store.hasRequest(other.id, me.id)) throw new HttpError(404, "Esa solicitud ya no existe.");
+      if (store.friendCount(me.id) >= maxFriends || store.friendCount(other.id) >= maxFriends)
+        throw new HttpError(409, `Se pueden tener hasta ${maxFriends} amigos.`);
+      store.befriend(me.id, other.id, day);
       return [200, snapshot(me, day)];
     }
 
-    const removal = path.match(/^\/api\/amigos\/(AMIGO-[A-Z0-9]{5})$/);
+    // Rechazar o bloquear: la otra persona no puede volver a enviarte solicitudes.
+    if (path === "/api/amigos/bloquear" && method === "POST") {
+      const input = await body(req);
+      const day = todayFrom(input.hoy);
+      store.block(me.id, known(input.code).id);
+      return [200, snapshot(me, day)];
+    }
+
+    const removal = path.match(/^\/api\/amigos\/(AMIGO-[A-Z0-9]{8})$/);
     if (removal && method === "DELETE") {
+      // Quitar a un amigo o cancelar una solicitud enviada.
       const other = store.byCode(removal[1]);
       if (other) store.unfriend(me.id, other.id);
       return [204, null];
@@ -317,16 +419,19 @@ export function createApp(options: Options) {
     if (path === "/api/animar" && method === "POST") {
       const input = await body(req);
       const day = todayFrom(input.hoy);
-      const other = friendFrom(input.code);
+      const other = known(input.code);
       if (!store.isFriend(me.id, other.id)) throw new HttpError(403, "Solo puedes animar a tus amigos.");
-      if (!store.cheer(me.id, other.id, day)) throw new HttpError(429, "Ya lo animaste hoy. Mañana puedes volver a hacerlo.");
-      const sent = await deliver(other, {
-        title: "🔥 ¡Ánimo!",
-        body: `${me.nick} te anima a jugar hoy y cuidar tu racha.`,
-        url: "./#comunidad",
-        tag: "animo",
-      });
-      return [200, { sent, snapshot: snapshot(me, day) }];
+      if (store.activeOn(other.id, day)) throw new HttpError(409, "Ya jugó hoy: no hace falta darle ánimo.");
+      if (!store.cheer(me.id, other.id, day)) throw new HttpError(429, "Ya le diste ánimo hoy. Mañana puedes volver a hacerlo.");
+      // Como mucho un aviso de ánimo por día: los demás se ven en la app.
+      if (store.markSent(other.id, day, "animo"))
+        await deliver(other, {
+          title: "🔥 ¡Ánimo!",
+          body: `${me.nick} te anima a jugar hoy y cuidar tu racha.`,
+          url: "./#comunidad",
+          tag: "animo",
+        });
+      return [200, snapshot(me, day)];
     }
 
     if (path === "/api/avisos" && method === "PUT") {
@@ -341,6 +446,7 @@ export function createApp(options: Options) {
 
     if (path === "/api/avisos" && method === "DELETE") {
       store.setPush(me.id, null);
+      store.update(me.id, { reminder: null });
       return [204, null];
     }
 
@@ -348,7 +454,7 @@ export function createApp(options: Options) {
   }
 
   async function serveStatic(req: IncomingMessage, res: ServerResponse, url: URL) {
-    const root = options.staticDir!;
+    const root = normalize(options.staticDir!);
     let path: string;
     try {
       path = normalize(join(root, decodeURIComponent(url.pathname)));
@@ -356,7 +462,7 @@ export function createApp(options: Options) {
       res.writeHead(400).end();
       return;
     }
-    if (path !== normalize(root) && !path.startsWith(normalize(root) + sep)) {
+    if (path !== root && !path.startsWith(root + sep)) {
       res.writeHead(403).end();
       return;
     }
@@ -369,85 +475,123 @@ export function createApp(options: Options) {
         return;
       }
     }
-    const hashed = /\/assets\//.test(path);
+    const ext = extname(path);
+    const hashed = /[\\/]assets[\\/]/.test(path);
     res.writeHead(200, {
-      "content-type": types[extname(path)] ?? "application/octet-stream",
+      "content-type": types[ext] ?? "application/octet-stream",
       "content-length": info.size,
       "cache-control": hashed ? "public, max-age=31536000, immutable" : "no-cache",
+      ...(ext === ".html" ? { "content-security-policy": csp, "x-frame-options": "DENY" } : {}),
     });
-    if (req.method === "HEAD") res.end();
-    else createReadStream(path).pipe(res);
-  }
-
-  async function handle(req: IncomingMessage, res: ServerResponse) {
-    const url = new URL(req.url ?? "/", "http://localhost");
-    res.setHeader("x-content-type-options", "nosniff");
-    res.setHeader("referrer-policy", "no-referrer");
-    if (!url.pathname.startsWith("/api/")) {
-      if (options.staticDir && (req.method === "GET" || req.method === "HEAD")) return serveStatic(req, res, url);
-      res.writeHead(404).end();
+    if (req.method === "HEAD") {
+      res.end();
       return;
     }
-    const origin = req.headers.origin;
-    if (origin && options.origins?.includes(origin)) {
-      res.setHeader("access-control-allow-origin", origin);
-      res.setHeader("vary", "origin");
-      res.setHeader("access-control-allow-headers", "authorization, content-type");
-      res.setHeader("access-control-allow-methods", "GET, POST, PUT, PATCH, DELETE");
-      res.setHeader("access-control-max-age", "600");
+    const stream = createReadStream(path);
+    stream.on("error", () => res.destroy());
+    stream.pipe(res);
+  }
+
+  function reply(res: ServerResponse, status: number, payload: unknown) {
+    if (res.headersSent) {
+      res.end();
+      return;
     }
-    res.setHeader("cache-control", "no-store");
-    if (req.method === "OPTIONS") {
+    if (status === 204) {
       res.writeHead(204).end();
       return;
     }
+    res.writeHead(status, { "content-type": "application/json; charset=utf-8" });
+    res.end(JSON.stringify(payload));
+  }
+
+  async function handle(req: IncomingMessage, res: ServerResponse) {
     try {
-      const ip = (req.socket.remoteAddress ?? "?").replace(/^::ffff:/, "");
-      checkRate(ip, url.pathname === "/api/jugadores" && req.method === "POST" ? 10 : 1);
-      const [status, payload] = await api(req, url);
-      if (status === 204) res.writeHead(204).end();
-      else {
-        res.writeHead(status, { "content-type": "application/json; charset=utf-8" });
-        res.end(JSON.stringify(payload));
+      let url: URL;
+      try {
+        url = new URL(req.url ?? "/", "http://localhost");
+      } catch {
+        res.writeHead(400).end();
+        return;
+      }
+      res.setHeader("x-content-type-options", "nosniff");
+      res.setHeader("referrer-policy", "no-referrer");
+      if (!url.pathname.startsWith("/api/")) {
+        if (options.staticDir && (req.method === "GET" || req.method === "HEAD")) return await serveStatic(req, res, url);
+        res.writeHead(404).end();
+        return;
+      }
+      const origin = req.headers.origin;
+      if (origin && options.origins?.includes(origin)) {
+        res.setHeader("access-control-allow-origin", origin);
+        res.setHeader("vary", "origin");
+        res.setHeader("access-control-allow-headers", "authorization, content-type");
+        res.setHeader("access-control-allow-methods", "GET, POST, PUT, PATCH, DELETE");
+        res.setHeader("access-control-max-age", "600");
+      }
+      res.setHeader("cache-control", "no-store");
+      if (req.method === "OPTIONS") {
+        res.writeHead(204).end();
+        return;
+      }
+      const ip = addressKey(clientIp(req));
+      try {
+        // Sin sesión se cuenta por dirección; con sesión, por perfil (un aula comparte dirección).
+        const signup = url.pathname === "/api/jugadores" && req.method === "POST";
+        if (!req.headers.authorization && !signup && !perMinute("ip:" + ip)) throw new HttpError(429, "Demasiadas peticiones; espera un minuto.");
+        const [status, payload] = await api(req, url, ip);
+        reply(res, status, payload);
+      } catch (error) {
+        const known = error instanceof HttpError;
+        if (!known) console.error(error);
+        reply(res, known ? error.status : 500, {
+          error: known ? error.message : "Error del servidor. Intenta más tarde.",
+          ...(known && error.code ? { code: error.code } : {}),
+        });
       }
     } catch (error) {
-      const status = error instanceof HttpError ? error.status : 500;
-      const message = error instanceof HttpError ? error.message : "Error del servidor. Intenta más tarde.";
-      if (status === 500) console.error(error);
-      res.writeHead(status, { "content-type": "application/json; charset=utf-8" });
-      res.end(JSON.stringify({ error: message }));
+      console.error(error);
+      if (!res.headersSent) res.writeHead(500);
+      res.end();
     }
   }
 
+  let reminding = false;
   /**
    * Avisos diarios: a la hora que eligió cada persona (en su zona horaria), si ese día todavía
    * no jugó. Solo dentro de las 3 horas siguientes, para no avisar de madrugada si el servidor
-   * estuvo apagado. Un aviso por día como máximo.
+   * estuvo apagado. Un aviso por día como máximo; si el envío falla, se reintenta en la ventana.
    */
   async function remind() {
-    const at = now();
-    let sentCount = 0;
-    for (const p of store.withReminders()) {
-      const local = new Date(at.getTime() + p.tz * 60000);
-      const day = local.toISOString().slice(0, 10);
-      const minutes = local.getUTCHours() * 60 + local.getUTCMinutes();
-      const [h, m] = p.reminder!.split(":").map(Number);
-      const target = h * 60 + m;
-      if (minutes < target || minutes >= target + 180) continue;
-      if (store.activeOn(p.id, day)) continue;
-      if (!store.markSent(p.id, day, "recordatorio")) continue;
-      const days = store.days(p.id).map((d) => d.day);
-      const streak = streakOf(p, day, days);
-      const ok = await deliver(p, {
-        title: streak > 0 ? `🔥 Tu racha de ${streak} ${streak === 1 ? "día" : "días"} te espera` : "🔥 Tu reto de hoy te espera",
-        body: streak > 0 ? "Un reto de 1 minuto la mantiene viva." : "Un reto de 1 minuto y empiezas tu racha.",
-        url: "./#reto",
-        tag: "recordatorio",
-      });
-      if (ok) sentCount++;
+    if (reminding) return 0;
+    reminding = true;
+    try {
+      const at = now();
+      let sentCount = 0;
+      for (const p of store.withReminders()) {
+        const local = new Date(at.getTime() + p.tz * 60000);
+        const day = local.toISOString().slice(0, 10);
+        const minutes = local.getUTCHours() * 60 + local.getUTCMinutes();
+        const [h, m] = p.reminder!.split(":").map(Number);
+        const target = h * 60 + m;
+        if (minutes < target || minutes >= target + 180) continue;
+        if (store.activeOn(p.id, day)) continue;
+        if (!store.markSent(p.id, day, "recordatorio")) continue;
+        const streak = streakOf(p, day);
+        const ok = await deliver(p, {
+          title: streak > 0 ? `🔥 Tu racha de ${streak} ${streak === 1 ? "día" : "días"} te espera` : "🔥 Tu reto de hoy te espera",
+          body: streak > 0 ? "Un reto de 1 minuto la mantiene viva." : "Un reto de 1 minuto y empiezas tu racha.",
+          url: "./#reto",
+          tag: "recordatorio",
+        });
+        if (ok) sentCount++;
+        else store.unmarkSent(p.id, day, "recordatorio");
+      }
+      store.purge(dayOf(at));
+      return sentCount;
+    } finally {
+      reminding = false;
     }
-    store.purge(dayOf(at));
-    return sentCount;
   }
 
   return { handle, remind };

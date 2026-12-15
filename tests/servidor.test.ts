@@ -1,6 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { createServer } from "node:http";
+import { connect } from "node:net";
 import type { AddressInfo } from "node:net";
 import { createApp } from "../server/app.ts";
 import type { Notice } from "../server/app.ts";
@@ -13,7 +14,9 @@ import {
   nextTier,
   nicknameOptions,
   normalizeFriendCode,
+  promoteSlots,
   streakFrom,
+  traits,
 } from "../src/game/communityRules.ts";
 
 const sub = (n: number) => ({
@@ -53,6 +56,7 @@ async function start(opts: { now?: () => Date; anyDay?: boolean; rateLimit?: num
     return { auth: `${r.data.id}.${r.data.token}`, code: r.data.snapshot.me.friendCode as string };
   }
   return {
+    base,
     call,
     join,
     sent,
@@ -68,6 +72,8 @@ test("los apodos salen de dos listas cerradas: no se puede escribir un nombre", 
   assert.ok(!isNickname("Ana Pérez"));
   assert.ok(!isNickname("Colibrí Constante <b>"));
   assert.ok(!isNickname(42));
+  // Los rasgos no cambian con el género: nunca «Tortuga Ahorrador».
+  for (const t of traits) assert.ok(!/(o|or|a)$/.test(t), t);
 });
 
 test("racha propia y racha con un amigo", () => {
@@ -78,13 +84,17 @@ test("racha propia y racha con un amigo", () => {
   const b = ["2026-12-11", "2026-12-12", "2026-12-14", "2026-12-13"];
   assert.equal(friendStreak(a, b, "2026-12-01", "2026-12-15"), 4);
   assert.equal(friendStreak(a, b, "2026-12-13", "2026-12-15"), 2, "solo cuenta desde que son amigos");
-  assert.equal(normalizeFriendCode(" amigo-k7m2q "), "AMIGO-K7M2Q");
-  assert.equal(normalizeFriendCode("k7m2q"), "AMIGO-K7M2Q");
-  assert.equal(normalizeFriendCode("AMIGO-K7M2O"), null, "sin O ni 0");
+  assert.equal(normalizeFriendCode(" amigo-k7m2 q9xb "), "AMIGO-K7M2Q9XB");
+  assert.equal(normalizeFriendCode("k7m2-q9xb"), "AMIGO-K7M2Q9XB");
+  assert.equal(normalizeFriendCode("AMIGO-K7M2Q9XO"), null, "sin O ni 0");
+  assert.equal(normalizeFriendCode("AMIGO-K7M2Q"), null, "son 8 letras o números");
 });
 
-test("en la liga suben los 3 primeros y bajan los 3 últimos solo en grupos de 10 o más", () => {
+test("en la liga sube 1 de cada 3 (hasta 3) y bajan los 3 últimos solo en grupos de 10 o más", () => {
+  assert.deepEqual([1, 2, 3, 5, 6, 9, 15].map(promoteSlots), [0, 0, 1, 1, 2, 3, 3]);
+  assert.equal(leagueMove(1, 1, 0), "stay", "solo en el grupo no se sube");
   assert.equal(leagueMove(1, 4, 0), "up");
+  assert.equal(leagueMove(2, 4, 0), "stay");
   assert.equal(leagueMove(4, 4, 1), "stay", "grupo chico: nadie baja");
   assert.equal(leagueMove(10, 10, 1), "down");
   assert.equal(leagueMove(10, 10, 0), "stay", "desde Bronce no se baja");
@@ -102,7 +112,7 @@ test("crear perfil, sumar XP de la semana y entrar a la liga", async () => {
     const me = await s.call("GET", "/api/comunidad?hoy=2026-12-14", undefined, ana.auth);
     assert.equal(me.status, 200);
     assert.equal(me.data.league, null, "sin XP esta semana no está en la liga");
-    assert.match(me.data.me.friendCode, /^AMIGO-[A-Z2-9]{5}$/);
+    assert.match(me.data.me.friendCode, /^AMIGO-[A-Z2-9]{8}$/);
     assert.equal(JSON.stringify(me.data).includes("token"), false);
     const act = await s.call(
       "POST",
@@ -149,49 +159,64 @@ test("sin sesión válida no se ve nada; el cuerpo tiene tope", async () => {
 test("la fecha del teléfono solo puede ir un día adelante o atrás del servidor", async () => {
   const s = await start({ anyDay: false, now: () => new Date("2026-12-15T12:00:00Z") });
   try {
-    const ok = await s.call("POST", "/api/jugadores", { nick: "Búho Sereno", hoy: "2026-12-16" });
+    const ok = await s.call("POST", "/api/jugadores", { nick: "Búho Amable", hoy: "2026-12-16" });
     assert.equal(ok.status, 201);
-    const far = await s.call("POST", "/api/jugadores", { nick: "Búho Sereno", hoy: "2027-01-10" });
+    const far = await s.call("POST", "/api/jugadores", { nick: "Búho Amable", hoy: "2027-01-10" });
     assert.equal(far.status, 400);
   } finally {
     await s.close();
   }
 });
 
-test("amigos: agregar por código, racha juntos, animar una vez al día y quitar", async () => {
+/** Ana pide amistad con el código de Leo y Leo acepta. */
+async function befriend(s: Awaited<ReturnType<typeof start>>, a: { auth: string; code: string }, b: { auth: string; code: string }, hoy: string) {
+  const sent = await s.call("POST", "/api/amigos", { hoy, code: b.code }, a.auth);
+  assert.equal(sent.data.status, "sent");
+  const ok = await s.call("POST", "/api/amigos/aceptar", { hoy, code: a.code }, b.auth);
+  assert.equal(ok.status, 200);
+}
+
+test("amistad por solicitud: nada se ve hasta aceptar; racha juntos, ánimo y quitar", async () => {
   const s = await start();
   try {
     const ana = await s.join("Colibrí Constante", "2026-12-12");
     const leo = await s.join("Jaguar Valiente", "2026-12-12");
+    assert.match(ana.code, /^AMIGO-[A-Z2-9]{8}$/);
     assert.equal((await s.call("POST", "/api/amigos", { hoy: "2026-12-12", code: ana.code }, ana.auth)).status, 400);
-    assert.equal((await s.call("POST", "/api/amigos", { hoy: "2026-12-12", code: "AMIGO-ZZZZZ" }, ana.auth)).status, 404);
-    const add = await s.call("POST", "/api/amigos", { hoy: "2026-12-12", code: leo.code.toLowerCase() }, ana.auth);
-    assert.equal(add.status, 200);
-    assert.equal(add.data.friends[0].nick, "Jaguar Valiente");
+    assert.equal((await s.call("POST", "/api/amigos", { hoy: "2026-12-12", code: "AMIGO-ZZZZZZZZ" }, ana.auth)).status, 404);
+    const sent = await s.call("POST", "/api/amigos", { hoy: "2026-12-12", code: leo.code.toLowerCase() }, ana.auth);
+    assert.equal(sent.status, 200);
+    assert.equal(sent.data.status, "sent");
+    assert.equal(sent.data.snapshot.friends.length, 0, "sin aceptar no hay amistad");
+    assert.deepEqual(sent.data.snapshot.pending, [leo.code], "Ana ve el código pendiente, no el apodo de Leo");
+    // Antes de aceptar, Ana no puede animar a Leo.
+    assert.equal((await s.call("POST", "/api/animar", { hoy: "2026-12-12", code: leo.code }, ana.auth)).status, 403);
+    const leoSees = await s.call("GET", "/api/comunidad?hoy=2026-12-12", undefined, leo.auth);
+    assert.deepEqual(leoSees.data.requests, [{ code: ana.code, nick: "Colibrí Constante", country: "ve" }]);
+    assert.equal((await s.call("POST", "/api/amigos/aceptar", { hoy: "2026-12-12", code: ana.code }, leo.auth)).status, 200);
+
     const days = ["2026-12-12", "2026-12-13", "2026-12-14"].map((day) => ({ day, xp: 10 }));
     await s.call("POST", "/api/actividad", { hoy: "2026-12-14", days, streak: 3 }, ana.auth);
     await s.call("POST", "/api/actividad", { hoy: "2026-12-15", days: [...days, { day: "2026-12-15", xp: 5 }], streak: 4 }, leo.auth);
     const view = await s.call("GET", "/api/comunidad?hoy=2026-12-15", undefined, ana.auth);
     const leoRow = view.data.friends[0];
+    assert.equal(leoRow.nick, "Jaguar Valiente");
     assert.equal(leoRow.streak, 4);
     assert.equal(leoRow.today, true);
     assert.equal(leoRow.together, 3, "Ana no jugó hoy todavía: la racha juntos sigue viva");
-    // Leo ve a Ana también (la amistad es mutua).
-    const leoView = await s.call("GET", "/api/comunidad?hoy=2026-12-15", undefined, leo.auth);
-    assert.equal(leoView.data.friends[0].nick, "Colibrí Constante");
-    assert.equal(leoView.data.friends[0].today, false);
-    // Animar: sin avisos activados no se envía, pero queda en la app de Ana.
+    assert.equal("notifications" in leoRow, false, "no se cuenta si el amigo tiene avisos");
+    assert.equal(view.data.requests.length + view.data.pending.length, 0);
+    // Leo ya jugó hoy: no hace falta animarle. Ana todavía no: Leo puede animarla una vez.
+    assert.equal((await s.call("POST", "/api/animar", { hoy: "2026-12-15", code: leo.code }, ana.auth)).status, 409);
     const cheer = await s.call("POST", "/api/animar", { hoy: "2026-12-15", code: ana.code }, leo.auth);
     assert.equal(cheer.status, 200);
-    assert.equal(cheer.data.sent, false);
-    assert.equal(cheer.data.snapshot.friends[0].cheered, true);
+    assert.equal(cheer.data.friends[0].cheered, true);
     assert.equal((await s.call("POST", "/api/animar", { hoy: "2026-12-15", code: ana.code }, leo.auth)).status, 429);
     const anaView = await s.call("GET", "/api/comunidad?hoy=2026-12-15", undefined, ana.auth);
     assert.deepEqual(anaView.data.cheers, ["Jaguar Valiente"]);
     // Con avisos activados, el ánimo llega como notificación.
     assert.equal((await s.call("PUT", "/api/avisos", { hoy: "2026-12-16", subscription: sub(1), reminder: "19:00", tz: -240 }, ana.auth)).status, 200);
-    const again = await s.call("POST", "/api/animar", { hoy: "2026-12-16", code: ana.code }, leo.auth);
-    assert.equal(again.data.sent, true);
+    await s.call("POST", "/api/animar", { hoy: "2026-12-16", code: ana.code }, leo.auth);
     assert.match(s.sent[0].notice.body, /Jaguar Valiente te anima/);
     // Quitar amigo: desaparece para los dos.
     assert.equal((await s.call("DELETE", `/api/amigos/${leo.code}`, undefined, ana.auth)).status, 204);
@@ -202,11 +227,52 @@ test("amigos: agregar por código, racha juntos, animar una vez al día y quitar
   }
 });
 
-test("al cambiar de semana, los primeros suben de liga y se ve el resultado anterior", async () => {
+test("si los dos se piden amistad, quedan conectados; bloquear impide nuevas solicitudes", async () => {
+  const s = await start();
+  try {
+    const ana = await s.join("Colibrí Constante");
+    const leo = await s.join("Jaguar Valiente");
+    const eva = await s.join("Tucán Alegre");
+    await s.call("POST", "/api/amigos", { hoy: "2026-12-14", code: leo.code }, ana.auth);
+    const back = await s.call("POST", "/api/amigos", { hoy: "2026-12-14", code: ana.code }, leo.auth);
+    assert.equal(back.data.status, "friends");
+    assert.equal(back.data.snapshot.friends[0].nick, "Colibrí Constante");
+    // Eva pide amistad; Ana la bloquea. Las nuevas solicitudes de Eva no le llegan.
+    await s.call("POST", "/api/amigos", { hoy: "2026-12-14", code: ana.code }, eva.auth);
+    assert.equal((await s.call("POST", "/api/amigos/bloquear", { hoy: "2026-12-14", code: eva.code }, ana.auth)).data.requests.length, 0);
+    const again = await s.call("POST", "/api/amigos", { hoy: "2026-12-15", code: ana.code }, eva.auth);
+    assert.equal(again.data.status, "sent", "Eva no se entera del bloqueo");
+    assert.equal((await s.call("GET", "/api/comunidad?hoy=2026-12-15", undefined, ana.auth)).data.requests.length, 0);
+    // Cambiar el código: el anterior deja de servir.
+    const rotated = await s.call("POST", "/api/yo/codigo", { hoy: "2026-12-15" }, ana.auth);
+    assert.notEqual(rotated.data.me.friendCode, ana.code);
+    assert.equal((await s.call("POST", "/api/amigos", { hoy: "2026-12-15", code: ana.code }, eva.auth)).status, 404);
+  } finally {
+    await s.close();
+  }
+});
+
+test("probar códigos al azar se corta a los 10 fallos del día", async () => {
+  const s = await start();
+  try {
+    const ana = await s.join("Colibrí Constante");
+    const leo = await s.join("Jaguar Valiente");
+    let status = 0;
+    for (let i = 0; i < 10; i++)
+      status = (await s.call("POST", "/api/amigos", { hoy: "2026-12-14", code: `AMIGO-ZZZZZZ${"ABCDEFGHJK"[i]}Z` }, ana.auth)).status;
+    assert.equal(status, 404);
+    assert.equal((await s.call("POST", "/api/amigos", { hoy: "2026-12-14", code: leo.code }, ana.auth)).status, 429, "ni siquiera un código real");
+    assert.equal((await s.call("POST", "/api/amigos", { hoy: "2026-12-15", code: leo.code }, ana.auth)).status, 200, "al día siguiente sí");
+  } finally {
+    await s.close();
+  }
+});
+
+test("al cambiar de semana, el primero sube de liga y el resultado queda congelado", async () => {
   const s = await start();
   try {
     const players = [];
-    const nicks = ["Colibrí Constante", "Jaguar Valiente", "Delfín Curioso", "Cóndor Prudente", "Tortuga Paciente"];
+    const nicks = ["Colibrí Constante", "Jaguar Valiente", "Delfín Audaz", "Cóndor Prudente", "Tortuga Paciente"];
     for (const [i, nick] of nicks.entries()) {
       const p = await s.join(nick);
       await s.call("POST", "/api/actividad", { hoy: "2026-12-16", days: [{ day: "2026-12-16", xp: 100 - i * 10 }] }, p.auth);
@@ -218,20 +284,48 @@ test("al cambiar de semana, los primeros suben de liga y se ve el resultado ante
       nicks,
     );
     assert.equal(week.data.league.members[3].me, true);
-    assert.equal(week.data.league.promote, 3);
+    assert.equal(week.data.league.promote, 1, "con 5 personas sube 1");
     assert.equal(week.data.league.demote, 0, "con menos de 10 nadie baja");
-    // Semana siguiente: el primero entra en Plata y el cuarto sigue en Bronce.
+    // Semana siguiente: el primero entra en Plata y el segundo sigue en Bronce.
     await s.call("POST", "/api/actividad", { hoy: "2026-12-21", days: [{ day: "2026-12-21", xp: 10 }] }, players[0].auth);
-    await s.call("POST", "/api/actividad", { hoy: "2026-12-21", days: [{ day: "2026-12-21", xp: 10 }] }, players[3].auth);
     const first = await s.call("GET", "/api/comunidad?hoy=2026-12-21", undefined, players[0].auth);
     assert.equal(first.data.league.name, "Plata");
     assert.deepEqual(
       { rank: first.data.lastWeek.rank, move: first.data.lastWeek.move, name: first.data.lastWeek.name },
       { rank: 1, move: "up", name: "Bronce" },
     );
-    const fourth = await s.call("GET", "/api/comunidad?hoy=2026-12-21", undefined, players[3].auth);
-    assert.equal(fourth.data.league.name, "Bronce");
-    assert.equal(fourth.data.league.members.length, 1, "Plata y Bronce son grupos distintos");
+    // El lunes llega tarde el domingo de la quinta persona: la semana ya cerró y no cambia.
+    await s.call(
+      "POST",
+      "/api/actividad",
+      { hoy: "2026-12-21", days: [{ day: "2026-12-20", xp: 400 }, { day: "2026-12-21", xp: 5 }] },
+      players[4].auth,
+    );
+    const fifth = await s.call("GET", "/api/comunidad?hoy=2026-12-21", undefined, players[4].auth);
+    assert.equal(fifth.data.lastWeek.rank, 5);
+    assert.equal(fifth.data.league.name, "Bronce");
+    const second = await s.call("POST", "/api/actividad", { hoy: "2026-12-21", days: [{ day: "2026-12-21", xp: 10 }] }, players[1].auth);
+    assert.equal(second.data.league.name, "Bronce");
+    assert.equal(second.data.league.members.length, 2, "Plata y Bronce son grupos distintos");
+  } finally {
+    await s.close();
+  }
+});
+
+test("saltarse una semana no evita el resultado de la última que jugó", async () => {
+  const s = await start();
+  try {
+    const ps = [];
+    for (const nick of ["Colibrí Constante", "Jaguar Valiente", "Delfín Audaz"]) {
+      const p = await s.join(nick);
+      await s.call("POST", "/api/actividad", { hoy: "2026-12-16", days: [{ day: "2026-12-16", xp: nick.length }] }, p.auth);
+      ps.push(p);
+    }
+    // El primero de la semana del 14 vuelve dos semanas después: igual sube.
+    const top = (await s.call("GET", "/api/comunidad?hoy=2026-12-16", undefined, ps[0].auth)).data.league.members[0].nick;
+    const winner = ps[["Colibrí Constante", "Jaguar Valiente", "Delfín Audaz"].indexOf(top)];
+    const later = await s.call("POST", "/api/actividad", { hoy: "2026-12-30", days: [{ day: "2026-12-30", xp: 5 }] }, winner.auth);
+    assert.equal(later.data.league.name, "Plata");
   } finally {
     await s.close();
   }
@@ -279,12 +373,15 @@ test("una suscripción vencida se borra; borrar el perfil elimina todo", async (
   try {
     const ana = await s.join("Colibrí Constante");
     const leo = await s.join("Jaguar Valiente");
-    await s.call("POST", "/api/amigos", { hoy: "2026-12-14", code: leo.code }, ana.auth);
+    await befriend(s, ana, leo, "2026-12-14");
     assert.equal((await s.call("PUT", "/api/avisos", { hoy: "2026-12-14", subscription: { endpoint: "http://x" }, reminder: "19:00" }, leo.auth)).status, 400);
     await s.call("PUT", "/api/avisos", { hoy: "2026-12-14", subscription: sub(2), reminder: "19:00" }, leo.auth);
-    const cheer = await s.call("POST", "/api/animar", { hoy: "2026-12-14", code: leo.code }, ana.auth);
-    assert.equal(cheer.data.sent, false);
-    assert.equal((await s.call("GET", "/api/comunidad?hoy=2026-12-14", undefined, leo.auth)).data.me.notifications, false);
+    assert.equal((await s.call("POST", "/api/animar", { hoy: "2026-12-14", code: leo.code }, ana.auth)).status, 200);
+    const leoView = await s.call("GET", "/api/comunidad?hoy=2026-12-14", undefined, leo.auth);
+    assert.equal(leoView.data.me.notifications, false, "la suscripción vencida se borró");
+    assert.equal(leoView.data.me.reminder, null);
+    const gone = await s.call("GET", "/api/comunidad?hoy=2026-12-14", undefined, "x".repeat(12) + "." + "y".repeat(32));
+    assert.equal(gone.data.code, "sesion_invalida");
     assert.equal((await s.call("DELETE", "/api/yo", undefined, ana.auth)).status, 204);
     assert.equal((await s.call("GET", "/api/comunidad?hoy=2026-12-14", undefined, ana.auth)).status, 401);
     assert.equal((await s.call("GET", "/api/comunidad?hoy=2026-12-14", undefined, leo.auth)).data.friends.length, 0);
@@ -304,4 +401,54 @@ test("demasiadas peticiones seguidas reciben 429", async () => {
   } finally {
     await s.close();
   }
+});
+
+test("una dirección mal formada no tumba el servidor", async () => {
+  const s = await start();
+  try {
+    const port = Number(new URL(s.base).port);
+    const answer = await new Promise<string>((resolve) => {
+      const socket = connect(port, "127.0.0.1", () => socket.write("GET //[ HTTP/1.1\r\nHost: x\r\n\r\n"));
+      let data = "";
+      socket.on("data", (d) => (data += d));
+      socket.on("end", () => resolve(data));
+      socket.on("error", () => resolve(data));
+      setTimeout(() => {
+        socket.destroy();
+        resolve(data);
+      }, 1000);
+    });
+    assert.match(answer, /^HTTP\/1\.1 400/);
+    assert.equal((await s.call("GET", "/api/salud")).status, 200, "sigue respondiendo");
+  } finally {
+    await s.close();
+  }
+});
+
+test("un aula detrás de la misma dirección puede crear sus perfiles; el límite es por perfil", async () => {
+  const s = await start({ rateLimit: 20 });
+  try {
+    const nicks = nicknameOptions(Math.random, 30);
+    const made = [];
+    for (const nick of nicks) made.push(await s.join(nick));
+    assert.equal(made.length, 30);
+  } finally {
+    await s.close();
+  }
+});
+
+test("la liga recibe la XP ganada cada día, no la cantidad de actividades", async () => {
+  const { newGame, record } = await import("../src/game/engine.ts");
+  const { activityDays } = await import("../src/game/communityApi.ts");
+  let state = newGame();
+  state = record(state, "daily", "2026-12-14", { correct: 5, perfect: true }).state;
+  state = record(state, "practice", "2026-12-14", { correct: 0 }).state;
+  state = record(state, "lesson", "2026-12-15").state;
+  const days = activityDays(state, "2026-12-15");
+  assert.equal(state.perDay["2026-12-14"], 2, "dos actividades");
+  assert.deepEqual(days, [
+    { day: "2026-12-14", xp: state.xp - 10 },
+    { day: "2026-12-15", xp: 10 },
+  ]);
+  assert.ok(days[0].xp > 2, "un reto perfecto vale más que 2 «actividades»");
 });

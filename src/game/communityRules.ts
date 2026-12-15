@@ -28,23 +28,26 @@ export const animals = [
   "Halcón",
 ] as const;
 
+/** Rasgos que no cambian con el género del animal («Tortuga Valiente», «Jaguar Valiente»). */
 export const traits = [
-  "Ahorrador",
   "Constante",
-  "Curioso",
-  "Prudente",
   "Valiente",
-  "Atento",
-  "Sereno",
-  "Astuto",
+  "Prudente",
   "Paciente",
-  "Ingenioso",
-  "Tranquilo",
-  "Veloz",
-  "Generoso",
-  "Ordenado",
-  "Previsor",
   "Brillante",
+  "Veloz",
+  "Audaz",
+  "Amable",
+  "Alegre",
+  "Capaz",
+  "Sagaz",
+  "Tenaz",
+  "Leal",
+  "Genial",
+  "Puntual",
+  "Hábil",
+  "Ágil",
+  "Firme",
 ] as const;
 
 /** Apodo válido: «Animal Rasgo» con palabras de las dos listas. */
@@ -81,9 +84,14 @@ export const tiers = [
 
 /** Tamaño máximo de un grupo de liga. */
 export const groupSize = 15;
-/** Cuántos suben al final de la semana (los primeros) y cuántos bajan (los últimos). */
+/** Cuántos suben como máximo al final de la semana (los primeros) y cuántos bajan (los últimos). */
 export const promoteCount = 3;
 export const demoteCount = 3;
+
+/** Puestos que suben según cuántas personas sumaron XP: 1 de cada 3, hasta 3. Solo no sube nadie. */
+export function promoteSlots(size: number) {
+  return Math.min(promoteCount, Math.floor(size / 3));
+}
 /** Solo se baja de liga en grupos con al menos esta cantidad de personas con XP. */
 export const demoteMinGroup = 10;
 /** Tope de XP por día que acepta el servidor: más que eso no es una jornada real. */
@@ -96,7 +104,7 @@ export type Move = "up" | "down" | "stay";
  * Quien no sumó XP en la semana no aparece en el grupo y no se mueve.
  */
 export function leagueMove(rank: number, size: number, tier: number): Move {
-  if (rank <= promoteCount && tier < tiers.length - 1) return "up";
+  if (rank <= promoteSlots(size) && tier < tiers.length - 1) return "up";
   if (size >= demoteMinGroup && rank > size - demoteCount && tier > 0) return "down";
   return "stay";
 }
@@ -142,13 +150,17 @@ export function friendStreak(mine: Iterable<string>, theirs: Iterable<string>, s
   return streakFrom(b, today);
 }
 
-/** Código de amigo: «AMIGO-» y 5 letras o números fáciles de dictar. */
+/**
+ * Código de amigo: «AMIGO-» y 8 letras o números fáciles de dictar (sin O, I, L, 0 ni 1).
+ * Son casi un billón de combinaciones: no se puede dar con el código de alguien probando.
+ */
 export const friendAlphabet = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
-export const friendCodePattern = /^AMIGO-[ABCDEFGHJKMNPQRSTUVWXYZ2-9]{5}$/;
+export const friendCodeLength = 8;
+export const friendCodePattern = /^AMIGO-[ABCDEFGHJKMNPQRSTUVWXYZ2-9]{8}$/;
 
 export function normalizeFriendCode(raw: string) {
-  const code = raw.trim().toUpperCase().replace(/\s+/g, "");
-  const full = code.startsWith("AMIGO-") ? code : "AMIGO-" + code.replace(/^AMIGO/, "");
+  const code = raw.trim().toUpperCase().replace(/[\s-]+/g, "").replace(/^AMIGO/, "");
+  const full = "AMIGO-" + code;
   return friendCodePattern.test(full) ? full : null;
 }
 

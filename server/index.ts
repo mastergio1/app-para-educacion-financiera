@@ -10,6 +10,7 @@
  *   STATIC_DIR        carpeta de la app construida con `npm run build:comunidad`, para servirla en el mismo dominio
  *   ALLOWED_ORIGINS   orígenes permitidos, separados por comas, si la app vive en otro dominio
  *   VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY, VAPID_SUBJECT   claves de los avisos (`npm run servidor:claves`)
+ *   TRUST_PROXY=1     detrás de un proxy (Render, Railway, Fly…): usa la dirección real del cliente
  *   ANY_DAY=1         acepta cualquier fecha de «hoy» (solo pruebas y demostraciones)
  */
 import { createServer } from "node:http";
@@ -49,9 +50,16 @@ const app = createApp({
   origins: (env.ALLOWED_ORIGINS ?? "").split(",").map((o) => o.trim()).filter(Boolean),
   staticDir: env.STATIC_DIR ? resolve(env.STATIC_DIR) : undefined,
   vapidPublic: vapidReady ? vapidPublic : null,
+  trustProxy: env.TRUST_PROXY === "1",
 });
 
-const server = createServer((req, res) => void app.handle(req, res));
+const server = createServer((req, res) => {
+  app.handle(req, res).catch((error) => {
+    console.error(error);
+    if (!res.headersSent) res.writeHead(500);
+    res.end();
+  });
+});
 server.listen(port, env.HOST ?? "0.0.0.0", () => console.log(`Comunidad de Rubicon en http://localhost:${port}`));
 
 // Revisa los avisos diarios cada 5 minutos.

@@ -2,21 +2,22 @@
 
 Rubicon funciona completo sin servidor: lecciones, retos, racha, temporadas, modo aula y piloto viven en el teléfono. El servidor solo agrega lo que necesita a otras personas:
 
-- **Liga de la semana:** grupos de hasta 15 personas que suman XP de lunes a domingo. Los 3 primeros suben de liga; los 3 últimos bajan, pero solo en grupos de 10 o más. Hay seis ligas: Bronce, Plata, Oro, Zafiro, Rubí y Diamante.
-- **Amigos:** se agregan con un código (`AMIGO-K7M2Q`) o un enlace de invitación. Cada uno ve la racha del otro, si ya jugó hoy, su XP de la semana y la **racha juntos** (días seguidos en que jugaron los dos). Un amigo puede animar al otro una vez por día.
-- **Avisos:** un aviso diario a la hora que cada persona elige, solo si ese día todavía no jugó, y los ánimos de sus amigos. Usa Web Push, sin apps de terceros.
+- **Liga de la semana:** grupos de hasta 15 personas que suman XP de lunes a domingo. Sube 1 de cada 3 personas con XP (hasta 3); los 3 últimos bajan, pero solo en grupos de 10 o más. Hay seis ligas: Bronce, Plata, Oro, Zafiro, Rubí y Diamante. La semana de un grupo se cierra la primera vez que alguien de ese grupo abre la comunidad la semana siguiente: desde ahí el resultado queda guardado y los días que lleguen tarde ya no lo cambian. Quien se salta semanas entra en la liga que le dejó su última semana jugada.
+- **Amigos por solicitud:** se pide amistad con un código (`AMIGO-K7M2Q9XB`) o un enlace de invitación, y la otra persona tiene que **aceptar**. Hasta entonces no ve nada ni puede animar. «Rechazar» y «Bloquear» impiden nuevas solicitudes de esa persona (sin avisarle). Cada uno puede cambiar su código si lo publicó por error. Los amigos ven la racha del otro, si ya jugó hoy, su XP de la semana y la **racha juntos** (días seguidos en que jugaron los dos), y pueden animarse una vez por día a quien todavía no jugó.
+- **Avisos:** un recordatorio diario a la hora que cada persona elige, solo si ese día todavía no jugó, y como mucho un aviso al día con los ánimos de sus amigos. Usa Web Push, sin apps de terceros.
 
 ## Qué datos guarda (y cuáles no)
 
 | Guarda | No guarda |
 |---|---|
-| Apodo elegido de dos listas cerradas («Colibrí Constante») | Nombre, correo, teléfono, colegio |
-| País del paquete (para la bandera) | Respuestas, lecciones, aciertos |
+| Apodo elegido de dos listas cerradas («Colibrí Constante»), con rasgos que no cambian con el género | Nombre, correo, teléfono, colegio |
+| País del paquete (para la bandera) y zona horaria (para saber qué día es «hoy» y la hora del aviso) | Respuestas, lecciones, aciertos |
 | Días con actividad y su XP (los de hace más de 400 días se borran solos) | Ubicación o dirección IP en la base de datos |
-| Racha que informa la app, amigos, liga de cada semana (8 semanas) | Contraseñas: la sesión es un código al azar guardado en el teléfono |
-| Si activa avisos: hora, zona horaria y la dirección del servicio de avisos del navegador | |
+| Racha que informa la app, amigos, solicitudes (30 días), bloqueos, liga de cada semana (8 semanas), ánimos (7 días) | Contraseñas: la sesión es un código al azar guardado en el teléfono |
+| Fecha de creación y último día de uso: **un perfil sin uso en 6 meses se borra con todo lo suyo** | |
+| Si activa avisos: hora e identificador técnico del servicio de avisos del navegador (se borran al desactivarlos) | |
 
-Como el apodo no es texto libre, nadie puede escribir su nombre ni un insulto: no hace falta moderar. «Salir y borrar mis datos» elimina el perfil, los amigos, las ligas y los avisos del servidor; el progreso del teléfono no se toca.
+Qué ve quién: en la liga, cualquiera del grupo ve el apodo, el país y la XP de la semana. Solo los amigos aceptados ven además la racha y si ya jugó hoy. Como el apodo no es texto libre, nadie puede escribir su nombre ni un insulto. «Salir y borrar mis datos» elimina el perfil, los amigos, las solicitudes, las ligas y los avisos del servidor; el progreso del teléfono no se toca.
 
 ## Ponerlo en marcha
 
@@ -51,6 +52,7 @@ Así el mismo servidor sirve la app y la comunidad en `/api`, en un solo dominio
 | `STATIC_DIR` | Carpeta de la app construida con `npm run build:comunidad` | — (solo API) |
 | `ALLOWED_ORIGINS` | Dominios de la app si se sirve aparte (separados por comas) | — |
 | `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT` | Avisos | sin avisos |
+| `TRUST_PROXY=1` | Detrás de Render, Railway, Fly u otro proxy: toma la dirección real del cliente de `X-Forwarded-For` (o `Fly-Client-IP`) | apagado |
 | `ANY_DAY=1` | Acepta cualquier fecha de «hoy» (pruebas y demostraciones con `?hoy=`) | apagado |
 
 Si la app se publica en otro dominio (por ejemplo un hosting estático), constrúyela con `VITE_API_URL=https://api.tu-dominio/api npm run build` y pon ese dominio en `ALLOWED_ORIGINS`.
@@ -61,14 +63,16 @@ Cualquier servicio que corra Node con disco persistente: un VPS pequeño, Render
 
 ## Seguridad
 
-- La sesión es `id.token` al azar; el servidor guarda solo el hash del token y lo compara en tiempo constante.
-- Límite de 120 peticiones por minuto por dirección (crear perfil cuesta 10), cuerpos de hasta 16 KB, y la fecha del teléfono solo puede ir un día adelante o atrás.
-- La XP por día tiene un tope de 400 y solo se aceptan días de las últimas 5 semanas: no se puede inflar la liga con días futuros.
-- Cabeceras `nosniff` y `no-referrer`; las respuestas de la API no se guardan en caché. Los archivos de la app no pueden salir de `STATIC_DIR`.
+- La sesión es `id.token` al azar; el servidor guarda solo el hash del token y lo compara en tiempo constante. Un perfil borrado responde `401` con `code: "sesion_invalida"`: solo eso borra la sesión del teléfono (un 401 de una red escolar no).
+- **Contacto con menores:** la amistad necesita que la otra persona acepte; los códigos tienen 8 caracteres (casi un billón de combinaciones), cada perfil puede fallar 10 códigos por día y enviar 20 solicitudes por día; se puede rechazar, bloquear y cambiar el código.
+- Límite de 120 peticiones por minuto por perfil (sin sesión, por dirección; en IPv6 por /64) y 60 perfiles nuevos por hora desde una misma dirección, para que un aula detrás de un solo router pueda entrar. Cuerpos de hasta 16 KB; la fecha del teléfono solo puede ir un día adelante o atrás.
+- **La XP la informa la app:** el servidor pone un tope de 400 por día y solo acepta días de las últimas 5 semanas, nunca futuros. Alguien que modifique la app podría sumar hasta ese tope; para un piloto alcanza, pero no es una liga a prueba de trampas.
+- Una dirección mal formada responde 400 sin detener el servidor; los errores inesperados responden 500 y quedan en el registro.
+- Cabeceras `nosniff` y `no-referrer`; la app servida lleva una política de contenido estricta (solo recursos propios, sin marcos ajenos). Las respuestas de la API no se guardan en caché. Los archivos de la app no pueden salir de `STATIC_DIR`.
 
 ## Pruebas
 
-- `node --test tests/servidor.test.ts`: reglas de liga y racha, perfiles, amigos, ánimos, avisos a la hora elegida, borrado, límites.
+- `node --test tests/servidor.test.ts`: reglas de liga y racha, cierre de semana, perfiles, solicitudes y bloqueo, códigos al azar, ánimos, avisos a la hora elegida, borrado, límites y direcciones mal formadas.
 - `tests/comunidad.spec.ts` (Playwright): la app con comunidad servida por este servidor en el puerto 4175, con base de datos en memoria.
 
 ## Antes del lanzamiento público

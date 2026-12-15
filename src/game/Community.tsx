@@ -1,9 +1,11 @@
 import { useEffect, useRef, useState } from "react";
 import type { FormEvent, RefObject } from "react";
 import { packById } from "./locale.ts";
-import { nicknameOptions, normalizeFriendCode, tiers } from "./communityRules.ts";
+import { nextTier, nicknameOptions, normalizeFriendCode, tiers } from "./communityRules.ts";
 import {
+  acceptFriend,
   addFriend,
+  blockFriend,
   cheer,
   clearError,
   communityEnabled,
@@ -14,6 +16,7 @@ import {
   inviteText,
   join,
   leave,
+  newCode,
   pushSupport,
   refresh,
   removeFriend,
@@ -70,26 +73,55 @@ export function useCommunitySync(game: Game) {
   }, [joined, xp, activeDays.length]);
 }
 
+/** Lo que falta para la zona de ascenso, o null si ya está dentro (o no hay zona). */
+function gapToPromote(snap: Snapshot) {
+  const league = snap.league;
+  const me = league?.members.find((m) => m.me);
+  if (!league || !me || !league.promote) return null;
+  if (me.rank <= league.promote) return 0;
+  return league.members[league.promote - 1].xp - me.xp + 1;
+}
+
+/** Liga en la que entra esta semana quien todavía no sumó XP (por su resultado anterior). */
+function upcomingTier(snap: Snapshot) {
+  const last = snap.lastWeek;
+  if (!last) return null;
+  return nextTier(last.tier, last.move);
+}
+
 /** Tarjeta de «Tu día»: la liga de la semana, o la invitación a la comunidad. */
 export function CommunityCard() {
   const { session } = useCommunity();
   if (!communityEnabled) return null;
   const snap = session?.snapshot;
   const me = snap?.league?.members.find((m) => m.me);
+  const gap = snap ? gapToPromote(snap) : null;
+  const upcoming = snap && !snap.league ? upcomingTier(snap) : null;
+  const promoted = snap?.lastWeek?.move === "up" && upcoming !== null;
+  let title = "Juega con tus amigos";
+  let detail = "Liga semanal y rachas con amigos";
+  let icon = "🏆";
+  if (snap?.league && me) {
+    icon = snap.league.icon;
+    title = `Liga ${snap.league.name}`;
+    detail = `Vas ${me.rank}.º de ${snap.league.members.length} · ${
+      gap === 0 ? "en zona de ascenso" : gap ? `te faltan ${gap} XP para subir` : `${me.xp} XP`
+    } · ${snap.daysLeft === 0 ? "cierra hoy" : `quedan ${plural(snap.daysLeft, "día", "días")}`}`;
+  } else if (session) {
+    icon = upcoming !== null ? tiers[upcoming].icon : "🏆";
+    title = promoted ? `¡Subiste a ${tiers[upcoming!].name}! 🎉` : upcoming !== null ? `Liga ${tiers[upcoming].name}` : "Liga de la semana";
+    detail = "Suma XP hoy para entrar a tu grupo de la semana";
+  }
+  const cheers = snap?.cheers ?? [];
   return (
-    <a className="today-next community-card" href={communityRoute}>
+    <a className={promoted ? "today-next community-card today-class" : "today-next community-card"} href={communityRoute}>
       <span className="big-icon" aria-hidden="true">
-        {snap?.league ? snap.league.icon : "🏆"}
+        {icon}
       </span>
       <span>
-        <strong>{snap?.league ? `Liga ${snap.league.name}` : session ? "Liga de la semana" : "Juega con tus amigos"}</strong>
-        <small>
-          {snap?.league && me
-            ? `Vas ${me.rank}.º de ${snap.league.members.length} · ${me.xp} XP · ${plural(snap.daysLeft, "día", "días")} más`
-            : session
-              ? "Suma XP hoy para entrar a tu grupo"
-              : "Liga semanal y rachas con amigos"}
-        </small>
+        <strong>{title}</strong>
+        <small>{detail}</small>
+        {cheers.length > 0 && <small>💬 {cheers.join(", ")} {cheers.length === 1 ? "te animó" : "te animaron"} hoy</small>}
       </span>
       <span aria-hidden="true">→</span>
     </a>
@@ -124,17 +156,26 @@ function NickPicker({ onPick, current }: { onPick: (nick: string) => void; curre
   );
 }
 
+/**
+ * Estado de la conexión. Los errores salen en un aviso fijo abajo de la pantalla, cerca del
+ * pulgar, para que se vean aunque la acción esté al final de la página.
+ */
 function Status() {
   const { status, error, session } = useCommunity();
-  if (status === "loading") return <p className="small" aria-live="polite">Conectando…</p>;
+  if (status === "loading") return session?.snapshot ? null : <p className="small" aria-live="polite">Conectando…</p>;
   if (!error) return null;
   return (
-    <p className="community-error" role="alert">
-      {error}
-      {status === "offline" && session?.savedAt && (
-        <> Lo que ves es de las {new Date(session.savedAt).toLocaleTimeString("es", { hour: "2-digit", minute: "2-digit" })}.</>
-      )}
-    </p>
+    <div className="community-toast" role="alert">
+      <p>
+        {error}
+        {status === "offline" && session?.savedAt && (
+          <> Lo que ves es de las {new Date(session.savedAt).toLocaleTimeString("es", { hour: "2-digit", minute: "2-digit" })}.</>
+        )}
+      </p>
+      <button type="button" className="ghost" onClick={clearError} aria-label="Cerrar el aviso">
+        ✕
+      </button>
+    </div>
   );
 }
 
@@ -157,26 +198,29 @@ function Welcome({ game, titleRef }: { game: Game; titleRef: TitleRef }) {
       </h1>
       {invite && (
         <p className="community-invite">
-          👋 Un amigo te invitó con el código <strong className="class-code">{invite}</strong>. Al entrar, quedan conectados.
+          👋 Te invitaron con el código <strong className="class-code">{invite}</strong>. Al entrar, le enviamos tu
+          solicitud de amistad.
         </p>
       )}
       <ul className="community-promises">
         <li>
           <span aria-hidden="true">🏆</span> <strong>Liga de la semana:</strong> compites por XP con hasta 15 personas de tu
-          nivel. Los 3 primeros suben de liga.
+          nivel. Los primeros suben de liga.
         </li>
         <li>
           <span aria-hidden="true">🔥</span> <strong>Rachas con amigos:</strong> cuentan los días seguidos que juegan los dos,
           y pueden animarse.
         </li>
         <li>
-          <span aria-hidden="true">🔔</span> <strong>Un aviso al día</strong> a la hora que elijas, si quieres.
+          <span aria-hidden="true">🔔</span> <strong>Avisos, si quieres:</strong> un recordatorio a la hora que elijas y,
+          como mucho, uno con los ánimos de tus amigos.
         </li>
       </ul>
       <NickPicker onPick={setNickChoice} />
       <p className="small">
-        No pedimos tu nombre, correo ni teléfono. Los demás ven solo tu apodo, tu país, tu racha y tu XP de la semana. Puedes
-        salir y borrar tus datos cuando quieras.
+        No pedimos tu nombre, correo ni teléfono. En la liga, los demás ven tu apodo, tu país y tu XP de la semana. Solo
+        quienes aceptes como amigos ven además tu racha y si ya jugaste hoy. Puedes salir y borrar tus datos cuando quieras.
+        Si eres menor de edad, cuéntale a un adulto de tu familia que usas la comunidad.
       </p>
       <Status />
       <button className="primary" type="submit" disabled={!nick}>
@@ -196,24 +240,38 @@ function LastWeek({ snap }: { snap: Snapshot }) {
       : last.move === "down"
         ? `La semana pasada quedaste ${last.rank}.º en ${last.name} y bajaste a ${next}. Esta semana puedes volver a subir.`
         : `La semana pasada quedaste ${last.rank}.º de ${last.size} en ${last.name}.`;
-  return <p className="community-news">{text}</p>;
+  return (
+    <p className={last.move === "up" ? "community-news league-up" : "community-news"}>
+      {last.move === "up" && (
+        <span className="league-badge" aria-hidden="true">
+          {tiers[last.tier + 1].icon}
+        </span>
+      )}
+      {text}
+    </p>
+  );
 }
 
 function League({ snap }: { snap: Snapshot }) {
   const league = snap.league;
-  if (!league)
+  if (!league) {
+    const upcoming = upcomingTier(snap);
     return (
       <section aria-labelledby="league-title" className="league">
-        <h2 id="league-title">🏆 Liga de la semana</h2>
+        <h2 id="league-title">
+          <span aria-hidden="true">{upcoming !== null ? tiers[upcoming].icon : "🏆"}</span>{" "}
+          {upcoming !== null ? `Liga ${tiers[upcoming].name}` : "Liga de la semana"}
+        </h2>
         <p>
-          Suma XP esta semana para entrar a tu grupo: con un reto del día basta. La semana cierra el domingo; quedan{" "}
-          {plural(snap.daysLeft, "día", "días")} más después de hoy.
+          Suma XP esta semana para entrar a tu grupo: con un reto del día basta. La semana cierra el domingo a medianoche;
+          {snap.daysLeft === 0 ? " hoy es el último día." : ` quedan ${plural(snap.daysLeft, "día", "días")} después de hoy.`}
         </p>
         <a className="primary" href="#reto">
           Jugar el reto del día
         </a>
       </section>
     );
+  }
   const size = league.members.length;
   return (
     <section aria-labelledby="league-title" className="league">
@@ -221,15 +279,34 @@ function League({ snap }: { snap: Snapshot }) {
         <span aria-hidden="true">{league.icon}</span> Liga {league.name}
       </h2>
       <p className="small">
-        {snap.daysLeft === 0 ? "Hoy cierra la semana" : `Cierra el domingo · ${plural(snap.daysLeft, "día", "días")} más`}
-        {league.promote ? ` · los ${league.promote} primeros suben` : " · es la liga más alta"}
+        {snap.daysLeft === 0
+          ? "Hoy a medianoche cierra la semana"
+          : `Cierra el domingo a medianoche · quedan ${plural(snap.daysLeft, "día", "días")}`}
+        {league.tier === tiers.length - 1
+          ? " · es la liga más alta"
+          : league.promote
+            ? ` · ${league.promote === 1 ? "el primero sube" : `los ${league.promote} primeros suben`}`
+            : " · con 3 personas o más, el primero sube"}
         {league.demote ? ` · los ${league.demote} últimos bajan` : ""}
       </p>
-      <ol className="league-list">
+      {(() => {
+        const gap = gapToPromote(snap);
+        if (gap === null) return null;
+        return (
+          <p className="league-gap">
+            {gap === 0 ? "▲ Estás en zona de ascenso: defiéndela hasta el domingo." : `Te faltan ${gap} XP para la zona de ascenso.`}
+          </p>
+        );
+      })()}
+      <ol className="league-list" role="list">
         {league.members.map((m) => {
           const zone = m.rank <= league.promote ? "up" : league.demote && m.rank > size - league.demote ? "down" : "";
           return (
-            <li key={m.nick + m.rank} className={[zone, m.me ? "me" : ""].join(" ").trim() || undefined}>
+            <li
+              key={m.nick + m.rank}
+              className={[zone, m.me ? "me" : "", m.rank === league.promote ? "zone-end" : "", league.demote && m.rank === size - league.demote ? "zone-end" : ""].join(" ").trim() || undefined}
+              aria-current={m.me ? "true" : undefined}
+            >
               <span className="rank">{m.rank}.º</span>
               <span className="who">
                 <span aria-hidden="true">{flag(m.country)}</span> {m.nick}
@@ -242,7 +319,8 @@ function League({ snap }: { snap: Snapshot }) {
           );
         })}
       </ol>
-      {size === 1 && <p className="small">Por ahora estás solo en tu grupo: se irán sumando quienes jueguen esta semana.</p>}
+      {size === 1 && <p className="small">Por ahora no hay nadie más en tu grupo: se irán sumando quienes jueguen esta semana.</p>}
+      <p className="small">▲ zona de ascenso{league.demote ? " · ▼ zona de descenso" : ""} · si empatan, va primero quien entró antes al grupo.</p>
     </section>
   );
 }
@@ -251,25 +329,97 @@ function Friends({ snap }: { snap: Snapshot }) {
   const [code, setCode] = useState("");
   const [error, setError] = useState("");
   const [copied, setCopied] = useState(false);
-  const [cheered, setCheered] = useState("");
+  const [note, setNote] = useState("");
+  const [all, setAll] = useState(false);
+  const headingRef = useRef<HTMLHeadingElement>(null);
   const invite = invitedCode();
-  const invitedAlready = invite && (invite === snap.me.friendCode || snap.friends.some((f) => f.code === invite));
+  // Primero a quien conviene animar (no jugó hoy), y entre ellos las rachas juntos más largas.
+  const sorted = [...snap.friends].sort((a, b) => Number(a.today) - Number(b.today) || b.together - a.together);
+  const shown = all ? sorted : sorted.slice(0, 5);
+  const invitedAlready =
+    invite &&
+    (invite === snap.me.friendCode || snap.friends.some((f) => f.code === invite) || snap.pending.includes(invite));
+
+  async function request(value: string) {
+    setNote("");
+    const r = await addFriend(value, today());
+    if (!r) return false;
+    setNote(
+      r.status === "friends"
+        ? "¡Ya son amigos! Aparece en tu lista."
+        : "Solicitud enviada. Cuando la acepte, aparecerá en tu lista.",
+    );
+    return true;
+  }
 
   async function add(event: FormEvent) {
     event.preventDefault();
     const clean = normalizeFriendCode(code);
     if (!clean) {
-      setError("Ese código no parece de amigo: es AMIGO- y 5 letras o números (sin O, I, L, 0 ni 1).");
+      setError("Ese código no parece de amigo: es AMIGO- y 8 letras o números (sin O, I, L, 0 ni 1).");
       return;
     }
     setError("");
-    const done = await addFriend(clean, today());
-    if (done) setCode("");
+    if (await request(clean)) setCode("");
   }
+
+  const inviteBlock = (
+    <div className="friend-invite">
+        <h3>Invitar</h3>
+        <p>
+          Tu código: <strong className="class-code big">{snap.me.friendCode}</strong>
+        </p>
+        <p className="small">
+          Compártelo solo con personas que conoces. Si lo publicaste por error,{" "}
+          <button
+            type="button"
+            className="link-button"
+            onClick={() => {
+              if (window.confirm("¿Cambiar tu código? El anterior deja de servir; tus amigos actuales siguen."))
+                void newCode(today());
+            }}
+          >
+            cámbialo
+          </button>
+          .
+        </p>
+        <div className="pills">
+          <a className="button" href={whatsappLink(inviteText(snap.me.friendCode))} target="_blank" rel="noreferrer">
+            💬 Invitar por WhatsApp
+          </a>
+          <button type="button" onClick={async () => setCopied(await copyText(inviteLink(snap.me.friendCode)))}>
+            {copied ? "Enlace copiado ✓" : "Copiar enlace"}
+          </button>
+        </div>
+        <form className="class-form" onSubmit={add} noValidate>
+          <label htmlFor="friend-code">Código de tu amigo</label>
+          <input
+            id="friend-code"
+            value={code}
+            onChange={(e) => setCode(e.target.value)}
+            placeholder="AMIGO-K7M2Q9XB"
+            autoCapitalize="characters"
+            autoComplete="off"
+            aria-invalid={error ? true : undefined}
+            aria-describedby={error ? "friend-code-error" : undefined}
+          />
+          {error && (
+            <p id="friend-code-error" className="community-error" role="alert">
+              {error}
+            </p>
+          )}
+          <button className="primary" type="submit">
+            Enviar solicitud
+          </button>
+        </form>
+    </div>
+  );
 
   return (
     <section aria-labelledby="friends-title" className="friends">
-      <h2 id="friends-title">Amigos</h2>
+      <h2 id="friends-title" ref={headingRef} tabIndex={-1}>
+        Amigos
+      </h2>
       {invite && !invitedAlready && (
         <div className="community-invite">
           <p>
@@ -279,100 +429,135 @@ function Friends({ snap }: { snap: Snapshot }) {
             className="primary"
             type="button"
             onClick={async () => {
-              if (await addFriend(invite, today())) dropInvite();
+              if (await request(invite)) dropInvite();
             }}
           >
-            Agregar a mis amigos
+            Enviar solicitud de amistad
           </button>
+        </div>
+      )}
+      {snap.requests.length > 0 && (
+        <div className="friend-requests">
+          <h3>Quieren ser tus amigos</h3>
+          <ul className="friend-list">
+            {snap.requests.map((r) => (
+              <li key={r.code}>
+                <strong>
+                  <span aria-hidden="true">{flag(r.country)}</span> {r.nick}
+                </strong>
+                <small>Acepta solo si sabes quién es. Si no, recházala: no podrá volver a pedírtelo.</small>
+                <div className="friend-actions">
+                  <button className="primary" type="button" onClick={() => void acceptFriend(r.code, today())}>
+                    Aceptar
+                  </button>
+                  <button type="button" className="ghost" onClick={() => void blockFriend(r.code, today())}>
+                    Rechazar
+                  </button>
+                </div>
+              </li>
+            ))}
+          </ul>
         </div>
       )}
       {snap.friends.length === 0 ? (
         <p>Todavía no tienes amigos aquí. Invita a alguien: cuando juegan los dos el mismo día, suman a su racha juntos.</p>
       ) : (
         <ul className="friend-list">
-          {snap.friends.map((f) => (
+          {shown.map((f) => (
             <li key={f.code}>
               <div>
                 <strong>
                   <span aria-hidden="true">{flag(f.country)}</span> {f.nick}
                 </strong>
                 <small>
-                  🔥 {plural(f.streak, "día", "días")} · {f.today ? "ya jugó hoy ✓" : "aún no juega hoy"} · {f.weekXp} XP esta
-                  semana
+                  🔥 {plural(f.streak, "día", "días")} · {f.today ? "ya jugó hoy ✓" : "todavía no ha jugado hoy"} · {f.weekXp} XP
+                  esta semana
                 </small>
                 <small>
-                  {f.together > 0 ? `🤝 Racha juntos: ${plural(f.together, "día", "días")}` : "🤝 Jueguen el mismo día para empezar su racha juntos"}
+                  {f.together > 0
+                    ? `🤝 Racha juntos: ${plural(f.together, "día", "días")}`
+                    : "🤝 Jueguen el mismo día para empezar su racha juntos"}
                 </small>
               </div>
               <div className="friend-actions">
-                {!f.today &&
-                  (f.cheered ? (
-                    <span className="small">Animado ✓</span>
-                  ) : (
-                    <button
-                      type="button"
-                      onClick={async () => {
-                        const r = await cheer(f.code, today());
-                        if (r) setCheered(r.sent ? `Le avisamos a ${f.nick}.` : `${f.nick} lo verá al abrir la app.`);
-                      }}
-                    >
-                      Animar
-                    </button>
-                  ))}
-                <button
-                  type="button"
-                  className="ghost"
-                  aria-label={`Quitar a ${f.nick} de mis amigos`}
-                  onClick={() => {
-                    if (window.confirm(`¿Quitar a ${f.nick} de tus amigos? Se pierde su racha juntos.`)) void removeFriend(f.code, today());
-                  }}
-                >
-                  Quitar
-                </button>
+                {f.today ? (
+                  <span className="small">🎉 Ya jugó hoy</span>
+                ) : f.cheered ? (
+                  <span className="small">Ánimo enviado ✓</span>
+                ) : (
+                  <button
+                    type="button"
+                    className="primary"
+                    aria-label={`Animar a ${f.nick}`}
+                    onClick={async () => {
+                      setNote("");
+                      if (await cheer(f.code, today())) setNote(`Listo: ${f.nick} verá tu ánimo.`);
+                    }}
+                  >
+                    🔥 Animar
+                  </button>
+                )}
               </div>
+              <details className="friend-more">
+                <summary>Más opciones</summary>
+                <div className="friend-actions">
+                  <button
+                    type="button"
+                    className="ghost"
+                    aria-label={`Quitar a ${f.nick} de mis amigos`}
+                    onClick={async () => {
+                      if (!window.confirm(`¿Quitar a ${f.nick} de tus amigos? Se pierde su racha juntos.`)) return;
+                      await removeFriend(f.code, today());
+                      setNote(`Quitaste a ${f.nick}.`);
+                      headingRef.current?.focus();
+                    }}
+                  >
+                    Quitar
+                  </button>
+                  <button
+                    type="button"
+                    className="ghost"
+                    aria-label={`Bloquear a ${f.nick}`}
+                    onClick={async () => {
+                      if (!window.confirm(`¿Bloquear a ${f.nick}? Deja de ser tu amigo y no podrá volver a enviarte solicitudes.`)) return;
+                      await blockFriend(f.code, today());
+                      setNote(`Bloqueaste a ${f.nick}.`);
+                      headingRef.current?.focus();
+                    }}
+                  >
+                    Bloquear
+                  </button>
+                </div>
+              </details>
             </li>
           ))}
         </ul>
       )}
+      {sorted.length > 5 && (
+        <button type="button" className="ghost" onClick={() => setAll((v) => !v)}>
+          {all ? "Ver menos" : `Ver los ${sorted.length} amigos`}
+        </button>
+      )}
+      {snap.friends.length <= 1 && inviteBlock}
+      {snap.pending.length > 0 && (
+        <div className="friend-pending">
+          <h3>Solicitudes enviadas</h3>
+          <ul>
+            {snap.pending.map((c) => (
+              <li key={c}>
+                <span className="class-code">{c}</span> · esperando que acepte{" "}
+                <button type="button" className="link-button" onClick={() => void removeFriend(c, today())}>
+                  Cancelar
+                </button>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
       <p className="small" aria-live="polite">
-        {cheered}
+        {note}
       </p>
-      <h3>Invitar</h3>
-      <p>
-        Tu código: <strong className="class-code big">{snap.me.friendCode}</strong>
-      </p>
-      <div className="pills">
-        <a className="button" href={whatsappLink(inviteText(snap.me.friendCode))} target="_blank" rel="noreferrer">
-          💬 Invitar por WhatsApp
-        </a>
-        <button
-          type="button"
-          onClick={async () => setCopied(await copyText(inviteLink(snap.me.friendCode)))}
-        >
-          {copied ? "Enlace copiado ✓" : "Copiar enlace"}
-        </button>
-      </div>
-      <form className="class-form" onSubmit={add} noValidate>
-        <label htmlFor="friend-code">Código de tu amigo</label>
-        <input
-          id="friend-code"
-          value={code}
-          onChange={(e) => setCode(e.target.value)}
-          placeholder="AMIGO-K7M2Q"
-          autoCapitalize="characters"
-          autoComplete="off"
-          aria-invalid={error ? true : undefined}
-          aria-describedby={error ? "friend-code-error" : undefined}
-        />
-        {error && (
-          <p id="friend-code-error" className="community-error" role="alert">
-            {error}
-          </p>
-        )}
-        <button className="primary" type="submit">
-          Agregar
-        </button>
-      </form>
+      {snap.friends.length > 1 && inviteBlock}
     </section>
   );
 }
@@ -386,7 +571,8 @@ function Notices({ snap, game }: { snap: Snapshot; game: Game }) {
     <section aria-labelledby="notices-title">
       <h2 id="notices-title">Avisos</h2>
       {support === "install" ? (
-        <p>En iPhone, los avisos funcionan con la app instalada: toca Compartir → «Agregar a inicio» y ábrela desde ahí.</p>
+        <p>En iPhone, los avisos funcionan con la app instalada: toca Compartir (el cuadrado con la flecha) → «Agregar a pantalla de inicio» y ábrela desde ahí. Necesita iOS 16.4 o
+          más reciente.</p>
       ) : support === "no" ? (
         <p>Este navegador no permite avisos. Puedes usar el recordatorio en tu calendario desde «Yo».</p>
       ) : on && !editing ? (
@@ -415,7 +601,10 @@ function Notices({ snap, game }: { snap: Snapshot; game: Game }) {
             }
           }}
         >
-          <p>Un aviso al día, a la hora que elijas, solo si ese día todavía no jugaste. Nada más.</p>
+          <p>
+            Un recordatorio al día, a la hora que elijas y solo si ese día todavía no jugaste. Y, como mucho, un aviso al día
+            cuando un amigo te anima.
+          </p>
           <label htmlFor="notice-time">Hora del aviso</label>
           <input id="notice-time" type="time" value={time} onChange={(e) => setTime(e.target.value)} required />
           <button className="primary" type="submit">
@@ -441,7 +630,7 @@ function Joined({ snap, game, titleRef }: { snap: Snapshot; game: Game; titleRef
       <p className="small">
         {snap.me.weekXp} XP esta semana ·{" "}
         <button type="button" className="link-button" onClick={() => setRenaming((v) => !v)}>
-          {renaming ? "Dejar mi apodo" : "Cambiar apodo"}
+          {renaming ? "Cancelar" : "Cambiar apodo"}
         </button>
       </p>
       {renaming && (
@@ -471,9 +660,10 @@ function Joined({ snap, game, titleRef }: { snap: Snapshot; game: Game; titleRef
       <details className="community-data">
         <summary>Tus datos en la comunidad</summary>
         <p>
-          El servidor guarda tu apodo, tu país, los días que juegas con su XP, tu racha, tus amigos y, si activas avisos, la
-          hora y la dirección para enviarlos. No guarda tu nombre, ni tu correo, ni tus respuestas. Los días de hace más de
-          400 días se borran solos.
+          El servidor guarda tu apodo, tu país y tu zona horaria, los días que juegas con su XP, tu racha, tus amigos y
+          solicitudes, los ánimos (7 días), tu liga de cada semana (8 semanas) y, si activas avisos, la hora y un identificador
+          técnico del navegador para enviarlos (no es tu dirección). No guarda tu nombre, ni tu correo, ni tus respuestas. Los días de hace más de 400 días se borran
+          solos, y si no usas la comunidad en 6 meses se borra tu perfil.
         </p>
         <button
           type="button"

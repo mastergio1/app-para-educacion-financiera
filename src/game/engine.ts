@@ -112,6 +112,8 @@ export interface GameState {
   restDays: string[];
   /** Actividades completadas por día (solo se conservan los últimos 60 días). */
   perDay: Record<string, number>;
+  /** XP ganada cada día (últimos 60 días): la usa la liga de la comunidad. */
+  xpDay: Record<string, number>;
   freezes: number;
   bestStreak: number;
   /** Hitos de racha ya celebrados (para no repetirlos en la misma racha). */
@@ -212,6 +214,7 @@ export function newGame(): GameState {
     frozenDays: [],
     restDays: [],
     perDay: {},
+    xpDay: {},
     // Empieza con uno: el segundo se gana con la racha o abriendo el cofre.
     freezes: 1,
     bestStreak: 0,
@@ -514,6 +517,7 @@ export function record(
     (detail.correct ?? 0) * xpPerCorrect +
     (detail.perfect && kind !== "practice" ? perfectBonus : 0);
   const levelBefore = levelOf(state.xp).index;
+  const xpStart = state.xp;
   const counters = { ...state.counters };
   if (kind === "lesson") counters.lessons++;
   if (kind === "mastered") counters.masteries++;
@@ -606,6 +610,11 @@ export function record(
     }
   }
   state = { ...state, bestStreak: Math.max(state.bestStreak, streak) };
+  // XP del día (con bonos), solo de los últimos 60 días.
+  const xpDay: Record<string, number> = {};
+  for (const [day, n] of Object.entries(state.xpDay ?? {})) if (day >= cutoff) xpDay[day] = n;
+  xpDay[today] = (xpDay[today] ?? 0) + (state.xp - xpStart);
+  state = { ...state, xpDay };
   const goalReached = doneBefore < state.goal && perDay[today] >= state.goal;
   const levelAfter = levelOf(state.xp);
   const won = evaluate(state, today).filter((id) => !(id in state.achievements));

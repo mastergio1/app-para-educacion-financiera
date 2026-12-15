@@ -1,14 +1,15 @@
 /**
  * Datos de la comunidad en SQLite (node:sqlite, sin dependencias). Se guarda lo mínimo:
- * apodo de dos listas cerradas, país, días con actividad y su XP, amigos, liga de la
- * semana y, si la persona los activa, la suscripción a avisos y la hora del aviso.
- * No hay nombres, correos, teléfonos ni respuestas.
+ * apodo de dos listas cerradas, país, zona horaria, días con actividad y su XP, amigos y
+ * solicitudes, liga de cada semana y, si la persona los activa, la suscripción a avisos y
+ * la hora del aviso. No hay nombres, correos, teléfonos ni respuestas.
  */
 import { DatabaseSync } from "node:sqlite";
 import { createHash, randomBytes, timingSafeEqual } from "node:crypto";
 import { addDays, weekOf } from "../src/game/engine.ts";
 import {
   friendAlphabet,
+  friendCodeLength,
   groupSize,
   leagueMove,
   nextTier,
@@ -29,6 +30,7 @@ export interface Player {
   p256dh: string | null;
   auth: string | null;
   created: string;
+  last_seen: string;
 }
 
 export interface PushTarget {
@@ -36,10 +38,18 @@ export interface PushTarget {
   keys: { p256dh: string; auth: string };
 }
 
+export interface Outcome {
+  week: string;
+  tier: number;
+  rank: number;
+  size: number;
+  move: Move;
+}
+
 const schema = `
 create table if not exists players (
   id text primary key,
-  token_hash text not null,
+  token_hash blob not null,
   nick text not null,
   country text not null,
   friend_code text not null unique,
@@ -50,7 +60,8 @@ create table if not exists players (
   endpoint text,
   p256dh text,
   auth text,
-  created text not null
+  created text not null,
+  last_seen text not null
 );
 create table if not exists days (
   player text not null references players(id) on delete cascade,
@@ -64,11 +75,26 @@ create table if not exists friends (
   since text not null,
   primary key (a, b)
 );
+create table if not exists requests (
+  sender text not null references players(id) on delete cascade,
+  receiver text not null references players(id) on delete cascade,
+  day text not null,
+  primary key (sender, receiver)
+);
+create table if not exists blocks (
+  blocker text not null references players(id) on delete cascade,
+  blocked text not null references players(id) on delete cascade,
+  primary key (blocker, blocked)
+);
 create table if not exists leagues (
   week text not null,
   player text not null references players(id) on delete cascade,
   tier integer not null,
   grp text not null,
+  final_xp integer,
+  final_rank integer,
+  final_size integer,
+  move text,
   primary key (week, player)
 );
 create index if not exists leagues_group on leagues (week, grp);
@@ -86,13 +112,23 @@ create table if not exists sent (
 );
 `;
 
+/** Columnas que se pueden cambiar con update(): nada que venga de la petición arma el SQL. */
+const editable = new Set(["nick", "country", "tz", "reminder", "streak", "streak_day", "friend_code"]);
+
 function hash(token: string) {
   return createHash("sha256").update(token).digest();
 }
 
-function randomCode(length: number) {
-  const bytes = randomBytes(length);
-  return Array.from(bytes, (b) => friendAlphabet[b % friendAlphabet.length]).join("");
+function randomCode() {
+  // 256 no es múltiplo de 31: se descartan los bytes altos para que cada letra salga igual de seguido.
+  let out = "";
+  while (out.length < friendCodeLength) {
+    for (const b of randomBytes(16)) {
+      if (b >= 248 || out.length >= friendCodeLength) continue;
+      out += friendAlphabet[b % friendAlphabet.length];
+    }
+  }
+  return "AMIGO-" + out;
 }
 
 export function openStore(path: string) {
@@ -105,24 +141,26 @@ export function openStore(path: string) {
     byCode: db.prepare("select * from players where friend_code = ?"),
     tokenHash: db.prepare("select token_hash from players where id = ?"),
     insertPlayer: db.prepare(
-      "insert into players (id, token_hash, nick, country, friend_code, tz, created) values (?, ?, ?, ?, ?, ?, ?)",
+      "insert into players (id, token_hash, nick, country, friend_code, tz, created, last_seen) values (?, ?, ?, ?, ?, ?, ?, ?)",
     ),
-    days: db.prepare("select day, xp from days where player = ? order by day"),
+    touch: db.prepare("update players set last_seen = ? where id = ? and last_seen <> ?"),
+    days: db.prepare("select day from days where player = ? and day >= ? order by day"),
     upsertDay: db.prepare(
       "insert into days (player, day, xp) values (?, ?, ?) on conflict (player, day) do update set xp = max(xp, excluded.xp)",
     ),
     hasDay: db.prepare("select 1 from days where player = ? and day = ?"),
     weekXp: db.prepare("select coalesce(sum(xp), 0) as xp from days where player = ? and day >= ? and day <= ?"),
-    league: db.prepare("select tier, grp from leagues where week = ? and player = ?"),
-    lastLeague: db.prepare("select week, tier, grp from leagues where player = ? and week < ? order by week desc limit 1"),
+    league: db.prepare("select * from leagues where week = ? and player = ?"),
+    lastLeague: db.prepare("select week, tier from leagues where player = ? and week < ? order by week desc limit 1"),
     openGroup: db.prepare(
       "select grp, count(*) as n from leagues where week = ? and tier = ? group by grp having n < ? order by grp limit 1",
     ),
     groupCount: db.prepare("select count(distinct grp) as n from leagues where week = ? and tier = ?"),
     insertLeague: db.prepare("insert into leagues (week, player, tier, grp) values (?, ?, ?, ?)"),
     groupMembers: db.prepare(
-      "select l.rowid as joined, p.id, p.nick, p.country from leagues l join players p on p.id = l.player where l.week = ? and l.grp = ?",
+      "select l.rowid as joined, l.tier, l.final_xp, l.final_rank, l.final_size, l.move, p.id, p.nick, p.country from leagues l join players p on p.id = l.player where l.week = ? and l.grp = ?",
     ),
+    setFinal: db.prepare("update leagues set final_xp = ?, final_rank = ?, final_size = ?, move = ? where week = ? and player = ?"),
     friends: db.prepare(
       "select p.*, f.since from friends f join players p on p.id = f.b where f.a = ? order by f.since, p.nick",
     ),
@@ -130,50 +168,82 @@ export function openStore(path: string) {
     addFriend: db.prepare("insert or ignore into friends (a, b, since) values (?, ?, ?)"),
     removeFriend: db.prepare("delete from friends where (a = ? and b = ?) or (a = ? and b = ?)"),
     isFriend: db.prepare("select 1 from friends where a = ? and b = ?"),
+    request: db.prepare("insert or ignore into requests (sender, receiver, day) values (?, ?, ?)"),
+    hasRequest: db.prepare("select 1 from requests where sender = ? and receiver = ?"),
+    dropRequests: db.prepare("delete from requests where (sender = ? and receiver = ?) or (sender = ? and receiver = ?)"),
+    requestsToday: db.prepare("select count(*) as n from requests where sender = ? and day = ?"),
+    incoming: db.prepare(
+      "select p.friend_code, p.nick, p.country from requests r join players p on p.id = r.sender where r.receiver = ? order by r.day, p.nick",
+    ),
+    outgoing: db.prepare(
+      "select p.friend_code from requests r join players p on p.id = r.receiver where r.sender = ? order by r.day",
+    ),
+    block: db.prepare("insert or ignore into blocks (blocker, blocked) values (?, ?)"),
+    isBlocked: db.prepare("select 1 from blocks where blocker = ? and blocked = ?"),
     cheer: db.prepare("insert or ignore into cheers (sender, receiver, day) values (?, ?, ?)"),
     cheered: db.prepare("select 1 from cheers where sender = ? and receiver = ? and day = ?"),
     cheersFor: db.prepare(
-      "select p.nick from cheers c join players p on p.id = c.sender where c.receiver = ? and c.day = ? order by p.nick",
+      "select p.nick from cheers c join players p on p.id = c.sender join friends f on f.a = c.receiver and f.b = c.sender where c.receiver = ? and c.day = ? order by p.nick",
     ),
     markSent: db.prepare("insert or ignore into sent (player, day, kind) values (?, ?, ?)"),
+    unmarkSent: db.prepare("delete from sent where player = ? and day = ? and kind = ?"),
     withReminders: db.prepare("select * from players where endpoint is not null and reminder is not null"),
     deletePlayer: db.prepare("delete from players where id = ?"),
+    purgePlayers: db.prepare("delete from players where last_seen < ?"),
     purgeDays: db.prepare("delete from days where day < ?"),
     purgeLeagues: db.prepare("delete from leagues where week < ?"),
     purgeCheers: db.prepare("delete from cheers where day < ?"),
     purgeSent: db.prepare("delete from sent where day < ?"),
+    purgeRequests: db.prepare("delete from requests where day < ?"),
   };
+
+  function transaction(fn: () => void) {
+    db.exec("begin");
+    try {
+      fn();
+      db.exec("commit");
+    } catch (error) {
+      db.exec("rollback");
+      throw error;
+    }
+  }
 
   function player(id: string) {
     return q.player.get(id) as Player | undefined;
   }
 
-  /** Comprueba «id.token» sin filtrar por tiempo de respuesta si el token es casi correcto. */
-  function authenticate(header: string | undefined) {
+  /** Comprueba «id.token» en tiempo constante; guarda el último día de uso. */
+  function authenticate(header: string | undefined, day: string) {
     const match = header?.match(/^Bearer ([A-Za-z0-9_-]{8,40})\.([A-Za-z0-9_-]{20,80})$/);
     if (!match) return null;
     const row = q.tokenHash.get(match[1]) as { token_hash: Uint8Array } | undefined;
     if (!row) return null;
     const expected = Buffer.from(row.token_hash);
     const given = hash(match[2]);
-    return expected.length === given.length && timingSafeEqual(expected, given) ? player(match[1]) ?? null : null;
+    if (expected.length !== given.length || !timingSafeEqual(expected, given)) return null;
+    q.touch.run(day, match[1], day);
+    return player(match[1]) ?? null;
+  }
+
+  function freeCode() {
+    for (let attempt = 0; attempt < 10; attempt++) {
+      const code = randomCode();
+      if (!q.byCode.get(code)) return code;
+    }
+    throw new Error("No se pudo crear un código de amigo único");
   }
 
   function createPlayer(nick: string, country: string, tz: number, day: string) {
     const id = randomBytes(9).toString("base64url");
     const token = randomBytes(24).toString("base64url");
-    for (let attempt = 0; attempt < 10; attempt++) {
-      const code = "AMIGO-" + randomCode(5);
-      if (q.byCode.get(code)) continue;
-      q.insertPlayer.run(id, hash(token), nick, country, code, tz, day);
-      return { player: player(id)!, token };
-    }
-    throw new Error("No se pudo crear un código de amigo único");
+    q.insertPlayer.run(id, hash(token), nick, country, freeCode(), tz, day, day);
+    return { player: player(id)!, token };
   }
 
-  function update(id: string, fields: Partial<Pick<Player, "nick" | "country" | "tz" | "reminder" | "streak" | "streak_day">>) {
-    const keys = Object.keys(fields) as (keyof typeof fields)[];
+  function update(id: string, fields: Partial<Record<string, string | number | null>>) {
+    const keys = Object.keys(fields);
     if (!keys.length) return;
+    for (const k of keys) if (!editable.has(k)) throw new Error(`Columna no editable: ${k}`);
     const sql = `update players set ${keys.map((k) => `${k} = ?`).join(", ")} where id = ?`;
     db.prepare(sql).run(...keys.map((k) => fields[k] ?? null), id);
   }
@@ -187,82 +257,77 @@ export function openStore(path: string) {
     );
   }
 
-  function days(id: string) {
-    return (q.days.all(id) as { day: string; xp: number }[]).map((r) => ({ day: r.day, xp: r.xp }));
-  }
-
-  function recordDays(id: string, list: { day: string; xp: number }[]) {
-    db.exec("begin");
-    try {
-      for (const d of list) q.upsertDay.run(id, d.day, d.xp);
-      db.exec("commit");
-    } catch (error) {
-      db.exec("rollback");
-      throw error;
-    }
-  }
-
-  function activeOn(id: string, day: string) {
-    return Boolean(q.hasDay.get(id, day));
-  }
-
   function weekXp(id: string, week: string) {
     const list = weekDays(week);
     return (q.weekXp.get(id, list[0], list[6]) as { xp: number }).xp;
   }
 
+  type Row = {
+    joined: number;
+    tier: number;
+    final_xp: number | null;
+    final_rank: number | null;
+    final_size: number | null;
+    move: Move | null;
+    id: string;
+    nick: string;
+    country: string;
+  };
+
+  /** Puestos de un grupo; si la semana ya cerró, los que quedaron guardados al cerrarla. */
   function ranking(week: string, grp: string) {
-    const members = q.groupMembers.all(week, grp) as { joined: number; id: string; nick: string; country: string }[];
-    return members
-      .map((m) => ({ ...m, xp: weekXp(m.id, week) }))
+    const rows = q.groupMembers.all(week, grp) as unknown as Row[];
+    if (rows.length && rows.every((r) => r.final_rank !== null))
+      return rows
+        .map((r) => ({ ...r, xp: r.final_xp ?? 0, rank: r.final_rank ?? 0 }))
+        .sort((a, b) => a.rank - b.rank);
+    // Empate: va primero quien entró antes al grupo esa semana.
+    return rows
+      .map((r) => ({ ...r, xp: weekXp(r.id, week) }))
       .sort((a, b) => b.xp - a.xp || a.joined - b.joined)
-      .map((m, i) => ({ ...m, rank: i + 1 }));
+      .map((r, i) => ({ ...r, rank: i + 1 }));
   }
 
-  /** Resultado de una semana pasada para alguien: puesto, tamaño del grupo y si sube o baja. */
-  function outcome(id: string, week: string): { week: string; tier: number; rank: number; size: number; move: Move } | null {
-    const row = q.league.get(week, id) as { tier: number; grp: string } | undefined;
+  /**
+   * Cierra la semana de un grupo: guarda XP, puesto y si sube o baja. Desde ahí el resultado
+   * no cambia aunque lleguen días atrasados (se guardan para la racha, no para la liga).
+   */
+  function freeze(week: string, grp: string) {
+    const list = ranking(week, grp);
+    if (list.every((r) => r.final_rank !== null)) return;
+    const scored = list.filter((r) => r.xp > 0);
+    transaction(() => {
+      for (const r of list) {
+        const rank = r.xp > 0 ? r.rank : 0;
+        const move = rank ? leagueMove(rank, scored.length, r.tier) : "stay";
+        q.setFinal.run(r.xp, rank, scored.length, move, week, r.id);
+      }
+    });
+  }
+
+  /** Resultado de una semana ya terminada: puesto, tamaño del grupo y si sube o baja. */
+  function outcome(id: string, week: string): Outcome | null {
+    const row = q.league.get(week, id) as { tier: number; grp: string; final_rank: number | null } | undefined;
     if (!row) return null;
-    const list = ranking(week, row.grp).filter((m) => m.xp > 0);
-    const me = list.find((m) => m.id === id);
-    if (!me) return { week, tier: row.tier, rank: 0, size: list.length, move: "stay" };
-    return { week, tier: row.tier, rank: me.rank, size: list.length, move: leagueMove(me.rank, list.length, row.tier) };
+    if (row.final_rank === null) freeze(week, row.grp);
+    const done = q.league.get(week, id) as { tier: number; final_rank: number; final_size: number; move: Move };
+    return { week, tier: done.tier, rank: done.final_rank, size: done.final_size, move: done.move };
   }
 
-  /** Coloca a alguien en un grupo de la semana, en la liga que le toca por su semana anterior. */
+  /** Coloca a alguien en un grupo de la semana, en la liga que le toca por su última semana jugada. */
   function place(id: string, week: string) {
     const current = q.league.get(week, id) as { tier: number; grp: string } | undefined;
     if (current) return current;
     let tier = 0;
     const last = q.lastLeague.get(id, week) as { week: string; tier: number } | undefined;
     if (last) {
-      const result = last.week === addDays(week, -7) ? outcome(id, last.week) : null;
-      tier = result ? nextTier(result.tier, result.move) : last.tier;
+      const result = outcome(id, last.week)!;
+      tier = nextTier(result.tier, result.move);
     }
     const open = q.openGroup.get(week, tier, groupSize) as { grp: string } | undefined;
     const grp = open?.grp ?? `${tier}-${(q.groupCount.get(week, tier) as { n: number }).n + 1}`;
     q.insertLeague.run(week, id, tier, grp);
     return { tier, grp };
-  }
-
-  function league(id: string, week: string) {
-    return q.league.get(week, id) as { tier: number; grp: string } | undefined;
-  }
-
-  function friends(id: string) {
-    return q.friends.all(id) as unknown as (Player & { since: string })[];
-  }
-
-  function befriend(a: string, b: string, day: string) {
-    db.exec("begin");
-    try {
-      q.addFriend.run(a, b, day);
-      q.addFriend.run(b, a, day);
-      db.exec("commit");
-    } catch (error) {
-      db.exec("rollback");
-      throw error;
-    }
   }
 
   return {
@@ -273,29 +338,64 @@ export function openStore(path: string) {
     createPlayer,
     update,
     setPush,
-    days,
-    recordDays,
-    activeOn,
+    rotateCode: (id: string) => update(id, { friend_code: freeCode() }),
+    days: (id: string, from: string) => (q.days.all(id, from) as { day: string }[]).map((r) => r.day),
+    recordDays(id: string, list: { day: string; xp: number }[]) {
+      transaction(() => {
+        for (const d of list) q.upsertDay.run(id, d.day, d.xp);
+      });
+    },
+    activeOn: (id: string, day: string) => Boolean(q.hasDay.get(id, day)),
     weekXp,
     ranking,
     outcome,
     place,
-    league,
-    friends,
+    league: (id: string, week: string) => q.league.get(week, id) as { tier: number; grp: string } | undefined,
+    friends: (id: string) => q.friends.all(id) as unknown as (Player & { since: string })[],
     friendCount: (id: string) => (q.friendCount.get(id) as { n: number }).n,
     isFriend: (a: string, b: string) => Boolean(q.isFriend.get(a, b)),
-    befriend,
-    unfriend: (a: string, b: string) => q.removeFriend.run(a, b, b, a),
+    befriend(a: string, b: string, day: string) {
+      transaction(() => {
+        q.addFriend.run(a, b, day);
+        q.addFriend.run(b, a, day);
+        q.dropRequests.run(a, b, b, a);
+      });
+    },
+    unfriend(a: string, b: string) {
+      transaction(() => {
+        q.removeFriend.run(a, b, b, a);
+        q.dropRequests.run(a, b, b, a);
+      });
+    },
+    request: (from: string, to: string, day: string) => q.request.run(from, to, day),
+    hasRequest: (from: string, to: string) => Boolean(q.hasRequest.get(from, to)),
+    requestsToday: (from: string, day: string) => (q.requestsToday.get(from, day) as { n: number }).n,
+    incoming: (id: string) => q.incoming.all(id) as { friend_code: string; nick: string; country: string }[],
+    outgoing: (id: string) => (q.outgoing.all(id) as { friend_code: string }[]).map((r) => r.friend_code),
+    block(blocker: string, blocked: string) {
+      transaction(() => {
+        q.block.run(blocker, blocked);
+        q.removeFriend.run(blocker, blocked, blocked, blocker);
+        q.dropRequests.run(blocker, blocked, blocked, blocker);
+      });
+    },
+    isBlocked: (blocker: string, blocked: string) => Boolean(q.isBlocked.get(blocker, blocked)),
     cheer: (from: string, to: string, day: string) => q.cheer.run(from, to, day).changes > 0,
     cheered: (from: string, to: string, day: string) => Boolean(q.cheered.get(from, to, day)),
     cheersFor: (id: string, day: string) => (q.cheersFor.all(id, day) as { nick: string }[]).map((r) => r.nick),
     markSent: (id: string, day: string, kind: string) => q.markSent.run(id, day, kind).changes > 0,
+    unmarkSent: (id: string, day: string, kind: string) => q.unmarkSent.run(id, day, kind),
     withReminders: () => q.withReminders.all() as unknown as Player[],
     remove: (id: string) => q.deletePlayer.run(id),
-    /** Borra lo viejo: días de hace más de 400 días, ligas de más de 8 semanas, ánimos y avisos de más de 7 días. */
+    /**
+     * Borra lo viejo: perfiles sin uso en 180 días (con todo lo suyo), días de hace más de
+     * 400 días, ligas de más de 8 semanas, solicitudes de más de 30 días, ánimos y avisos de más de 7.
+     */
     purge(day: string) {
+      q.purgePlayers.run(addDays(day, -180));
       q.purgeDays.run(addDays(day, -400));
       q.purgeLeagues.run(weekOf(addDays(day, -56)));
+      q.purgeRequests.run(addDays(day, -30));
       q.purgeCheers.run(addDays(day, -7));
       q.purgeSent.run(addDays(day, -7));
     },

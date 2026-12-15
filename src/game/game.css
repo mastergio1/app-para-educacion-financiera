@@ -1502,6 +1502,7 @@ a.today-class {
 }
 .league-list li.up .rank::after {
   content: " ▲";
+  content: " ▲" / "";
   color: #3f6b1f;
   font-size: 0.75rem;
 }
@@ -1510,6 +1511,7 @@ a.today-class {
 }
 .league-list li.down .rank::after {
   content: " ▼";
+  content: " ▼" / "";
   color: #a3341f;
   font-size: 0.75rem;
 }
@@ -1557,8 +1559,8 @@ a.today-class {
 .link-button {
   background: none;
   border: 0;
-  padding: 0;
-  min-height: 0;
+  padding: 0 0.15rem;
+  min-height: 44px;
   font: inherit;
   color: inherit;
   text-decoration: underline;
@@ -1567,10 +1569,69 @@ a.today-class {
 .community-data {
   margin-top: 2rem;
 }
-.community-data summary {
+.community-data summary,
+.friend-more summary {
   min-height: 44px;
-  display: flex;
-  align-items: center;
+  display: list-item;
+  padding-top: 0.6rem;
   cursor: pointer;
   font-weight: 600;
+}
+.friend-more summary {
+  font-weight: 400;
+  font-size: 0.9rem;
+  color: #4b6259;
+}
+.friend-list .friend-actions .primary {
+  min-height: 44px;
+}
+.league-list li.zone-end {
+  border-bottom: 2px dashed #3f6b1f;
+}
+.league-list li.down.zone-end,
+.league-list li.zone-end + li.down {
+  border-top-color: #a3341f;
+}
+.league-gap {
+  font-weight: 700;
+  margin: 0.5rem 0 0;
+}
+.league-up {
+  display: flex;
+  gap: 0.75rem;
+  align-items: center;
+  font-weight: 600;
+  border: 2px solid var(--ink);
+}
+.league-badge {
+  font-size: 2.2rem;
+}
+.friend-pending ul {
+  padding-left: 1.1rem;
+}
+.community-toast {
+  position: fixed;
+  left: 50%;
+  bottom: max(16px, env(safe-area-inset-bottom));
+  transform: translateX(-50%);
+  width: min(92vw, 560px);
+  z-index: 40;
+  display: flex;
+  gap: 0.5rem;
+  align-items: flex-start;
+  background: #fff;
+  border: 2px solid #a3341f;
+  border-radius: 12px;
+  padding: 0.6rem 0.6rem 0.6rem 0.9rem;
+  box-shadow: 0 6px 24px rgba(0, 0, 0, 0.18);
+}
+.community-toast p {
+  margin: 0;
+  flex: 1;
+  color: #a3341f;
+  font-weight: 600;
+}
+.community-toast button {
+  min-width: 44px;
+  min-height: 44px;
 }
