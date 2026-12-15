@@ -2,6 +2,7 @@ import { useCaseEvidence, evidenceChecks } from "./curriculum/CaseEvidence";
 import { useEffect, useRef, useState } from "react";
 import type { FormEvent } from "react";
 import { createRoot } from "react-dom/client";
+import { Fallo } from "./Fallo.tsx";
 import { netCents, parseCents, usd } from "./fees";
 import {
   bankMasteryKey,
@@ -1262,7 +1263,11 @@ function App() {
     </>
   );
 }
-createRoot(document.getElementById("root")!).render(<App />);
+createRoot(document.getElementById("root")!).render(
+  <Fallo>
+    <App />
+  </Fallo>,
+);
 if (import.meta.env.PROD && "serviceWorker" in navigator) {
   navigator.serviceWorker.register("./sw.js").catch(() => {
     /* The online lesson remains available. */

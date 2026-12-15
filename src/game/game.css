@@ -1635,3 +1635,14 @@ a.today-class {
   min-width: 44px;
   min-height: 44px;
 }
+
+/* Pantalla de rescate (src/Fallo.tsx) */
+.fallo {
+  max-width: 34rem;
+  margin: 3rem auto;
+  padding: 0 1.25rem;
+}
+.fallo .primary {
+  display: inline-block;
+  text-decoration: none;
+}

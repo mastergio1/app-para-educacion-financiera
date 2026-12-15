@@ -58,6 +58,7 @@ import { today } from "./useGame.ts";
 import { seasonOf } from "./seasons.ts";
 import { installMode, onInstallChange, promptInstall } from "./firstRun.ts";
 import { challengeText, reminderIcs, whatsappLink } from "./social.ts";
+import { appVersion, sendReport } from "../report.ts";
 import { CommunityCard } from "./Community.tsx";
 import { communityEnabled, communityRoute } from "./communityApi.ts";
 import { accuracyRange, exportCsv, minAsked, newPilotCode, pilotMetrics } from "./metrics.ts";
@@ -814,7 +815,29 @@ export function MeScreen({ game, marks, titleRef }: { game: Game; marks: Marks; 
         </p>
         <CountryPicker game={game} />
       </section>
+
+      <ReportProblem />
     </article>
+  );
+}
+
+/** Para el piloto y la beta: reportar un problema con la versión y el teléfono, sin datos personales. */
+function ReportProblem() {
+  const [note, setNote] = useState("");
+  return (
+    <section aria-labelledby="report-title">
+      <h2 id="report-title">¿Algo no funciona?</h2>
+      <p className="small">
+        El reporte lleva la versión de la app, la pantalla y el tipo de teléfono. No lleva tu nombre ni tus respuestas.
+      </p>
+      <button type="button" className="ghost" onClick={async () => setNote(await sendReport())}>
+        Reportar un problema
+      </button>
+      <p className="small" aria-live="polite">
+        {note}
+      </p>
+      <p className="small">Versión {appVersion}</p>
+    </section>
   );
 }
 
