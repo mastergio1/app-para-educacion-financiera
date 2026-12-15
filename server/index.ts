@@ -51,6 +51,8 @@ const app = createApp({
   staticDir: env.STATIC_DIR ? resolve(env.STATIC_DIR) : undefined,
   vapidPublic: vapidReady ? vapidPublic : null,
   trustProxy: env.TRUST_PROXY === "1",
+  jobToken: env.JOB_TOKEN || env.AMPLE_JOB_TOKEN || null,
+  backupDir: env.BACKUP_DIR ? resolve(env.BACKUP_DIR) : null,
 });
 
 const server = createServer((req, res) => {

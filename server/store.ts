@@ -4,6 +4,8 @@
  * solicitudes, liga de cada semana y, si la persona los activa, la suscripción a avisos y
  * la hora del aviso. No hay nombres, correos, teléfonos ni respuestas.
  */
+import { existsSync, mkdirSync, readdirSync, rmSync } from "node:fs";
+import { join } from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import { createHash, randomBytes, timingSafeEqual } from "node:crypto";
 import { addDays, weekOf } from "../src/game/engine.ts";
@@ -398,6 +400,20 @@ export function openStore(path: string) {
       q.purgeRequests.run(addDays(day, -30));
       q.purgeCheers.run(addDays(day, -7));
       q.purgeSent.run(addDays(day, -7));
+    },
+    /**
+     * Copia del día en `dir` (VACUUM INTO: consistente aunque el servidor siga atendiendo).
+     * Guarda las últimas `keep` copias. Devuelve el nombre del archivo, o null si ya existía.
+     */
+    backup(dir: string, day: string, keep = 14): string | null {
+      mkdirSync(dir, { recursive: true });
+      const name = `comunidad-${day}.db`;
+      const target = join(dir, name);
+      if (existsSync(target)) return null;
+      db.exec(`vacuum into '${target.replaceAll("'", "''")}'`);
+      const old = readdirSync(dir).filter((f) => /^comunidad-\d{4}-\d{2}-\d{2}\.db$/.test(f)).sort().slice(0, -keep);
+      for (const f of old) rmSync(join(dir, f));
+      return name;
     },
     close: () => db.close(),
   };

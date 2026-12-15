@@ -3,6 +3,7 @@
  * La app funciona sin él; esto solo suma lo que necesita a otras personas.
  */
 import type { IncomingMessage, ServerResponse } from "node:http";
+import { timingSafeEqual } from "node:crypto";
 import { createReadStream } from "node:fs";
 import { stat } from "node:fs/promises";
 import { extname, join, normalize, sep } from "node:path";
@@ -49,6 +50,10 @@ export interface Options {
   signupLimit?: number;
   /** Detrás de un proxy (Render, Railway, Fly…): la dirección real viene en X-Forwarded-For. */
   trustProxy?: boolean;
+  /** Clave de las tareas programadas (POST /api/tareas): avisos y copia diaria. Sin clave, la ruta no existe. */
+  jobToken?: string | null;
+  /** Carpeta para la copia diaria de la base de datos. */
+  backupDir?: string | null;
 }
 
 const maxFriends = 50;
@@ -56,6 +61,12 @@ const maxRequestsPerDay = 20;
 const maxMissesPerDay = 10;
 const maxBody = 16 * 1024;
 const countries = new Set(packs.map((p) => p.id));
+
+function sameSecret(a: string, b: string) {
+  const x = Buffer.from(a);
+  const y = Buffer.from(b);
+  return x.length === y.length && timingSafeEqual(x, y);
+}
 
 class HttpError extends Error {
   status: number;
@@ -294,6 +305,13 @@ export function createApp(options: Options) {
     const method = req.method ?? "GET";
 
     if (path === "/api/salud" && method === "GET") return [200, { ok: true }];
+    if (path === "/api/tareas" && method === "POST" && options.jobToken) {
+      const given = req.headers["ample-job-token"] ?? req.headers["x-tarea-token"];
+      if (typeof given !== "string" || !sameSecret(given, options.jobToken)) throw new HttpError(404, "No encontrado.");
+      const sent = await remind();
+      const backup = options.backupDir ? store.backup(options.backupDir, dayOf(now())) : null;
+      return [200, { sent, backup }];
+    }
     if (path === "/api/avisos/clave" && method === "GET") {
       if (!options.vapidPublic) throw new HttpError(404, "Este servidor no tiene avisos configurados.");
       return [200, { publicKey: options.vapidPublic }];

@@ -452,3 +452,38 @@ test("la liga recibe la XP ganada cada día, no la cantidad de actividades", asy
   ]);
   assert.ok(days[0].xp > 2, "un reto perfecto vale más que 2 «actividades»");
 });
+
+test("la tarea programada manda los avisos y guarda una copia por día, solo con la clave", async () => {
+  const { mkdtempSync, readdirSync } = await import("node:fs");
+  const { tmpdir } = await import("node:os");
+  const { join: joinPath } = await import("node:path");
+  const dir = mkdtempSync(joinPath(tmpdir(), "rubicon-copias-"));
+  const store = openStore(joinPath(dir, "comunidad.db"));
+  const app = createApp({
+    store,
+    send: async () => "ok",
+    now: () => new Date("2026-12-14T12:00:00Z"),
+    jobToken: "clave-de-tareas",
+    backupDir: joinPath(dir, "copias"),
+  });
+  const server = createServer((req, res) => void app.handle(req, res));
+  await new Promise<void>((r) => server.listen(0, "127.0.0.1", r));
+  const base = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
+  try {
+    const sin = await fetch(base + "/api/tareas", { method: "POST" });
+    assert.equal(sin.status, 404);
+    const mala = await fetch(base + "/api/tareas", { method: "POST", headers: { "ample-job-token": "otra" } });
+    assert.equal(mala.status, 404);
+    const ok = await fetch(base + "/api/tareas", { method: "POST", headers: { "ample-job-token": "clave-de-tareas" } });
+    assert.equal(ok.status, 200);
+    assert.deepEqual(await ok.json(), { sent: 0, backup: "comunidad-2026-12-14.db" });
+    const otra = await fetch(base + "/api/tareas", { method: "POST", headers: { "x-tarea-token": "clave-de-tareas" } });
+    assert.deepEqual(await otra.json(), { sent: 0, backup: null });
+    assert.deepEqual(readdirSync(joinPath(dir, "copias")), ["comunidad-2026-12-14.db"]);
+    const copia = openStore(joinPath(dir, "copias", "comunidad-2026-12-14.db"));
+    copia.close();
+  } finally {
+    server.close();
+    store.close();
+  }
+});
