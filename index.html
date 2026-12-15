@@ -20,7 +20,7 @@
           Cargando el aula… Si la carga se interrumpe, comprueba tu conexión y
           vuelve a intentarlo.
         </p>
-        <button type="button" class="primary" onclick="location.reload()">
+        <button type="button" class="primary" data-recargar>
           Volver a cargar el aula
         </button>
         <noscript
@@ -31,6 +31,7 @@
         >
       </main>
     </div>
+    <script src="./recargar.js" defer></script>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>
