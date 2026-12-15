@@ -65,9 +65,9 @@ export const deepen: Record<string, Question> = {
     "Cada aporte solo puede tener un destino.",
   ),
   bolsa: q(
-    "Una compra de tres títulos tiene límite Bs 11. Hay uno a Bs 9 y dos a Bs 11. Si las ventas ya esperaban y se usa su precio, ¿cuál es el precio promedio pagado?",
-    "Aproximadamente Bs 10,33 por título.",
-    ["Bs 11 por todos los títulos.", "Bs 10 porque hay dos niveles."],
+    "Una compra de tres títulos tiene límite Bs 12. Hay uno a Bs 9 y dos a Bs 12. Si las ventas ya esperaban y se usa su precio, ¿cuál es el precio promedio pagado?",
+    "Bs 11 por título.",
+    ["Bs 12 por todos los títulos.", "Bs 10,50 porque hay dos niveles."],
     "Divide el total efectivamente pagado por el número de títulos.",
   ),
   renta: q(

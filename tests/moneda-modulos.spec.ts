@@ -47,7 +47,7 @@ test("el laboratorio de devaluación habla de la moneda del país", async ({ pag
   // Los porcentajes y el resultado en dólares no cambian con la moneda.
   const results = page.getByRole("region", { name: "Comparación en dólares" });
   await expect(results).toContainText("US$88,00");
-  await page.getByLabel("ARS por US$1 al cierre").selectOption("1000");
+  await page.getByLabel("Pesos argentinos por US$1 al cierre").selectOption("1000");
   await expect(results).toContainText("US$132,00");
   await page.getByRole("button", { name: "Resolver un caso nuevo" }).click();
   await expect(lab.locator(".bank-exam")).toContainText("pesos argentinos");
@@ -56,4 +56,33 @@ test("el laboratorio de devaluación habla de la moneda del país", async ({ pag
   await page.getByRole("button", { name: "Comprobar resultado" }).click();
   await expect(page.getByRole("heading", { name: "Caso resuelto" })).toBeVisible();
   await expect(lab.locator(".bank-exam")).not.toContainText("Bs");
+});
+
+test("el laboratorio parte de una cotización cercana a la del país y escribe los decimales como México", async ({ page }) => {
+  await page.addInitScript(() =>
+    localStorage.setItem("rubicon:juego:v1", JSON.stringify({ version: 1, country: "mx" })),
+  );
+  await page.goto("/?hoy=2026-12-14#laboratorio-devaluacion");
+  const opening = page.locator("article.market-lab .opening");
+  await expect(opening).toContainText("MX$ 24");
+  await expect(opening).toContainText("US$100.00");
+  await expect(page.locator("article.market-lab")).not.toContainText("US$88,00");
+});
+
+test("la cifra se puede escribir con símbolo y, si falla, se ve la esperada", async ({ page }) => {
+  await chooseCountry(page, "co");
+  await page.goto(editorial + "/?hoy=2026-12-14#curso/deudas/reto/b");
+  const amount = page.getByLabel(/Costo de B/);
+  await expect(amount).toHaveAttribute("inputmode", "numeric");
+  await amount.fill("abc");
+  await page.getByRole("button", { name: "Confirmar decisión" }).click();
+  await expect(page.getByRole("alert")).toContainText("Elige una decisión.");
+  await expect(page.getByRole("alert")).toContainText("No pudimos leer «abc»");
+  await page.getByRole("radio", { name: "B", exact: true }).check();
+  await amount.fill("COP 9.000");
+  await page.getByRole("button", { name: "Confirmar decisión" }).click();
+  await page.getByRole("radio", { name: /La cuota de COP 22.400 cabe/ }).check();
+  await page.getByRole("radio", { name: "A", exact: true }).check();
+  await page.getByRole("button", { name: "Comprobar el caso" }).click();
+  await expect(page.locator(".number-compare")).toContainText(/Escribiste COP.9\.000 · Esperado COP.9\.600/);
 });

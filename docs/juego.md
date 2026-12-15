@@ -120,4 +120,22 @@ Dos agentes revisores recorrieron la app en un teléfono simulado de 390 × 844 
 
 **Quedan para una próxima fase:** el inicio de la primera visita todavía muestra el cofre, las misiones y el plan de la semana además de «Empieza aquí» (Duolingo y Brilliant abren directo en la lección); el caso final usa opciones en vez del teclado numérico que pedía la propuesta; el cierre sigue siendo una sola pantalla larga en vez de 2 o 3 pasos.
 
+### Sexta revisión (después de la fase 6)
+
+| Lo que señalaron | Comparado con | Qué se hizo |
+|---|---|---|
+| El laboratorio de devaluación partía de Bs 12 por US$ y se escalaba como los módulos: COP 960, MX$ 4.80, 0,24 € por dólar; en el caso D04 la división mostrada no daba el resultado | Finimize ancla los ejemplos a una tasa verosímil | El laboratorio usa su propia escala: COP 4.800, MX$ 24, ARS 1.200, S/ 4.80, 1,20 €, y todas las cuentas son exactas |
+| En México y Perú se mezclaban «MX$ 4.80», «US$110,00» y «1,20 × 1,10» | — | Dólares, porcentajes y decimales sueltos con los separadores del país |
+| Importes ridículos en España, Perú y México cuando el caso no tiene dólares (acciones a 0,18 €, billetes de 4 €) | Propuesta, sección 4.2: cifras creíbles | Si una lección, caso o pregunta no menciona US$ ni una tasa, sus importes no bajan de la escala de Venezuela |
+| Un promedio de Bs 10,33 se redondeaba en silencio (COP 826 en vez de 827) | — | Un importe que no se puede escribir exacto ahora es un error que detecta la prueba; la pregunta usa precios con promedio exacto (Bs 11) |
+| Dos distractores perdían su sentido al cambiar de país («Bs 4.997», «US$180.000») | NGPF: cada distractor es un error concreto | «Bs 5.000» (olvidar la comisión) y «US$0,02» (dividir al revés), iguales en todos los países |
+| «$9.600», «2,40 €» o «1,048.00» se rechazaban; el error mezclaba la decisión con la cifra | Brilliant y Duolingo aceptan la cifra como se ve | Se aceptan símbolo, espacios y miles del país; un mensaje por problema, con un ejemplo de formato |
+| Teclado completo en el móvil, sin unidad junto al campo | Brilliant muestra la unidad pegada al campo | `inputMode` numérico, símbolo al lado del campo y botón ± para las cifras negativas |
+| Al fallar el cálculo no se veía la cifra esperada | Zogo y Brilliant muestran ambas | «Escribiste COP 9.000 · Esperado COP 9.600» |
+| «Conservar los pesos colombianos para el gasto en pesos colombianos» | — | El nombre largo va una vez por frase; después, «pesos» |
+| Se quitó la lección de capital pero los casos usan la palabra; «el saldo paga 2 %»; «audífonos»; ingresos de apps sin impuestos | — | «Lo que recibes hoy es el capital…»; «genera un interés de 2 % mensual, sin impuestos ni otros cargos»; «auriculares inalámbricos»; «lo que aparta para impuestos o aportes» |
+| Devaluación del euro de 20 % en un año | — | Nota de «escenario extremo» en el laboratorio para España |
+
+**Quedan para una próxima fase:** las lecciones nuevas todavía son párrafos; Zogo y NGPF dibujan el estado de cuenta o el cronograma de cuotas y cierran con una proyección (cuántos meses tarda la deuda pagando el mínimo). En España la remesa va en sentido contrario (desde España se envía, no se recibe). La tasa ficticia del caso no aparece en una línea fija aparte del texto.
+
 <!-- RESULTADOS -->

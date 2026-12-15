@@ -2,9 +2,9 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { courses } from "../src/curriculum/courses.ts";
 import { deepen } from "../src/curriculum/deepen.ts";
-import { localizeCourse, localizeQuestion, localizeText } from "../src/curriculum/localize.ts";
+import { localizeCourse, localizeQuestion, localizeStandalone, localizeText } from "../src/curriculum/localize.ts";
 import type { CourseUnit, Question } from "../src/curriculum/model.ts";
-import { moduleMoney } from "../src/localMoney.ts";
+import { labMoney, moduleMoney } from "../src/localMoney.ts";
 import { packById, packs } from "../src/game/locale.ts";
 
 function strings(unit: CourseUnit): string[] {
@@ -58,11 +58,45 @@ test("los importes se escalan con la tasa del país y las cuentas siguen cuadran
   assert.equal(plain(localizeText("Tienes Bs 900 y US$10 a Bs 50/US$.", co)), "Tienes COP 72.000 y US$10 a COP 4.000/US$.");
   assert.equal(plain(localizeText("Bs 1.000 ÷ {tasa:50} = US$20", co)), "COP 80.000 ÷ 4.000 = US$20");
   assert.equal(plain(localizeText("Bs 1.200 − Bs 1.500 = −Bs 300.", co)), "COP 96.000 − COP 120.000 = −COP 24.000.");
-  assert.equal(localizeText("Conservar los Bs para el gasto en Bs.", co), "Conservar los pesos colombianos para el gasto en pesos colombianos.");
+  assert.equal(localizeText("Conservar los Bs para el gasto en Bs.", co), "Conservar los pesos colombianos para el gasto en pesos.");
   const es = moduleMoney(packById("es"));
-  assert.equal(plain(localizeText("Aproximadamente Bs 10,33 por título.", es)), "Aproximadamente 0,21 € por título.");
+  assert.equal(plain(localizeText("Bs 10,50 por título.", es)), "0,21 € por título.");
+  // Un importe que no se puede escribir exacto en la moneda del país es un error del texto.
+  assert.throws(() => localizeText("Bs 10,33", es), RangeError);
   const mx = moduleMoney(packById("mx"));
   assert.equal(plain(localizeText("Se intercambian Bs 48.", mx)), "Se intercambian MX$ 19.20.");
+  // En México y Perú los decimales van con punto también fuera de los importes locales.
+  assert.equal(plain(localizeText("US$200 × 0,02 = US$4; US$1.250,50 y 1,20 × 1,10.", mx)), "US$200 × 0.02 = US$4; US$1,250.50 y 1.20 × 1.10.");
+});
+
+test("sin dólares en el bloque, los importes no se achican por debajo de la escala de Venezuela", () => {
+  const es = moduleMoney(packById("es"));
+  const question = { prompt: "Tienes Bs 4 en billetes y Bs 600 al mes.", correct: ["Bs 604"], alternatives: ["Bs 4"], hint: "Suma." };
+  assert.equal(plain(localizeStandalone(question, es).prompt), "Tienes 4 € en billetes y 600 € al mes.");
+  const withUsd = { ...question, prompt: "Tienes Bs 600 y US$12." };
+  assert.equal(plain(localizeStandalone(withUsd, es).prompt), "Tienes 12 € y US$12.");
+  // Colombia y Argentina ya están por encima: no cambian.
+  const co = moduleMoney(packById("co"));
+  assert.equal(plain(localizeStandalone(question, co).prompt), "Tienes COP 320 en billetes y COP 48.000 al mes.");
+});
+
+test("el laboratorio de devaluación parte de una cotización parecida a la del país", () => {
+  const cases: [string, string][] = [["ve", "Bs 12"], ["co", "COP 4.800"], ["mx", "MX$ 24"], ["es", "1,20 €"], ["pe", "S/ 4.80"], ["ar", "ARS 1.200"]];
+  for (const [id, quote] of cases) assert.equal(plain(localizeText("Bs 12", labMoney(moduleMoney(packById(id))))), quote, id);
+});
+
+test("las cifras se leen como se muestran: con símbolo, espacios y miles", () => {
+  const mx = moduleMoney(packById("mx"));
+  assert.equal(mx.parse("1,048.00"), 104800);
+  assert.equal(mx.parse("MX$ 1,940"), 194000);
+  assert.equal(mx.parse("$48"), 4800);
+  const es = moduleMoney(packById("es"));
+  assert.equal(es.parse("1.048,50"), 104850);
+  assert.equal(es.parse("2,40 €"), 240);
+  const co = moduleMoney(packById("co"));
+  assert.equal(co.parse("9.600,00"), 9600);
+  assert.equal(co.parse("COP 9.600"), 9600);
+  assert.equal(co.parse("9.600,50"), null);
 });
 
 test("las respuestas numéricas en moneda local se escalan y se pueden escribir", () => {
@@ -103,5 +137,11 @@ test("las respuestas correctas siguen siendo correctas después de traducir la m
   for (const q of Object.values(deepen)) {
     const out = localizeQuestion(q, ar);
     assert.equal(out.correct.length, q.correct.length);
+  }
+  // En todos los países, cada importe del pensum queda exacto (si no, localizeText lanza).
+  for (const pack of packs) {
+    const m = moduleMoney(pack);
+    for (const unit of courses) localizeCourse(unit, m);
+    for (const q of Object.values(deepen)) localizeStandalone(q, m);
   }
 });

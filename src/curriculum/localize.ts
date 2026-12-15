@@ -10,7 +10,8 @@
  * Con Venezuela (o con Internacional, que en los módulos usa bolívares) el texto
  * sale idéntico, salvo las plantillas {tasa:N}, que quedan como el número.
  */
-import { moduleMoney } from "../localMoney.ts";
+import { moduleMoney, unscaled } from "../localMoney.ts";
+import { formatNumber } from "../game/locale.ts";
 import type { ModuleMoney } from "../localMoney.ts";
 import { gameKey, parseGame } from "../game/engine.ts";
 import { packById } from "../game/locale.ts";
@@ -27,30 +28,66 @@ function unitOf(m: ModuleMoney) {
   return m.decimals === 2 ? 100 : 1;
 }
 
-/** Céntimos de bolívar del caso → unidades menores locales, redondeando si no es exacto. */
-function toMinor(bsCents: number, m: ModuleMoney) {
-  return Math.round((bsCents / 100) * m.k * unitOf(m));
-}
-
 function isBase(m: ModuleMoney) {
   return m.k === 1 && m.pack.id === "ve";
 }
 
+/** «US$1.250,50» del texto base, con los separadores del país. */
+const usdAmount = /US\$(\d{1,3}(?:\.\d{3})+|\d+)(?:,(\d{1,2}))?(?![\d.,]*\d)/g;
+/** Un decimal suelto con coma («1,20 × 1,10», «2,5 %»), fuera de importes y plantillas. */
+const bareDecimal = /(?<![\d.,:$]|Bs )(\d+),(\d{1,2})(?![\d.,]*\d)/g;
+
+function dotDecimals(text: string, m: ModuleMoney): string {
+  if (m.pack.thousands !== ",") return text;
+  return text
+    .replace(usdAmount, (_, whole: string, cents: string | undefined) => {
+      const units = Number(whole.replace(/\./g, ""));
+      const value = cents ? units + Number(cents.padEnd(2, "0")) / 100 : units;
+      return "US$" + formatNumber(value, cents ? 2 : 0, ",", m.pack.groupFrom);
+    })
+    .replace(bareDecimal, "$1.$2");
+}
+
+/**
+ * Los importes locales deben quedar exactos en la moneda del país: m.minor lanza
+ * un error si un importe del texto no se puede escribir sin redondear.
+ */
 export function localizeText(text: string, m: ModuleMoney): string {
   const withRates = text.replace(rateTemplate, (_, n: string) => {
     if (isBase(m)) return n;
     const bsCents = Math.round(Number(n.replace(",", ".")) * 100);
-    return m.rateShort(toMinor(bsCents, m));
+    return m.rateShort(m.minor(bsCents));
   });
   if (isBase(m)) return withRates;
-  return withRates
+  // El nombre largo de la moneda va una vez; si se repite, el corto («pesos»).
+  let named = 0;
+  const name = () => (named++ === 0 ? m.plural : m.shortName);
+  return dotDecimals(withRates, m)
     .replace(bsAmount, (_, sign: string | undefined, whole: string, cents: string | undefined) => {
       const bsCents = Number(whole.replace(/\./g, "")) * 100 + Number((cents ?? "").padEnd(2, "0"));
-      return (sign ? "−" : "") + m.short(toMinor(bsCents, m));
+      return (sign ? "−" : "") + m.short(m.minor(bsCents));
     })
-    .replace(bsWord, m.plural)
-    .replace(plural, m.plural)
+    .replace(bsWord, name)
+    .replace(plural, name)
     .replace(singular, m.singular);
+}
+
+/** ¿El texto convierte a dólares? Si no, sus importes locales no se achican. */
+function mentionsUsd(texts: string[]) {
+  return texts.some((t) => t.includes("US$") || t.includes("{tasa:"));
+}
+
+/**
+ * Moneda para un bloque de texto (lección, caso o pregunta): si el bloque no
+ * menciona dólares, los importes no bajan de la escala de Venezuela, para que
+ * en España o Perú no aparezcan acciones de 0,18 € o billetes de 4 €.
+ */
+export function moneyFor(texts: string[], m: ModuleMoney): ModuleMoney {
+  return mentionsUsd(texts) ? m : unscaled(m);
+}
+
+function questionTexts(q: Question) {
+  return [q.prompt, ...q.correct, ...q.alternatives, q.hint, ...Object.entries(q.followUps ?? {}).flat()];
 }
 
 export function localizeQuestion(question: Question, m: ModuleMoney): Question {
@@ -66,6 +103,11 @@ export function localizeQuestion(question: Question, m: ModuleMoney): Question {
   };
 }
 
+/** Pregunta suelta (profundizar, lecciones de la beta): elige su escala por sí sola. */
+export function localizeStandalone(question: Question, m: ModuleMoney): Question {
+  return localizeQuestion(question, moneyFor(questionTexts(question), m));
+}
+
 /** Una respuesta numérica pedida «en Bs» pasa a la moneda local y se lee como tal. */
 export function localizeNumeric(numeric: Numeric, m: ModuleMoney): Numeric {
   const local = /\bBs\b/.test(numeric.label);
@@ -73,12 +115,13 @@ export function localizeNumeric(numeric: Numeric, m: ModuleMoney): Numeric {
   return {
     label: localizeText(numeric.label, m),
     hint: localizeText(numeric.hint, m),
-    answer: local ? Math.round(numeric.answer * m.k * unit) / unit : numeric.answer,
+    answer: local ? m.minor(Math.round(numeric.answer * 100)) / unit : numeric.answer,
     local,
   };
 }
 
-function localizeLesson(lesson: Lesson, m: ModuleMoney): Lesson {
+function localizeLesson(lesson: Lesson, base: ModuleMoney): Lesson {
+  const m = moneyFor([lesson.scene, lesson.explanation, ...questionTexts(lesson.check)], base);
   return {
     title: localizeText(lesson.title, m),
     scene: localizeText(lesson.scene, m),
@@ -87,7 +130,16 @@ function localizeLesson(lesson: Lesson, m: ModuleMoney): Lesson {
   };
 }
 
-function localizeCase(item: StudyCase, m: ModuleMoney): StudyCase {
+function localizeCase(item: StudyCase, base: ModuleMoney): StudyCase {
+  const m = moneyFor(
+    [
+      item.brief,
+      item.solution,
+      ...[item.decision, item.reason, item.change].flatMap(questionTexts),
+      ...(item.numeric ? [item.numeric.label, item.numeric.hint] : []),
+    ],
+    base,
+  );
   return {
     title: localizeText(item.title, m),
     brief: localizeText(item.brief, m),
@@ -102,7 +154,7 @@ function localizeCase(item: StudyCase, m: ModuleMoney): StudyCase {
 export function localizeCourse(unit: CourseUnit, m: ModuleMoney): CourseUnit {
   return {
     id: unit.id,
-    objective: localizeText(unit.objective, m),
+    objective: localizeText(unit.objective, moneyFor([unit.objective], m)),
     lessons: unit.lessons.map((l) => localizeLesson(l, m)) as CourseUnit["lessons"],
     cases: unit.cases.map((c) => localizeCase(c, m)) as CourseUnit["cases"],
   };

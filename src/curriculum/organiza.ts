@@ -24,10 +24,10 @@ export const organiza: CourseUnit[] = [
       ),
       l(
         "Las suscripciones hormiga",
-        "Sara fijó US$20 al mes para entretenimiento. En su estado de cuenta ve cuatro cargos: series por streaming US$9, música US$6, almacenamiento en la nube US$3 y otra plataforma de video de US$8 que no abre desde hace dos meses.",
+        "Sara fijó US$20 al mes para entretenimiento. En su estado de cuenta ve cuatro cargos: streaming de series US$9, música US$6, almacenamiento en la nube US$3 y otra plataforma de video de US$8 que no abre desde hace dos meses.",
         q(
           "¿Qué ajuste deja sus cargos dentro del límite?",
-          "Cancelar la plataforma que no usa: quedan US$18.",
+          "Cancelar la plataforma que no usa: los cargos bajan a US$18.",
           [
             "Ninguno: cada cargo es menor que US$20.",
             "Cancelar la nube, que es el cargo más pequeño.",
@@ -40,7 +40,7 @@ export const organiza: CourseUnit[] = [
               "Sin los US$3 de la nube, ¿cuánto suman los cargos que quedan?",
           },
         ),
-        "Los cuatro cargos suman US$26, US$6 por encima del límite, y en un año serían US$312. Sin la plataforma que no usa quedan US$18 y todavía le sobran US$2 dentro del límite.",
+        "Los cuatro cargos suman US$26, US$6 por encima del límite, y en un año serían US$312. Sin la plataforma que no usa, los cargos bajan a US$18 y todavía le sobran US$2 dentro del límite.",
       ),
       l(
         "Leer el flujo de caja mensual",
@@ -144,7 +144,7 @@ export const organiza: CourseUnit[] = [
     lessons: [
       l(
         "Cuotas sin interés que sí cuestan",
-        "Mario quiere unos audífonos de US$120 en una tienda en línea: cuatro cuotas mensuales de US$30 «sin interés». Durante esos cuatro meses ya paga otras dos compras a cuotas, de US$25 y US$20. Después de sus gastos fijos le quedan US$60 libres al mes. El contrato cobra US$7 por cada cuota atrasada.",
+        "Mario quiere unos auriculares inalámbricos de US$120 en una tienda en línea: cuatro cuotas mensuales de US$30 «sin interés». Durante esos cuatro meses ya paga otras dos compras a cuotas, de US$25 y US$20. Después de sus gastos fijos le quedan US$60 libres al mes. El contrato cobra US$7 por cada cuota atrasada.",
         q(
           "¿Qué debería ver Mario antes de aceptar?",
           "Las tres cuotas sumarían US$75 al mes y solo tiene US$60 libres.",
@@ -160,11 +160,11 @@ export const organiza: CourseUnit[] = [
               "¿Cuánto queda de los US$60 después de las dos cuotas que ya paga?",
           },
         ),
-        "Con la nueva compra las cuotas suman US$75 y faltarían US$15 cada mes; si por eso se atrasa una cuota, los audífonos ya cuestan US$127. «Sin interés» no significa «sin costo»: cada plan compromete ingresos que Mario aún no cobra.",
+        "Con la nueva compra las cuotas suman US$75 y faltarían US$15 cada mes; si por eso se atrasa una cuota, los auriculares ya cuestan US$127. «Sin interés» no significa «sin costo», y a veces el precio en cuotas es más alto que el de contado: cada plan compromete ingresos que Mario aún no cobra.",
       ),
       l(
         "El pago mínimo de la tarjeta",
-        "Valeria debe US$200 en su tarjeta de crédito y no hará compras nuevas. En este caso ficticio, el saldo pendiente paga 2 % mensual de interés y el pago mínimo del mes es US$10.",
+        "Valeria debe US$200 en su tarjeta de crédito y no hará compras nuevas. En este caso ficticio, el saldo pendiente genera un interés de 2 % mensual, sin impuestos ni otros cargos, y el pago mínimo del mes es US$10.",
         q(
           "Si paga solo el mínimo, ¿cuánto baja su deuda este mes?",
           "US$6",
@@ -192,7 +192,7 @@ export const organiza: CourseUnit[] = [
               "¿Los US$60 son lo que recibes o lo que acabas devolviendo?",
           },
         ),
-        "B suma US$70. A cuesta US$4 menos en total, aunque exige cuotas mayores. La capacidad mensual puede cambiar la decisión.",
+        "Lo que recibes hoy es el capital; lo que devuelves de más es el costo. B suma US$70. A cuesta US$4 menos en total, aunque exige cuotas mayores. La capacidad mensual puede cambiar la decisión.",
       ),
     ],
     cases: [

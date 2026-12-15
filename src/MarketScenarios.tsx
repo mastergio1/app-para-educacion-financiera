@@ -2,9 +2,9 @@ import { useEffect, useRef, useState } from "react";
 import type { FormEvent, RefObject } from "react";
 import { bs, parseCents, usd } from "./fees";
 import { localizeText } from "./curriculum/localize";
-import { moduleMoney } from "./localMoney";
+import { cleanAmount, labMoney, moduleMoney } from "./localMoney";
 import type { ModuleMoney } from "./localMoney";
-import { packById } from "./game/locale";
+import { formatNumber, packById } from "./game/locale";
 import {
   bondPrice,
   fxCases,
@@ -44,9 +44,16 @@ export function LabNavigation({ current }: { current: Lab }) {
 const numberFormat = new Intl.NumberFormat("es-VE", {
   maximumFractionDigits: 2,
 });
-function percent(bps: number, signed = false) {
+function percentIn(bps: number, signed = false, money?: ModuleMoney) {
   const sign = bps < 0 ? "−" : signed && bps > 0 ? "+" : "";
-  return sign + numberFormat.format(Math.abs(bps) / 100) + " %";
+  const value = Math.abs(bps) / 100;
+  const number = money
+    ? formatNumber(value, Number.isInteger(value) ? 0 : 2, money.pack.thousands, money.pack.groupFrom)
+    : numberFormat.format(value);
+  return sign + number + " %";
+}
+function percent(bps: number, signed = false) {
+  return percentIn(bps, signed);
 }
 function term(years: number) {
   return years === 1 ? "1 año" : years + " años";
@@ -56,11 +63,13 @@ function Comparison({
   adjusted,
   baseLabel,
   adjustedLabel,
+  format = usd,
 }: {
   base: number;
   adjusted: number;
   baseLabel: string;
   adjustedLabel: string;
+  format?: (cents: number) => string;
 }) {
   const largest = Math.max(base, adjusted, 1);
   return (
@@ -74,7 +83,7 @@ function Comparison({
         <div key={label}>
           <dt>{label}</dt>
           <dd>
-            {usd(value)}
+            {format(value)}
             <span
               aria-hidden="true"
               className="lab-bar"
@@ -237,9 +246,13 @@ export function RatesLab({ titleRef, onMastered }: ScenarioProps) {
 }
 
 export function FxLab({ titleRef, onMastered, country }: ScenarioProps) {
-  const money = moduleMoney(packById(country ?? "ve"));
+  // Cotización inicial cercana a la del país (COP 4.800, MX$ 24, 1,20 €).
+  const money = labMoney(moduleMoney(packById(country ?? "ve")));
   const t = (text: string) => localizeText(text, money);
   const lbs = (cents: number) => t(bs(cents));
+  const usd = money.usd;
+  const pct = (bps: number, signed = false) => percentIn(bps, signed, money);
+  const capitalized = money.plural[0].toUpperCase() + money.plural.slice(1);
   const [localBps, setLocal] = useState(fxExample.localBps);
   const [closeQuote, setClose] = useState(fxExample.closeQuote);
   const input = { ...fxExample, localBps, closeQuote };
@@ -285,11 +298,11 @@ export function FxLab({ titleRef, onMastered, country }: ScenarioProps) {
             label={t("Rendimiento local en Bs")}
             value={localBps}
             options={[-10000, -1000, 0, 1000, 2000]}
-            format={(n) => percent(n, true)}
+            format={(n) => pct(n, true)}
             onChange={setLocal}
           />
           <SelectControl
-            label={money.k === 1 ? "Bs por US$1 al cierre" : `${money.symbol} por US$1 al cierre`}
+            label={money.pack.id === "ve" ? "Bs por US$1 al cierre" : `${capitalized} por US$1 al cierre`}
             value={closeQuote}
             options={[1000, 1200, 1500, 1800]}
             format={lbs}
@@ -322,16 +335,17 @@ export function FxLab({ titleRef, onMastered, country }: ScenarioProps) {
             adjusted={adjusted.usdClose}
             baseLabel={"Al cambio inicial · " + lbs(fxExample.openQuote)}
             adjustedLabel={"Al cambio elegido · " + lbs(closeQuote)}
+            format={usd}
           />
           <p>
             {t("El valor de un bolívar medido en dólares")}{" "}
             {closeQuote === fxExample.openQuote
               ? "se mantiene"
               : closeQuote > fxExample.openQuote
-                ? "baja un " + percent(-adjusted.fxBps)
-                : "sube un " + percent(adjusted.fxBps)}
+                ? "baja un " + pct(-adjusted.fxBps)
+                : "sube un " + pct(adjusted.fxBps)}
             . El rendimiento total en US$ es{" "}
-            <strong>{percent(adjusted.returnBps, true)}</strong> frente a los{" "}
+            <strong>{pct(adjusted.returnBps, true)}</strong> frente a los{" "}
             {usd(adjusted.usdOpen)} iniciales.
           </p>
         </section>
@@ -350,6 +364,12 @@ export function FxLab({ titleRef, onMastered, country }: ScenarioProps) {
             "Una apreciación del bolívar del 20 % y un rendimiento local del 10 % producen 1,20 × 1,10 − 1 = 32 % en US$.",
           )}
         </p>
+        {money.pack.id === "es" && (
+          <p>
+            Escenario extremo para practicar: el euro rara vez pierde una
+            quinta parte de su valor frente al dólar en un año.
+          </p>
+        )}
         <p>
           Periodo ficticio del 7 de diciembre de 2026 al 7 de diciembre de 2027.
           Se supone conversión disponible a la cotización elegida, sin costos,
@@ -406,6 +426,8 @@ function rateQuestion(s: (typeof rateCases)[number]) {
 function currencyQuestion(s: FxScenario & { id: string }, money: ModuleMoney) {
   const end = fxPosition(s);
   const t = (text: string) => localizeText(text, money);
+  const usd = money.usd;
+  const percent = (bps: number, signed = false) => percentIn(bps, signed, money);
   return {
     id: s.id,
     amount: end.usdClose,
@@ -466,7 +488,7 @@ function MarketChallenge({
   const reasons = rates ? rateReasons : fxReasons;
   function submit(e: FormEvent) {
     e.preventDefault();
-    const answer = parseCents(amount);
+    const answer = parseCents(cleanAmount(amount));
     if (answer === null || answer < 0 || !reason) {
       setOutcome("invalid");
       return;

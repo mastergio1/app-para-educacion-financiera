@@ -8,7 +8,8 @@ import { courseProgress } from "./catalog";
 import { RelatedLabs } from "./Curriculum";
 import type { CourseProps } from "./Curriculum";
 import { parseCents } from "../fees";
-import { localizeCourse, localizeQuestion, storedMoney } from "./localize";
+import { localizeCourse, localizeStandalone, storedMoney } from "./localize";
+import { cleanAmount } from "../localMoney";
 import type { ModuleMoney } from "../localMoney";
 
 function LessonWork({
@@ -98,6 +99,18 @@ function Challenge({
   const [step, setStep] = useState<"decide" | "explain" | "result">("decide");
   const [error, setError] = useState("");
   const nextTitle = useRef<HTMLHeadingElement>(null);
+  const local = Boolean(item.numeric?.local);
+  const unitSize = local && money.decimals === 0 ? 1 : 100;
+  // Ejemplo de escritura con los separadores del país («1.250,50», «1,250.50», «1.250»).
+  const example = local
+    ? money.rateNumber(money.decimals === 2 ? 125050 : 1250)
+    : money.usd(4850).replace("US$", "");
+  const shownNumber = (n: number) =>
+    local
+      ? (n < 0 ? "−" : "") + money.format(Math.abs(Math.round(n * unitSize)))
+      : money.usd(Math.round(n * 100));
+  const unitLabel = local ? money.symbol : "US$";
+  const unitAfter = local && Boolean(money.pack.symbolAfter);
   useEffect(() => {
     if (step !== "decide") nextTitle.current?.focus();
   }, [step]);
@@ -128,12 +141,14 @@ function Challenge({
       // Una cifra en moneda local se lee con los separadores y decimales del país.
       const local = item.numeric?.local;
       const unit = local && money.decimals === 0 ? 1 : 100;
-      const value = item.numeric ? (local ? money.parse(raw) : parseCents(raw)) : null;
-      if (!answers.decision || (item.numeric && value === null)) {
+      const value = item.numeric ? (local ? money.parse(raw) : parseCents(cleanAmount(raw))) : null;
+      const badNumber = item.numeric && value === null;
+      if (!answers.decision || badNumber) {
+        const number = !raw.trim()
+          ? "Escribe la cifra del cálculo."
+          : `No pudimos leer «${raw.trim()}»: escribe la cifra ${local ? money.inputRule : "con hasta dos decimales"}, por ejemplo ${example}.`;
         setError(
-          item.numeric
-            ? `Elige una decisión y escribe una cifra ${local ? money.inputRule : "con hasta dos decimales"}.`
-            : "Elige una decisión para continuar.",
+          [!answers.decision && "Elige una decisión.", badNumber && number].filter(Boolean).join(" "),
         );
         return;
       }
@@ -178,6 +193,12 @@ function Challenge({
                     }{" "}
                     · {result[key] ? "correcto" : "por revisar"}
                   </strong>
+                  {!result[key] && key === "number" && item.numeric && (
+                    <p className="number-compare">
+                      Escribiste {answers.number === null ? "—" : shownNumber(answers.number)} · Esperado{" "}
+                      {shownNumber(item.numeric.answer)}
+                    </p>
+                  )}
                   {!result[key] && (
                     <p>
                       {key === "number" ? item.numeric?.hint : item[key].hint}
@@ -197,22 +218,37 @@ function Challenge({
               {item.numeric && (
                 <div>
                   <label htmlFor="case-amount">{item.numeric.label}</label>
-                  <input
-                    id="case-amount"
-                    type="text"
-                    aria-describedby="case-format"
-                    autoComplete="off"
-                    value={raw}
-                    onChange={(e) => {
-                      setRaw(e.target.value);
-                      setError("");
-                    }}
-                  />
+                  <span className="amount-field">
+                    {!unitAfter && <span aria-hidden="true">{unitLabel}</span>}
+                    <input
+                      id="case-amount"
+                      type="text"
+                      inputMode={local && money.decimals === 0 ? "numeric" : "decimal"}
+                      aria-describedby="case-format"
+                      autoComplete="off"
+                      value={raw}
+                      onChange={(e) => {
+                        setRaw(e.target.value);
+                        setError("");
+                      }}
+                    />
+                    {unitAfter && <span aria-hidden="true">{unitLabel}</span>}
+                    <button
+                      type="button"
+                      className="sign-toggle"
+                      aria-label="Cambiar el signo (más o menos)"
+                      onClick={() =>
+                        setRaw((r) => (/^\s*[-−]/.test(r) ? r.replace(/^\s*[-−]\s*/, "") : "-" + r.trim()))
+                      }
+                    >
+                      ±
+                    </button>
+                  </span>
                   <small id="case-format">
-                    {item.numeric.local
-                      ? `Escribe la cifra en ${money.plural}, ${money.inputRule}, sin el símbolo.`
-                      : "Usa coma o punto."}{" "}
-                    Para pérdidas o deudas netas puedes escribir el signo menos.
+                    {local
+                      ? `Escribe la cifra en ${money.plural}, ${money.inputRule}; por ejemplo ${example}.`
+                      : "Escribe la cifra en US$, con coma o punto para los decimales."}{" "}
+                    Para pérdidas o deudas netas usa el botón ± o el signo menos.
                   </small>
                 </div>
               )}
@@ -255,7 +291,7 @@ export function CourseRunner({
   const variant = section === "reto/b" ? 1 : 0;
   const lesson = course.lessons[lessonNumber - 1];
   const extra =
-    section === "profundizar" && deepen[entry.id] ? localizeQuestion(deepen[entry.id], money) : null;
+    section === "profundizar" && deepen[entry.id] ? localizeStandalone(deepen[entry.id], money) : null;
   const title = extra
     ? "Profundizar con otro supuesto"
     : lesson

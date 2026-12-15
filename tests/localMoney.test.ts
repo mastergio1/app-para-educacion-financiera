@@ -71,8 +71,11 @@ test("Venezuela conserva exactamente el formato y la lectura de siempre", () => 
     assert.equal(m.format(cents), bs(cents));
   for (const cents of [0, 1000, 2800, 250000, -1500])
     assert.equal(m.usd(cents), usd(cents));
-  for (const raw of ["800", "800,5", "800.50", " 1 ", "-3", "1.200", "", "x"])
+  for (const raw of ["800", "800,5", "800.50", " 1 ", "-3", "", "x"])
     assert.equal(m.parse(raw), parseCents(raw), raw);
+  // Ahora también se lee la cifra tal como se muestra, con miles y símbolo.
+  assert.equal(m.parse("1.200"), 120000);
+  assert.equal(m.parse("Bs 1.200,50"), 120050);
   assert.equal(m.bs(1000), "Bs 1.000");
   assert.equal(m.bsFull(900), "Bs 900,00");
 });

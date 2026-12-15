@@ -154,12 +154,12 @@ export const ahorra: CourseUnit[] = [
         q(
           "¿A cuántos dólares equivalen el día 14?",
           "US$50",
-          ["US$60", "US$180.000"],
+          ["US$60", "US$0,02"],
           "La cotización expresa bolívares por cada dólar.",
           {
             US$60: "¿Usaste la tasa del día 7 o la del 14?",
-            "US$180.000":
-              "Si Bs 60 compran un dólar, ¿debes agrupar o multiplicar los Bs 3.000?",
+            "US$0,02":
+              "¿Dividiste el saldo entre la tasa o la tasa entre el saldo?",
           },
         ),
         "Bs 3.000 ÷ {tasa:60} = US$50. El día 7 eran US$60. Estas dos cotizaciones solo describen este escenario.",
@@ -170,13 +170,13 @@ export const ahorra: CourseUnit[] = [
         q(
           "¿Con qué servicio recibe más su familia?",
           "A: llegan Bs 4.850 frente a Bs 4.600.",
-          ["B, porque no cobra comisión.", "A: llegan Bs 4.997."],
+          ["B, porque no cobra comisión.", "A: llegan Bs 5.000."],
           "Calcula cuánto llega en moneda local con cada servicio: descuenta la comisión y usa la tasa que de verdad aplica cada uno.",
           {
             "B, porque no cobra comisión.":
               "¿Cuánto en moneda local entrega B por cada dólar, comparado con la tasa de referencia?",
-            "A: llegan Bs 4.997.":
-              "¿Los US$3 de comisión se descuentan en dólares o en moneda local?",
+            "A: llegan Bs 5.000.":
+              "¿Descontaste los US$3 de comisión antes de convertir?",
           },
         ),
         "A entrega (100 − 3) × {tasa:50} = Bs 4.850 y B, 100 × {tasa:46} = Bs 4.600. La «comisión cero» de B esconde un margen de Bs 400 en la tasa, unos US$8, frente a los US$3 visibles de A.",
@@ -274,7 +274,7 @@ export const ahorra: CourseUnit[] = [
       ),
       l(
         "Presupuestar con ingresos de apps",
-        "Inés hace repartos con una app. En los últimos tres meses cobró US$420, US$510 y US$360, ya descontados combustible y mantenimiento. Sus gastos necesarios suman US$330 al mes y va a armar el presupuesto del mes próximo.",
+        "Inés hace repartos con una app. En los últimos tres meses cobró US$420, US$510 y US$360, ya descontados combustible, mantenimiento y lo que aparta para impuestos o aportes. Sus gastos necesarios suman US$330 al mes y va a armar el presupuesto del mes próximo.",
         q(
           "¿Qué ingreso usa como base para ese presupuesto?",
           "US$360, su mes más bajo.",

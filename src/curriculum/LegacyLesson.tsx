@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import type { ReactNode } from "react";
 import { q, options } from "./model";
 import { reviewMode } from "./Curriculum";
-import { localizeQuestion, storedMoney } from "./localize";
+import { localizeStandalone, storedMoney } from "./localize";
 
 // Keys are the original beta content IDs. Display numbers come from the catalogue.
 const checks = {
@@ -185,7 +185,7 @@ export function LegacyLesson({
   const [state, setState] = useState<"start" | "hint" | "explain">("start");
   const [money] = useState(storedMoney);
   const base = checks[code as keyof typeof checks]?.[index];
-  const question = base && localizeQuestion(base, money);
+  const question = base && localizeStandalone(base, money);
   const example = useRef<HTMLElement>(null);
   useEffect(() => {
     if (state === "explain") example.current?.focus({ preventScroll: true });

@@ -18,13 +18,13 @@ import type { ReserveCase } from "./reserve.ts";
 /** Bolívares por US$ con los que están escritos los casos. */
 export const baseRate = 50;
 
-const names: Record<string, { singular: string; plural: string }> = {
-  ve: { singular: "bolívar", plural: "bolívares" },
-  co: { singular: "peso colombiano", plural: "pesos colombianos" },
-  mx: { singular: "peso mexicano", plural: "pesos mexicanos" },
-  ar: { singular: "peso argentino", plural: "pesos argentinos" },
-  pe: { singular: "sol", plural: "soles" },
-  es: { singular: "euro", plural: "euros" },
+const names: Record<string, { singular: string; plural: string; short: string }> = {
+  ve: { singular: "bolívar", plural: "bolívares", short: "bolívares" },
+  co: { singular: "peso colombiano", plural: "pesos colombianos", short: "pesos" },
+  mx: { singular: "peso mexicano", plural: "pesos mexicanos", short: "pesos" },
+  ar: { singular: "peso argentino", plural: "pesos argentinos", short: "pesos" },
+  pe: { singular: "sol", plural: "soles", short: "soles" },
+  es: { singular: "euro", plural: "euros", short: "euros" },
 };
 
 export interface ModuleMoney {
@@ -36,6 +36,8 @@ export interface ModuleMoney {
   decimals: 0 | 2;
   singular: string;
   plural: string;
+  /** Plural corto para repetirlo en la misma frase («pesos»). */
+  shortName: string;
   /** Regla de escritura para los mensajes de error: «con hasta dos decimales». */
   inputRule: string;
   /** Céntimos de bolívar del caso → unidades menores locales (exacto). */
@@ -58,6 +60,17 @@ export interface ModuleMoney {
   parse(raw: string): number | null;
   /** Compara lo escrito con la respuesta esperada en unidades menores locales. */
   matches(raw: string, expectedMinor: number): boolean;
+}
+
+/**
+ * Quita lo que no es la cifra: símbolos de moneda (US$, $, €, S/, Bs, COP…),
+ * espacios y el signo menos tipográfico. «COP 9.600» → «9.600», «2,40 €» → «2,40».
+ */
+export function cleanAmount(raw: string): string {
+  return raw
+    .replace(/[−–]/g, "-")
+    .replace(/US\$|MX\$|COP|ARS|MXN|PEN|EUR|USD|Bs\.?|S\/|[$€]/gi, "")
+    .replace(/[\s\u00a0\u202f]/g, "");
 }
 
 /** Paquete que se usa en los módulos: el internacional no tiene moneda local. */
@@ -99,8 +112,21 @@ export function moduleMoney(input: CountryPack = packById("ve")): ModuleMoney {
   );
   // Sin decimales no hay ambigüedad: se aceptan los miles agrupados («96.000»).
   const grouped = /^([+-]?)(\d{1,3}(?:([.,])\d{3})(?:\3\d{3})*)$/;
+  // Con los separadores del país, tal como la app muestra la cifra («1,048.50», «9.600,00»).
+  const sep = pack.thousands === "." ? "\\." : ",";
+  const dec = pack.thousands === "." ? "," : "\\.";
+  const shown = new RegExp(
+    "^([+-]?)(\\d{1,3}(?:" + sep + "\\d{3})+)(?:" + dec + (decimals === 2 ? "(\\d{1,2})" : "(0{1,2})") + ")?$",
+  );
   function parse(raw: string): number | null {
-    const text = raw.trim().replace("−", "-");
+    const text = cleanAmount(raw);
+    const s = shown.exec(text);
+    if (s) {
+      const units = Number(s[2].replace(/[.,]/g, ""));
+      const value = decimals === 2 ? units * 100 + Number((s[3] || "").padEnd(2, "0")) : units;
+      if (!Number.isSafeInteger(value)) return null;
+      return s[1] === "-" ? -value : value;
+    }
     if (decimals === 0) {
       const g = grouped.exec(text);
       if (g) {
@@ -125,6 +151,7 @@ export function moduleMoney(input: CountryPack = packById("ve")): ModuleMoney {
     decimals,
     singular: names[pack.id].singular,
     plural: names[pack.id].plural,
+    shortName: names[pack.id].short,
     inputRule: decimals === 2 ? "con hasta dos decimales" : "sin decimales",
     minor,
     format,
@@ -140,6 +167,24 @@ export function moduleMoney(input: CountryPack = packById("ve")): ModuleMoney {
     parse,
     matches: (raw, expected) => parse(raw) === expected,
   };
+}
+
+/**
+ * Misma moneda con los importes locales sin achicar: para los textos que no
+ * convierten a US$, donde «Bs 600» no tiene por qué volverse «12 €».
+ */
+export function unscaled(m: ModuleMoney): ModuleMoney {
+  return m.k >= 1 ? m : moduleMoney({ ...m.pack, caseRate: baseRate });
+}
+
+/**
+ * Moneda del laboratorio de devaluación, escrito con unos Bs 12 por US$: cada
+ * importe se multiplica por la tasa del país ÷ 10, de modo que la cotización
+ * inicial queda cerca de la de los módulos (COP 4.800, MX$ 24, 1,20 €) y las
+ * cuentas siguen siendo exactas. Venezuela conserva el laboratorio original.
+ */
+export function labMoney(m: ModuleMoney): ModuleMoney {
+  return m.pack.id === "ve" ? m : moduleMoney({ ...m.pack, caseRate: m.pack.caseRate * 5 });
 }
 
 /** Moneda de los casos tal como están escritos (Venezuela, k = 1). */
