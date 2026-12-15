@@ -27,7 +27,7 @@ La app tiene un sistema de juego que funciona sin cuenta y sin servidor. Todo se
 - **Temporadas** (`/#temporada`): un tema por mes, como «Cuesta de enero», «Mes del consumidor» o «Pago extra con cabeza». Cada semana trae un reto de temporada de 4 tarjetas, y la insignia del mes se gana con 5 retos del día y ese reto.
 - **Evento de la semana** (`/#evento`): un imprevisto, una comisión y una oferta del proveedor de tu emprendimiento. Con 2 de 3 aciertos gana un trofeo.
 - **Yo** (`/#yo`): nivel, calendario de la racha, meta, modo descanso, recordatorio en el calendario del teléfono, «Mi emprendimiento» (crece con cada pilar dominado y con los días de actividad) y logros. Hay 37 que ya se pueden ganar y 5 marcados como próximamente.
-- **Paquetes de país:** Internacional (retos en US$), Venezuela, Colombia, México, Argentina, Perú y España. Definen la moneda de los retos y de los módulos de saldos, imprevistos y noticias, con una tasa ficticia de ejemplo, y los nombres locales del pago instantáneo, del costo anual del crédito y del supervisor bancario.
+- **Paquetes de país:** Internacional (retos en US$), Venezuela, Colombia, México, Argentina, Perú y España. Definen la moneda de los retos, de todos los módulos (también los que están en revisión) y del laboratorio de devaluación, con una tasa ficticia de ejemplo, y los nombres locales del pago instantáneo, del costo anual del crédito y del supervisor bancario.
 
 Para probar varios días seguidos sin esperar, agrega `?hoy=AAAA-MM-DD` a la dirección; por ejemplo, `/?hoy=2026-12-14#reto`.
 
