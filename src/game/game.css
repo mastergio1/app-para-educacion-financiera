@@ -1385,6 +1385,14 @@
   gap: 0.5rem;
   min-height: 44px;
   margin-top: 0.5rem;
+  text-align: left;
+}
+.classroom .check input {
+  flex: none;
+  width: 1.4rem;
+  height: 1.4rem;
+  min-height: 0;
+  margin: 0;
 }
 .class-promises {
   padding-left: 1.2rem;
@@ -1404,6 +1412,7 @@
   border-radius: 8px;
   padding: 0.5rem 0.75rem;
 }
-.today-class {
-  margin: 0.5rem 0 0;
+a.today-class {
+  border: 2px solid var(--ink);
+  background: var(--lime);
 }

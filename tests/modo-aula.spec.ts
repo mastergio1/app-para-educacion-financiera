@@ -47,10 +47,18 @@ test("el docente crea la clase, un estudiante se une y juega el reto, y el resum
   expect(await student.evaluate(() => localStorage.getItem("rubicon:juego:v1"))).toBeNull();
   await student.getByRole("button", { name: "Unirme a la clase" }).click();
   await expect(student.getByRole("heading", { level: 1 })).toHaveText("¡Ya estás en «4.º año B»!");
+  await expect(student.getByRole("heading", { level: 1 })).toBeFocused();
+  // El código ya no queda en la dirección.
+  expect(student.url()).not.toContain("aula=");
   await student.getByRole("link", { name: /Jugar el reto de la clase/ }).click();
   await expect(student.locator(".round-head .eyebrow")).toContainText("RETO DE LA CLASE");
   await playRound(student);
   await expect(student.locator(".class-note")).toContainText("Este es tu resultado de la semana");
+  await expect(student.getByRole("heading", { level: 1 })).toHaveText("¡Reto de la clase listo!");
+  const send = student.getByRole("link", { name: /Enviar mi resultado a mi docente/ });
+  const message = decodeURIComponent((await send.getAttribute("href"))!.split("text=")[1]);
+  expect(message).toContain("Mi resultado del reto de «4.º año B»");
+  expect(message).toContain(code);
   const score = (await student.locator(".score").textContent())!.match(/(\d+)\/(\d+)/)!;
   // Practicar otra vez no cambia el resultado que cuenta.
   await student.getByRole("button", { name: /Practicar otra vez/ }).click();
@@ -58,7 +66,7 @@ test("el docente crea la clase, un estudiante se une y juega el reto, y el resum
   await expect(student.locator(".class-note")).toContainText(`sigue siendo ${score[1]}/${score[2]}`);
   await student.goto("/?hoy=2026-12-15#yo");
   await expect(student.locator(".my-class")).toContainText(code);
-  await expect(student.locator(".my-class")).toContainText(`hiciste ${score[1]}/${score[2]}`);
+  await expect(student.locator(".my-class")).toContainText(`acertaste ${score[1]} de ${score[2]}`);
   await student.locator("details.pilot summary").click();
   await studentCtx.grantPermissions(["clipboard-read", "clipboard-write"]);
   await student.getByRole("button", { name: "Copiar mis datos" }).click();
@@ -75,6 +83,18 @@ test("el docente crea la clase, un estudiante se une y juega el reto, y el resum
   await expect(summary.getByRole("row", { name: /Terminan la primera lección/ })).toBeVisible();
   await teacher.getByLabel(/Solo estudiantes de/).uncheck();
   await expect(summary).toContainText("2 estudiantes");
+  // Las filas pegadas siguen ahí al volver al modo docente.
+  await teacher.goto("/?hoy=2026-12-15#reto-clase");
+  await teacher.goto("/?hoy=2026-12-15#docente");
+  await expect(teacher.getByLabel("Filas recibidas")).not.toHaveValue("");
+  await expect(teacher.locator(".group-summary")).toContainText("1 estudiante");
+  // Un mensaje de WhatsApp con fecha y nombre delante también se lee.
+  await teacher.getByLabel("Filas recibidas").fill(`[15/12/26, 10:01] Ana: ${message}`);
+  await expect(teacher.locator(".group-summary")).toContainText("1 estudiante");
+  // El docente que abre su propio enlace no se une a su clase.
+  await teacher.goto(`/${url.search}&hoy=2026-12-15#unirse`);
+  await expect(teacher.getByRole("button", { name: "Unirme a la clase" })).toHaveCount(0);
+  await expect(teacher.locator("article")).toContainText("Esta es tu clase");
   await teacherCtx.close();
   await studentCtx.close();
 });
@@ -87,6 +107,6 @@ test("sin clase, el reto de clase pide unirse con un código", async ({ page }) 
   await expect(page.getByRole("alert")).toContainText("no parece de una clase");
   await page.getByLabel("Código de la clase").fill("7k3q");
   await page.getByRole("button", { name: "Continuar" }).click();
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Unirte a «Mi clase»");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Unirte a la clase AULA-7K3Q");
   await expect(page.locator(".class-code")).toHaveText("AULA-7K3Q");
 });

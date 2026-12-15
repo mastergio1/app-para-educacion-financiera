@@ -1,3 +1,5 @@
+import { weekOf } from "./engine.ts";
+import type { GameState } from "./engine.ts";
 import { seedOf, weekPlan } from "./daily.ts";
 import type { Format } from "./daily.ts";
 import { accuracyRange } from "./metrics.ts";
@@ -51,7 +53,8 @@ export function parseJoin(search: string): ClassInfo | null {
   const params = new URLSearchParams(search);
   const code = normalizeCode(params.get("aula") ?? "");
   if (!code) return null;
-  return { code, name: cleanClassName(params.get("clase") ?? "") || "Mi clase" };
+  // Sin nombre, la pantalla muestra el código («Unirte a la clase AULA-7K3Q»).
+  return { code, name: cleanClassName(params.get("clase") ?? "") };
 }
 
 /** El reto de clase cambia cada semana, pero es igual para toda la clase. */
@@ -61,6 +64,21 @@ export function classRoundKey(code: string, week: string) {
 
 export function classFormat(code: string, week: string): Format {
   return weekPlan[seedOf(classRoundKey(code, week)) % weekPlan.length];
+}
+
+/**
+ * Resultado del reto de la clase actual en la semana del día dado. Se guarda con el código:
+ * al cambiar de clase, el reto de la nueva vuelve a estar pendiente, y salir y volver a entrar
+ * no da un nuevo primer intento.
+ */
+export function classResult(state: GameState, day: string) {
+  const r = state.classWeek;
+  return r && state.classroom && r.code === state.classroom.code && r.week === weekOf(day) ? r : null;
+}
+
+/** El docente que abre su propia clase solo la prueba: su intento nunca cuenta para el grupo. */
+export function isOwnClass(state: GameState) {
+  return Boolean(state.teacher && state.classroom && state.teacher.code === state.classroom.code);
 }
 
 // ---------- Resumen del grupo (en la app y en scripts/piloto-resumen.mjs) ----------
@@ -74,14 +92,18 @@ export type Row = Record<string, string>;
 export function parseRows(text: string): Row[] {
   let header: string[] | null = null;
   const rows: Row[] = [];
-  for (const line of text.split(/\r?\n/)) {
-    if (!line.trim()) continue;
-    const cells = line.split(/[,;\t]/).map((c) => c.trim());
-    if (cells[0] === "formato") {
-      header = cells;
+  for (const raw of text.split(/\r?\n/)) {
+    // Ningún campo lleva comillas: las que pone una hoja de cálculo al guardar se quitan.
+    // Lo que va antes de la fila (la fecha y el nombre de un mensaje de WhatsApp, por ejemplo) se ignora.
+    const line = raw.replace(/["\ufeff]/g, "");
+    const start = line.search(/formato[,;\t]codigo/i);
+    if (start >= 0) {
+      header = line.slice(start).split(/[,;\t]/).map((c) => c.trim().toLowerCase());
       continue;
     }
-    if (!header || !/^\d+$/.test(cells[0])) continue;
+    const data = /\d+[,;\t](R-[A-Z0-9]{4})?[,;\t].*$/.exec(line);
+    if (!header || !data) continue;
+    const cells = data[0].split(/[,;\t]/).map((c) => c.trim());
     const h = header;
     rows.push(Object.fromEntries(h.map((k, i) => [k, cells[i] ?? ""])));
   }
@@ -146,7 +168,7 @@ export function summarize(all: Row[], classCode: string | null = null): Summary 
   const asked = rows.reduce((t, r) => t + Number(r.preguntas || 0), 0);
   const right = rows.reduce((t, r) => t + Number(r.aciertos_primer_intento || 0), 0);
   const accuracy = asked ? right / asked : null;
-  const played = rows.filter((r) => r.reto_clase !== undefined && r.reto_clase !== "");
+  const played = rows.filter((r) => r.reto_clase && Number(r.reto_clase_total) > 0);
   const countries = new Map<string, number>();
   for (const r of rows) countries.set(r.pais || "—", (countries.get(r.pais || "—") ?? 0) + 1);
   return {

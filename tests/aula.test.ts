@@ -15,6 +15,7 @@ import {
 import { dailyRound, weekPlan } from "../src/game/daily.ts";
 import { addDays, newGame, record } from "../src/game/engine.ts";
 import { csvColumns, exportCsv } from "../src/game/metrics.ts";
+import { classResult } from "../src/game/classroom.ts";
 
 test("el código de clase es corto y se acepta escrito de varias formas", () => {
   const code = newClassCode();
@@ -34,7 +35,7 @@ test("el enlace de la clase lleva código y nombre, sin caracteres que rompan el
   const back = parseJoin(new URL(link).search);
   assert.deepEqual(back, { code: "AULA-7K3Q", name: "4.º año B" });
   assert.equal(parseJoin("?aula=no-es-un-codigo"), null);
-  assert.equal(parseJoin("?aula=AULA-7K3Q")?.name, "Mi clase");
+  assert.equal(parseJoin("?aula=AULA-7K3Q")?.name, "");
 });
 
 test("toda la clase juega las mismas tarjetas cada semana, y cambian a la semana siguiente", () => {
@@ -55,7 +56,7 @@ function student(code: string, aula: string | null, days: number[], week: { righ
   return {
     ...s,
     classroom: aula ? { code: aula, name: "4.º B", joined: "2026-12-01" } : null,
-    classWeek: week ? { week: "2026-12-14", ...week } : null,
+    classWeek: week && aula ? { code: aula, week: "2026-12-14", ...week } : null,
   };
 }
 
@@ -103,4 +104,28 @@ test("se aceptan filas pegadas desde una hoja de cálculo con punto y coma o tab
   assert.equal(parseRows(csv.replace(/,/g, ";"))[0].codigo, "R-AAAA");
   assert.equal(parseRows(csv.replace(/,/g, "\t"))[0].aula, "AULA-7K3Q");
   assert.equal(parseRows("hola\nnada que ver").length, 0);
+});
+
+test("cambiar de clase deja pendiente el reto de la nueva; salir y volver no da otro primer intento", () => {
+  const s = student("R-AAAA", "AULA-7K3Q", [0], { right: 4, total: 5 });
+  assert.equal(classResult(s, "2026-12-15")?.right, 4);
+  const other = { ...s, classroom: { code: "AULA-ZZZZ", name: "5.º A", joined: "2026-12-15" } };
+  assert.equal(classResult(other, "2026-12-15"), null);
+  assert.equal(parseRows(exportCsv(other, "2026-12-15"))[0].reto_clase, "");
+  const back = { ...other, classroom: s.classroom };
+  assert.equal(classResult(back, "2026-12-15")?.right, 4);
+});
+
+test("se leen filas pegadas desde WhatsApp o guardadas por una hoja de cálculo con comillas", () => {
+  const csv = exportCsv(student("R-AAAA", "AULA-7K3Q", [0], { right: 4, total: 5 }), "2026-12-15").trim();
+  const [header, row] = csv.split("\n");
+  const whatsapp = `[15/12/26, 10:01] Ana: Mi resultado: 4/5. Datos para el resumen:\n${header}\n${row}`;
+  assert.equal(parseRows(whatsapp)[0].codigo, "R-AAAA");
+  const android = `15/12/2026, 10:00 - Ana: ${header}\n15/12/2026, 10:00 - Ana: ${row}`;
+  assert.equal(parseRows(android)[0].aula, "AULA-7K3Q");
+  const sheet = `"${header}"\r\n"${row}"\r\n`;
+  assert.equal(parseRows("\ufeff" + sheet)[0].reto_clase, "4");
+  // Una fila con el total del reto en 0 no rompe el promedio.
+  const zero = parseRows(csv.replace(/,4,5$/, ",0,0"));
+  assert.equal(summarize(zero).classChallenge, null);
 });

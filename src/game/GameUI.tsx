@@ -59,7 +59,7 @@ import { seasonOf } from "./seasons.ts";
 import { installMode, onInstallChange, promptInstall } from "./firstRun.ts";
 import { challengeText, reminderIcs, whatsappLink } from "./social.ts";
 import { accuracyRange, exportCsv, minAsked, newPilotCode, pilotMetrics } from "./metrics.ts";
-import { classFormat, classRoundKey, classRoutes } from "./classroom.ts";
+import { classFormat, classResult, classRoundKey, classRoutes, isOwnClass } from "./classroom.ts";
 import { ClassRoundNote, MyClass } from "./Classroom.tsx";
 import type { Returned } from "./metrics.ts";
 import type { Game, Toast } from "./useGame.ts";
@@ -173,7 +173,22 @@ export function TodayCard({ game, marks, available }: { game: Game; marks: Marks
   const chestOpen = state.chestWeek === weekOf(day);
   const eventOpen = state.eventWeek !== weekOf(day) && state.activeDays.length > 0;
   const firstVisit = !state.introDone && state.activeDays.length === 0;
-  const classPending = Boolean(state.classroom) && state.classWeek?.week !== weekOf(day);
+  const classDone = classResult(state, day);
+  // El reto de la clase queda fijo en «Tu día»: pendiente arriba y, ya jugado, como fila hecha para practicar.
+  const classCard = state.classroom && !isOwnClass(state) && (
+    <a className={classDone ? "today-next" : "today-next today-class"} href={gameRoutes.classRound}>
+      <span className="big-icon" aria-hidden="true">🏫</span>
+      <span>
+        <strong>{classDone ? "Reto de tu clase ✓" : "Reto de tu clase"}</strong>
+        <small>
+          {classDone
+            ? `${classDone.right}/${classDone.total} esta semana · practicar`
+            : `${state.classroom.name} · ${formats[classFormat(state.classroom.code, weekOf(day))].name} · igual para todos`}
+        </small>
+      </span>
+      <span aria-hidden="true">→</span>
+    </a>
+  );
   // En la primera visita, el título de «Tu día» es el de la página: lo demás está plegado.
   const Heading = firstVisit ? "h1" : "h2";
   const rest = (
@@ -213,18 +228,7 @@ export function TodayCard({ game, marks, available }: { game: Game; marks: Marks
           <span aria-hidden="true">→</span>
         </a>
       )}
-      {classPending && state.classroom && (
-        <a className="today-next" href={gameRoutes.classRound}>
-          <span className="big-icon" aria-hidden="true">🏫</span>
-          <span>
-            <strong>Reto de tu clase</strong>
-            <small>
-              {state.classroom.name} · {formats[classFormat(state.classroom.code, weekOf(day))].name} · igual para todos
-            </small>
-          </span>
-          <span aria-hidden="true">→</span>
-        </a>
-      )}
+      {!firstVisit && classCard}
       {eventOpen && <MiniVenture game={game} />}
       <a className="today-next" href={gameRoutes.chest}>
         <span className="big-icon" aria-hidden="true">🧰</span>
@@ -287,6 +291,7 @@ export function TodayCard({ game, marks, available }: { game: Game; marks: Marks
               </span>
               <span aria-hidden="true">→</span>
             </a>
+            {classCard}
           </div>
           {/* Duolingo y Brilliant abren directo en la lección: lo demás espera a un toque. */}
           <details className="today-more">
@@ -1111,7 +1116,8 @@ export function RoundScreen({ game, mode, titleRef, marks }: { game: Game; mode:
   const [duel, setDuel] = useState(() => (mode === "daily" ? parseDuel(location.search) : null));
   // La clase de la que se es estudiante o, si no, la que se creó como docente (para probar el reto).
   const klass = game.state.classroom ?? game.state.teacher;
-  const classWeek = weekOf(day);
+  // La semana se fija al abrir la ronda: si termina pasada la medianoche del domingo, cuenta para la semana de sus tarjetas.
+  const [classWeek] = useState(() => weekOf(day));
   // En el reto de clase todos ven las mismas tarjetas, sin importar cuántos módulos lleve cada uno.
   const reach = mode === "class" ? 24 : (duel?.reach ?? reachOf(marks));
   const practiceList = practiceFormats(day);
@@ -1273,8 +1279,14 @@ export function RoundScreen({ game, mode, titleRef, marks }: { game: Game; mode:
     }
     if (mode === "class") {
       // Solo el primer intento de la semana cuenta para el grupo; los demás son práctica.
-      const classFirst = Boolean(game.state.classroom) && game.state.classWeek?.week !== classWeek;
-      if (classFirst) game.update((s) => ({ ...s, classWeek: { week: classWeek, right, total } }));
+      const student = game.state.classroom;
+      const counted = game.state.classWeek;
+      const classFirst =
+        Boolean(student) &&
+        !isOwnClass(game.state) &&
+        !(counted && student && counted.code === student.code && counted.week === classWeek);
+      if (classFirst && student)
+        game.update((s) => ({ ...s, classWeek: { code: student.code, week: classWeek, right, total } }));
       const reward = game.award(
         "practice",
         "Reto de la clase",
@@ -1403,7 +1415,11 @@ export function RoundScreen({ game, mode, titleRef, marks }: { game: Game; mode:
     const celebrate = summary.right > 0 && !chestFailed && !eventLost && !seasonLost;
     const tomorrow = formats[formatFor(addDays(day, 1))];
     const nextPractice = practiceList[(practiceList.indexOf(format) + 1) % practiceList.length];
-    const heading = reward?.streakMilestone
+    const heading = mode === "class"
+      ? summary.classFirst
+        ? "¡Reto de la clase listo!"
+        : "Práctica del reto de la clase"
+      : reward?.streakMilestone
       ? `¡${reward.streakMilestone} días de racha!`
       : chestOpened
         ? "¡Cofre abierto!"

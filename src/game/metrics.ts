@@ -1,4 +1,5 @@
-import { addDays, daysBetween, weekOf, type GameState } from "./engine.ts";
+import { addDays, daysBetween, type GameState } from "./engine.ts";
+import { classResult } from "./classroom.ts";
 
 /**
  * Métricas del piloto, calculadas en el propio dispositivo con lo que ya guarda el juego.
@@ -115,7 +116,7 @@ export const csvColumns = [
 ] as const;
 
 /** Versión del formato exportado: súbela si cambian las columnas. */
-export const exportFormat = 1;
+export const exportFormat = 2;
 
 const cell = (value: boolean | number | string | null) =>
   value === null ? "" : typeof value === "boolean" ? (value ? "1" : "0") : String(value);
@@ -123,7 +124,7 @@ const cell = (value: boolean | number | string | null) =>
 /** Una fila anónima: sin fechas, sin nombres, sin respuestas concretas. */
 export function exportRow(state: GameState, today: string) {
   const m = pilotMetrics(state, today);
-  const thisWeek = state.classWeek?.week === weekOf(today) ? state.classWeek : null;
+  const thisWeek = classResult(state, today);
   return {
     formato: exportFormat,
     codigo: state.pilotCode,

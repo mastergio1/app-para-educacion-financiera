@@ -1,10 +1,12 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import type { ChangeEvent, RefObject } from "react";
 import { weekOf } from "./engine.ts";
 import { formats } from "./daily.ts";
 import {
   classFormat,
+  classResult,
   classRoutes,
+  isOwnClass,
   cleanClassName,
   joinLink,
   maxClassName,
@@ -16,6 +18,7 @@ import {
   summarize,
 } from "./classroom.ts";
 import type { ClassInfo, Row } from "./classroom.ts";
+import { exportCsv } from "./metrics.ts";
 import { whatsappLink } from "./social.ts";
 import { today } from "./useGame.ts";
 import type { Game } from "./useGame.ts";
@@ -23,6 +26,27 @@ import type { Game } from "./useGame.ts";
 type TitleRef = RefObject<HTMLHeadingElement | null>;
 
 const base = () => location.origin + location.pathname;
+const rowsKey = "rubicon:docente:filas";
+
+/** Días que quedan para que cierre el reto de la clase (el domingo, inclusive). */
+export function daysLeftInWeek(day: string) {
+  const [y, m, d] = day.split("-").map(Number);
+  const weekday = (new Date(Date.UTC(y, m - 1, d)).getUTCDay() + 6) % 7;
+  return 6 - weekday;
+}
+
+/** Mensaje para el docente, con la fila del piloto lista para pegar en el modo docente. */
+export function sendToTeacherLink(game: Game) {
+  const klass = game.state.classroom;
+  const day = today();
+  const result = classResult(game.state, day);
+  const intro = klass
+    ? result
+      ? `Mi resultado del reto de «${klass.name}»: ${result.right}/${result.total}.`
+      : `Mis datos de Rubicon para «${klass.name}».`
+    : "Mis datos de Rubicon.";
+  return whatsappLink(`${intro} Datos para el resumen:\n${exportCsv(game.state, day)}`);
+}
 
 async function copyText(text: string) {
   try {
@@ -46,9 +70,21 @@ export function JoinScreen({ game, titleRef }: { game: Game; titleRef: TitleRef 
   const current = game.state.classroom;
   const joined = current && offer && current.code === offer.code;
 
+  const own = Boolean(offer && game.state.teacher?.code === offer.code);
+
   function join(info: ClassInfo) {
-    game.update((s) => ({ ...s, classroom: { ...info, joined: today() } }));
+    game.update((s) => ({ ...s, classroom: { code: info.code, name: info.name || info.code, joined: today() } }));
+    // El enlace ya cumplió: se quita el código de la dirección (se conservan los demás datos, como ?hoy=).
+    const params = new URLSearchParams(location.search);
+    params.delete("aula");
+    params.delete("clase");
+    const query = params.toString();
+    history.replaceState(null, "", location.pathname + (query ? "?" + query : "") + location.hash);
   }
+  // Tras unirse, el foco va al nuevo título para que el lector de pantalla anuncie el cambio.
+  useEffect(() => {
+    if (joined) titleRef.current?.focus();
+  }, [joined, titleRef]);
 
   if (joined && current)
     return (
@@ -61,7 +97,7 @@ export function JoinScreen({ game, titleRef }: { game: Game; titleRef: TitleRef 
         </h1>
         <p>
           Cada semana tu clase tiene un reto con las mismas tarjetas para todos. Tu primer intento es el que cuenta;
-          después puedes practicar las veces que quieras.
+          después puedes practicarlo desde «Yo → Mi clase» las veces que quieras.
         </p>
         <div className="round-next">
           <a className="primary" href={classRoutes.round}>
@@ -72,8 +108,8 @@ export function JoinScreen({ game, titleRef }: { game: Game; titleRef: TitleRef 
           </a>
         </div>
         <p className="small">
-          Tu docente no ve nada de lo que haces en la app. Solo verá tus datos si se los envías desde «Yo → Mis datos del
-          piloto».
+          Tu docente no ve nada de lo que haces en la app. Si le envías tus datos desde «Yo → Mis datos del piloto»,
+          verá tus números (días de juego, aciertos, tu resultado del reto), no tus respuestas.
         </p>
       </article>
     );
@@ -84,13 +120,28 @@ export function JoinScreen({ game, titleRef }: { game: Game; titleRef: TitleRef 
         <i /> MODO AULA
       </p>
       <h1 ref={titleRef} tabIndex={-1}>
-        {offer ? `Unirte a «${offer.name}»` : "Unirte a una clase"}
+        {offer ? (offer.name ? `Unirte a «${offer.name}»` : `Unirte a la clase ${offer.code}`) : "Unirte a una clase"}
       </h1>
-      {offer ? (
+      {offer && own ? (
+        <>
+          <p>
+            Esta es tu clase (<strong className="class-code">{offer.code}</strong>): así la verán tus estudiantes al abrir
+            el enlace. Como docente no te unes; puedes probar el reto sin que cuente.
+          </p>
+          <div className="round-next">
+            <a className="primary" href={classRoutes.teacher}>
+              Volver al modo docente
+            </a>
+            <a className="ghost" href={classRoutes.round}>
+              Probar el reto de la clase
+            </a>
+          </div>
+        </>
+      ) : offer ? (
         <>
           <p>
             Tu docente te invitó con el código <strong className="class-code">{offer.code}</strong>. Al unirte, juegas el
-            mismo reto semanal que tu clase.
+            mismo reto de la clase cada semana.
           </p>
           {current && (
             <p className="small">
@@ -99,7 +150,10 @@ export function JoinScreen({ game, titleRef }: { game: Game; titleRef: TitleRef 
           )}
           <ul className="small class-promises">
             <li>No hace falta cuenta ni correo.</li>
-            <li>Tu docente no ve nada de lo que haces en la app, salvo que tú le envíes tus datos del piloto.</li>
+            <li>
+              Tu docente no ve nada de lo que haces en la app. Si le envías tus datos del piloto, verá tus números (días de
+              juego, aciertos, tu resultado del reto), no tus respuestas.
+            </li>
             <li>Puedes salir de la clase cuando quieras, desde «Yo».</li>
           </ul>
           <div className="round-next">
@@ -119,11 +173,13 @@ export function JoinScreen({ game, titleRef }: { game: Game; titleRef: TitleRef 
             e.preventDefault();
             const code = normalizeCode(typed);
             if (!code) {
-              setError("Ese código no parece de una clase. Tiene 4 letras o números, por ejemplo AULA-7K3Q.");
+              setError(
+                "Ese código no parece de una clase: es AULA- y 4 letras o números (sin O, I, L, 0 ni 1), por ejemplo AULA-7K3Q.",
+              );
               return;
             }
             setError("");
-            setOffer({ code, name: current?.code === code ? current.name : "Mi clase" });
+            setOffer({ code, name: current?.code === code ? current.name : "" });
           }}
         >
           <p>Escribe el código que te dio tu docente. Lo ideal es abrir su enlace, que también trae el nombre de la clase.</p>
@@ -153,30 +209,58 @@ export function JoinScreen({ game, titleRef }: { game: Game; titleRef: TitleRef 
 /** «Mi clase» en «Yo»: el reto de la semana y salir de la clase. */
 export function MyClass({ game }: { game: Game }) {
   const klass = game.state.classroom;
-  if (!klass) return null;
+  const [left, setLeft] = useState("");
+  if (!klass)
+    return (
+      <section aria-labelledby="class-title" className="my-class">
+        <h2 id="class-title" tabIndex={-1}>
+          Mi clase
+        </h2>
+        <p className="small" role="status">
+          {left}
+        </p>
+        <p className="small">
+          ¿Tu docente te dio un código? <a href={classRoutes.join}>Únete a una clase</a>.
+        </p>
+      </section>
+    );
   const week = weekOf(today());
-  const played = game.state.classWeek?.week === week ? game.state.classWeek : null;
+  const played = classResult(game.state, today());
   const format = formats[classFormat(klass.code, week)];
   return (
     <section aria-labelledby="class-title" className="my-class">
-      <h2 id="class-title">Mi clase</h2>
+      <h2 id="class-title" tabIndex={-1}>
+        Mi clase
+      </h2>
       <p>
         <strong>{klass.name}</strong> · <span className="class-code">{klass.code}</span>
       </p>
       <p className="small">
         {played
-          ? `Reto de esta semana: hiciste ${played.right}/${played.total} en tu primer intento.`
-          : `Reto de esta semana: ${format.icon} ${format.name}, igual para toda la clase.`}
+          ? `Reto de la clase de esta semana: acertaste ${played.right} de ${played.total} en tu primer intento.`
+          : isOwnClass(game.state)
+            ? `Es tu propia clase: tus intentos no cuentan para el grupo.`
+            : `Reto de la clase de esta semana: ${format.icon} ${format.name}, igual para toda la clase.`}
       </p>
       <div className="pills">
         <a className="button" href={classRoutes.round}>
           {played ? "Practicar el reto de la clase" : "Jugar el reto de la clase"}
         </a>
+        {!isOwnClass(game.state) && (
+          <a className="button ghost" target="_blank" rel="noopener" href={sendToTeacherLink(game)}>
+            💬 Enviar mis datos a mi docente
+          </a>
+        )}
         <button
           className="ghost"
           onClick={() => {
             if (window.confirm(`¿Salir de «${klass.name}»? Tu racha y tus puntos no cambian.`))
-              game.update((s) => ({ ...s, classroom: null, classWeek: null }));
+              // El resultado de la semana se conserva: salir y volver a entrar no da otro primer intento.
+            {
+              game.update((s) => ({ ...s, classroom: null }));
+              setLeft(`Saliste de «${klass.name}».`);
+              window.setTimeout(() => document.getElementById("class-title")?.focus(), 0);
+            }
           }}
         >
           Salir de la clase
@@ -189,22 +273,31 @@ export function MyClass({ game }: { game: Game }) {
 /** Nota del cierre del reto de clase: si contó para el grupo y cómo enviar los datos. */
 export function ClassRoundNote({ game, first }: { game: Game; first: boolean }) {
   const student = game.state.classroom;
-  const played = game.state.classWeek;
-  if (!student)
+  const played = classResult(game.state, today());
+  if (!student || isOwnClass(game.state))
     return (
-      <p className="small class-note">
-        Así lo verá tu clase esta semana. Como docente, tu resultado no se guarda: solo es una prueba.
-      </p>
+      <p className="small class-note">Así lo verán tus estudiantes esta semana. Esta prueba no cuenta para la clase.</p>
     );
+  const left = daysLeftInWeek(today());
   return (
-    <p className="small class-note">
-      {first
-        ? `Este es tu resultado de la semana para «${student.name}». `
-        : played
-          ? `Práctica: tu resultado de la semana sigue siendo ${played.right}/${played.total}. `
-          : ""}
-      Si tu docente lo pide, envíale tus datos desde <a href={classRoutes.pilot}>Mis datos del piloto</a>.
-    </p>
+    <div className="class-note">
+      <p className="small">
+        {first
+          ? `Este es tu resultado de la semana para «${student.name}». `
+          : played
+            ? `Práctica: tu resultado de la semana sigue siendo ${played.right}/${played.total}. `
+            : ""}
+        Tu docente juntará los resultados de la clase: envíaselo para que cuente.{" "}
+        {left === 0
+          ? "El reto cierra hoy, domingo."
+          : `Quedan ${left} ${left === 1 ? "día" : "días"} para el cierre del reto (domingo).`}
+      </p>
+      <p>
+        <a className="share" target="_blank" rel="noopener" href={sendToTeacherLink(game)}>
+          💬 Enviar mi resultado a mi docente
+        </a>
+      </p>
+    </div>
   );
 }
 
@@ -215,7 +308,26 @@ export function TeacherScreen({ game, titleRef }: { game: Game; titleRef: TitleR
   const [name, setName] = useState("");
   const [nameError, setNameError] = useState("");
   const [note, setNote] = useState("");
-  const [pasted, setPasted] = useState("");
+  // Las filas pegadas se guardan en este teléfono: no se pierden al ir a WhatsApp o probar el reto.
+  const [pasted, setPastedState] = useState(() => {
+    try {
+      return localStorage.getItem(rowsKey) ?? "";
+    } catch {
+      return "";
+    }
+  });
+  function setPasted(value: string) {
+    setPastedState(value);
+    try {
+      if (value) localStorage.setItem(rowsKey, value);
+      else localStorage.removeItem(rowsKey);
+    } catch {
+      /* Sin almacenamiento, las filas solo duran mientras la pantalla esté abierta. */
+    }
+  }
+  useEffect(() => {
+    if (teacher) titleRef.current?.focus();
+  }, [teacher?.code, titleRef]); // eslint-disable-line react-hooks/exhaustive-deps
   const [files, setFiles] = useState<Row[]>([]);
   const [fileCount, setFileCount] = useState(0);
   const [onlyMine, setOnlyMine] = useState(true);
@@ -270,7 +382,8 @@ export function TeacherScreen({ game, titleRef }: { game: Game; titleRef: TitleR
             onChange={(e) => setName(e.target.value)}
           />
           <p id="class-name-help" className="small" role={nameError ? "alert" : undefined}>
-            {nameError || "Lo verán tus estudiantes al unirse. No pongas nombres de personas."}
+            {nameError ||
+              "Lo verán tus estudiantes y viaja en el enlace para unirse. No pongas nombres de personas ni del colegio."}
           </p>
           <div className="pills">
             <button type="submit">Crear la clase</button>
@@ -290,7 +403,7 @@ export function TeacherScreen({ game, titleRef }: { game: Game; titleRef: TitleR
           <div className="pills">
             <button
               onClick={async () =>
-                setNote((await copyText(link)) ? "Enlace copiado." : "No se pudo copiar: mantén pulsado el enlace para copiarlo.")
+                setNote((await copyText(link)) ? "Enlace copiado." : "No se pudo copiar: mantén presionado el enlace para copiarlo.")
               }
             >
               Copiar el enlace
@@ -307,17 +420,20 @@ export function TeacherScreen({ game, titleRef }: { game: Game; titleRef: TitleR
           <p className="small" role="status">
             {note}
           </p>
-          <h2>2. El reto de la semana</h2>
+          <h2>2. El reto de la clase</h2>
           <p className="small">
             Esta semana toca {formats[classFormat(teacher.code, week)].icon}{" "}
-            <strong>{formats[classFormat(teacher.code, week)].name}</strong>: las mismas 5 tarjetas para toda la clase. El
+            <strong>{formats[classFormat(teacher.code, week)].name}</strong>: las mismas tarjetas para toda la clase. El
             primer intento de cada estudiante es el que cuenta para el resumen. Cambia cada lunes.
           </p>
           <div className="pills">
             <a className="button ghost" href={classRoutes.round}>
-              Probar el reto (no se guarda)
+              Probar el reto (no cuenta para la clase)
             </a>
           </div>
+          <p className="small">
+            Este teléfono guarda una sola clase. Para otra sección, usa otro teléfono o junta a los dos grupos en esta clase.
+          </p>
         </section>
       )}
 
@@ -325,7 +441,7 @@ export function TeacherScreen({ game, titleRef }: { game: Game; titleRef: TitleR
         <h2 id="summary-title">{teacher ? "3. Resumen de la clase" : "Resumen de un grupo"}</h2>
         <p className="small">
           Pide a cada estudiante que abra «Yo → Mis datos del piloto» y te envíe su fila con «Copiar mis datos» o el archivo
-          descargado. Pega aquí todo lo que te llegue, o elige los archivos. Nada sale de este teléfono.
+          descargado (o que toque «Enviar mis datos a mi docente»). Pega aquí todo lo que te llegue, aunque traiga la fecha y el nombre de WhatsApp, o elige los archivos. Se guarda en este teléfono y nada sale de aquí.
         </p>
         <label htmlFor="rows">Filas recibidas</label>
         <textarea
@@ -339,6 +455,18 @@ export function TeacherScreen({ game, titleRef }: { game: Game; titleRef: TitleR
           O elige los archivos rubicon-piloto.csv
         </label>
         <input id="row-files" type="file" accept=".csv,text/csv" multiple onChange={readFiles} />
+        {pasted && (
+          <div className="pills">
+            <button
+              className="ghost"
+              onClick={() => {
+                if (window.confirm("¿Borrar las filas pegadas? Los archivos elegidos no cambian.")) setPasted("");
+              }}
+            >
+              Borrar filas
+            </button>
+          </div>
+        )}
         {fileCount > 0 && (
           <p className="small">
             {fileCount} {fileCount === 1 ? "archivo leído" : "archivos leídos"}.
@@ -346,14 +474,14 @@ export function TeacherScreen({ game, titleRef }: { game: Game; titleRef: TitleR
         )}
         {teacher && rows.length > 0 && (
           <label className="check">
-            <input type="checkbox" checked={onlyMine} onChange={(e) => setOnlyMine(e.target.checked)} /> Solo estudiantes
-            de {teacher.code}
+            <input type="checkbox" checked={onlyMine} onChange={(e) => setOnlyMine(e.target.checked)} />
+            <span>Solo estudiantes de {teacher.code}</span>
           </label>
         )}
         {summary && <GroupSummary summary={summary} />}
         {rows.length === 0 && (pasted.trim() || fileCount > 0) && (
           <p className="small" role="alert">
-            No encontramos filas de Rubicon. Pega el texto completo, con la línea que empieza por «formato».
+            No encontramos filas de Rubicon. Pega el texto completo, con la línea que empieza con «formato».
           </p>
         )}
       </section>
@@ -373,7 +501,8 @@ function GroupSummary({ summary }: { summary: ReturnType<typeof summarize> }) {
       </p>
       {summary.classChallenge && (
         <p className="class-challenge">
-          Reto de clase de esta semana: <strong>{summary.classChallenge.played}</strong> lo jugaron, con{" "}
+          Reto de la clase (de la semana en que cada quien copió su fila):{" "}
+          <strong>{summary.classChallenge.played}</strong> lo jugaron, con{" "}
           <strong>{percentText(summary.classChallenge.right / summary.classChallenge.total)}</strong> de aciertos en el
           primer intento.
         </p>
@@ -406,8 +535,8 @@ function GroupSummary({ summary }: { summary: ReturnType<typeof summarize> }) {
         </table>
       </div>
       <p className="small">
-        Cada estudiante cuenta una vez aunque envíe su fila dos veces. Las celdas vacías («aún no se puede medir») son
-        regresos cuya ventana no ha terminado.
+        Cada estudiante cuenta una vez aunque envíe su fila dos veces. Un «—» significa que todavía no se puede medir: por
+        ejemplo, el regreso al mes necesita 37 días. Para comparar el reto de la clase, pide las filas la misma semana.
       </p>
     </div>
   );

@@ -42,11 +42,11 @@ En el teléfono del docente, abre **`/#docente`** (también hay un enlace al fin
 
 1. **Crea la clase.** Escribe un nombre, por ejemplo «4.º año B», sin nombres de personas. La app crea un código como `AULA-7K3Q`. La clase vive solo en tu teléfono: no hay cuenta ni servidor.
 2. **Invita.** Comparte el enlace por el grupo de la clase (hay un botón para WhatsApp) o escribe el código en la pizarra; quien no tenga el enlace entra en `/#unirse` y lo escribe. Abrir el enlace no une a nadie: cada estudiante confirma con «Unirme a la clase» y puede salir cuando quiera desde «Yo».
-3. **El reto de la semana.** Cada semana (de lunes a domingo) la clase tiene un reto con las mismas 5 tarjetas para todos, en «Tu día» y en `/#reto-clase`. El primer intento de cada estudiante es el que cuenta; después puede practicar sin cambiar su resultado. Puedes probarlo desde el modo docente: tu intento no se guarda.
+3. **El reto de la semana.** Cada semana (de lunes a domingo) la clase tiene un reto con las mismas tarjetas para todos, en «Tu día», en «Yo → Mi clase» y en `/#reto-clase`. El primer intento de cada estudiante es el que cuenta; después puede practicar sin cambiar su resultado. Al terminar, el estudiante puede tocar «Enviar mi resultado a mi docente» y te llega por WhatsApp con su fila lista para pegar. Puedes probar el reto desde el modo docente: tu prueba no cuenta para la clase. Un teléfono pertenece a una sola clase a la vez.
 
 ## Cómo juntar los resultados
 
-1. Pide a cada participante que pulse **Copiar mis datos** y te lo envíe, o que descargue el archivo `rubicon-piloto.csv`.
+1. Pide a cada participante que toque **Copiar mis datos** (o «Enviar mis datos a mi docente» en «Yo → Mi clase») y te lo envíe, o que descargue el archivo `rubicon-piloto.csv`.
 2. **En la app:** en el modo docente, pega todo lo que te llegó en «Filas recibidas» o elige los archivos. El resumen aparece al momento, solo con tu clase (puedes quitar el filtro). Nada sale de tu teléfono.
 3. **En una computadora**, si prefieres: guarda los archivos en una carpeta (si te llegaron pegados en mensajes, ponlos en una sola hoja de cálculo; las cabeceras repetidas no molestan) y ejecuta el resumen. Es el mismo cálculo que el de la app:
 
@@ -56,7 +56,7 @@ npm run piloto -- carpeta-con-los-csv
 
 Para quedarte con una sola clase, añade `--aula AULA-7K3Q` antes de la carpeta.
 
-Además de las métricas, el resumen muestra cuántas personas jugaron el reto de clase de esta semana y sus aciertos al primer intento: `reto_clase` y `reto_clase_total` solo traen el reto de la semana en que se copió la fila.
+Además de las métricas, el resumen muestra cuántas personas jugaron el reto de clase de esta semana y sus aciertos al primer intento: `reto_clase` y `reto_clase_total` solo traen el reto de la semana en que se copió la fila, así que pide las filas antes de que termine la semana (el domingo).
 
 El resumen arma la tabla de la propuesta: el resultado de cada métrica, cuántas personas ya se pueden medir (la base) y la meta. Al final reparte las filas por país.
 

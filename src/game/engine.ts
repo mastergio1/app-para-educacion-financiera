@@ -160,7 +160,7 @@ export interface GameState {
   /** Clase que este teléfono creó como docente. */
   teacher: { code: string; name: string } | null;
   /** Primer intento del reto de clase de la semana (lunes): es el que cuenta para el grupo. */
-  classWeek: { week: string; right: number; total: number } | null;
+  classWeek: { code: string; week: string; right: number; total: number } | null;
 }
 
 /** Lo hecho en un día: actividades por tipo y aciertos. */
