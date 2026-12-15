@@ -10,11 +10,15 @@
  *   STATIC_DIR        carpeta de la app construida con `npm run build:comunidad`, para servirla en el mismo dominio
  *   ALLOWED_ORIGINS   orígenes permitidos, separados por comas, si la app vive en otro dominio
  *   VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY, VAPID_SUBJECT   claves de los avisos (`npm run servidor:claves`)
+ *   VAPID_FILE        sin las dos claves anteriores: archivo donde el servidor crea y guarda las suyas
+ *                     la primera vez (en el disco persistente, p. ej. /data/vapid.json)
+ *   JOB_TOKEN         clave de POST /api/tareas (en Ample se usa AMPLE_JOB_TOKEN)
+ *   BACKUP_DIR        carpeta de la copia diaria de la base, hecha por POST /api/tareas
  *   TRUST_PROXY=1     detrás de un proxy (Render, Railway, Fly…): usa la dirección real del cliente
  *   ANY_DAY=1         acepta cualquier fecha de «hoy» (solo pruebas y demostraciones)
  */
 import { createServer } from "node:http";
-import { mkdirSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import webpush from "web-push";
 import { createApp } from "./app.ts";
@@ -26,9 +30,22 @@ const port = Number(env.PORT ?? 8787);
 const dbPath = env.DB_PATH ?? "./datos/comunidad.db";
 if (dbPath !== ":memory:") mkdirSync(dirname(resolve(dbPath)), { recursive: true });
 
-const vapidPublic = env.VAPID_PUBLIC_KEY ?? null;
-const vapidReady = Boolean(vapidPublic && env.VAPID_PRIVATE_KEY);
-if (vapidReady) webpush.setVapidDetails(env.VAPID_SUBJECT ?? "mailto:avisos@example.org", vapidPublic!, env.VAPID_PRIVATE_KEY!);
+/** Claves de los avisos: de las variables o, si no están, del archivo VAPID_FILE (se crean la primera vez). */
+function vapidKeys(): { publicKey: string; privateKey: string } | null {
+  if (env.VAPID_PUBLIC_KEY && env.VAPID_PRIVATE_KEY) return { publicKey: env.VAPID_PUBLIC_KEY, privateKey: env.VAPID_PRIVATE_KEY };
+  if (!env.VAPID_FILE) return null;
+  const file = resolve(env.VAPID_FILE);
+  if (existsSync(file)) return JSON.parse(readFileSync(file, "utf8"));
+  const keys = webpush.generateVAPIDKeys();
+  mkdirSync(dirname(file), { recursive: true });
+  writeFileSync(file, JSON.stringify(keys), { mode: 0o600 });
+  console.log("Claves de avisos creadas y guardadas en VAPID_FILE.");
+  return keys;
+}
+const vapid = vapidKeys();
+const vapidPublic = vapid?.publicKey ?? null;
+const vapidReady = vapid !== null;
+if (vapid) webpush.setVapidDetails(env.VAPID_SUBJECT ?? "mailto:avisos@example.org", vapid.publicKey, vapid.privateKey);
 else console.warn("Sin claves VAPID: los avisos están desactivados (npm run servidor:claves).");
 
 const send: Sender = async (target, notice) => {
