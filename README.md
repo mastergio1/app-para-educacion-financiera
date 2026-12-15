@@ -77,6 +77,17 @@ Comisiones y Lectura de noticias ofrecen «Practicar con repreguntas» en sus po
 
 El recorrido común del piloto usa el módulo de comisiones para observar la primera respuesta antes y después de estudiar. La guía incluye consentimiento, ficha de sesión, criterios de puntuación y repaso opcional a siete días. Aún se necesitan sesiones con adultos en teléfonos físicos. [Guía para el facilitador](docs/piloto-beta.md) · [Resultados de la validación técnica](docs/audits/validacion-beta.md)
 
+## Comunidad con servidor (opcional)
+
+Sin servidor, la app funciona completa y sin conexión. Con el servidor de `server/` se suman la liga de la semana, los amigos con racha juntos y los avisos diarios en `/#comunidad`:
+
+```bash
+npm run build:comunidad
+PORT=8787 STATIC_DIR=dist-comunidad npm run servidor
+```
+
+Las claves de los avisos se generan con `npm run servidor:claves`. Qué datos guarda, variables, despliegue y seguridad: `docs/servidor.md`.
+
 ## Alcance de esta entrega
 
 La aplicación y la ilustración son originales. React y las tipografías se sirven localmente. Sus avisos de licencia se incluyen en `public/licenses/`. Los casos son sintéticos. Esta versión funciona sin backend, cuentas ni servicios financieros. La revisión pedagógica con usuarios y las pruebas en teléfonos físicos quedan pendientes.
