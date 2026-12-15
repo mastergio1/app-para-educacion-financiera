@@ -61,6 +61,17 @@ Si la app se publica en otro dominio (por ejemplo un hosting estático), constr�
 
 Cualquier servicio que corra Node con disco persistente: un VPS pequeño, Render, Railway o Fly.io (con volumen). Para el piloto alcanza la opción más pequeña: SQLite aguanta miles de personas en un solo proceso. Haz copia diaria del archivo `comunidad.db` (por ejemplo con `sqlite3 comunidad.db ".backup copia.db"`).
 
+### Beta en Ample
+
+La beta vive en **https://rubicon-beta.ample.run** (app «Rubicon Educación (beta)» en la cuenta de Ample del proyecto). La configuración está en `ample.toml`:
+
+- Servidor Node 24 con un disco persistente de 1 GB montado en `/data`: ahí están la base (`/data/comunidad.db`), las copias diarias (`/data/copias`, se guardan 14) y las claves de los avisos (`/data/vapid.json`, las crea el servidor la primera vez).
+- Variables del despliegue: `DB_PATH=/data/comunidad.db`, `BACKUP_DIR=/data/copias`, `STATIC_DIR=dist-comunidad`, `TRUST_PROXY=1`, `PORT=8787`, `VAPID_FILE=/data/vapid.json`, `VAPID_SUBJECT=https://rubicon-beta.ample.run` y `APP_VERSION` con el commit.
+- Una tarea programada de Ample llama a `POST /api/tareas` cada 5 minutos con su `Ample-Job-Token`: manda los recordatorios aunque nadie haya entrado (Ample duerme el servicio sin visitas) y hace la copia del día.
+- Para publicar una versión nueva: exportar el commit (`git archive`), subirlo al espacio de trabajo `rubicon-beta` y desplegar con las mismas variables. Si la base se pierde, se restaura copiando la última copia de `/data/copias` sobre `/data/comunidad.db` con el servicio detenido.
+
+Las copias quedan en el mismo disco: protegen de un error, no de perder el disco. Antes del lanzamiento, sacar una copia fuera de Ample cada semana.
+
 ## Seguridad
 
 - La sesión es `id.token` al azar; el servidor guarda solo el hash del token y lo compara en tiempo constante. Un perfil borrado responde `401` con `code: "sesion_invalida"`: solo eso borra la sesión del teléfono (un 401 de una red escolar no).
