@@ -60,6 +60,8 @@ import {
 } from "./game/GameUI";
 import { FirstLesson } from "./game/FirstLesson";
 import { JoinScreen, TeacherScreen } from "./game/Classroom";
+import { CommunityScreen, useCommunitySync } from "./game/Community";
+import { communityRoute } from "./game/communityApi";
 import { RatesLab, FxLab, LabNavigation, labRoutes } from "./MarketScenarios";
 import { PulsePage } from "./PulsePage";
 import { pulseRoute } from "./pulseCatalog";
@@ -109,7 +111,8 @@ type Screen =
   | "intro"
   | "join"
   | "teacher"
-  | "classRound";
+  | "classRound"
+  | "community";
 const gameScreens: Record<string, Screen> = {
   [gameRoutes.me]: "me",
   [gameRoutes.daily]: "daily",
@@ -122,6 +125,7 @@ const gameScreens: Record<string, Screen> = {
   [gameRoutes.join]: "join",
   [gameRoutes.teacher]: "teacher",
   [gameRoutes.classRound]: "classRound",
+  [communityRoute]: "community",
 };
 const labKeys = new Set([
   bankMasteryKey,
@@ -304,6 +308,7 @@ function App() {
   const [milestones, setMilestones] = useState(storedMilestones);
   const progress = readProgress((key) => milestones.get(key) ?? null);
   const game = useGame(milestones);
+  useCommunitySync(game);
   const availableModules = reviewMode
     ? catalog
     : catalog.filter((entry) => entry.status === "beta");
@@ -700,6 +705,7 @@ function App() {
             )}
             {screen === "join" && <JoinScreen game={game} titleRef={titleRef} />}
             {screen === "teacher" && <TeacherScreen game={game} titleRef={titleRef} />}
+            {screen === "community" && <CommunityScreen game={game} titleRef={titleRef} />}
             {screen === "classRound" &&
               (game.state.classroom || game.state.teacher ? (
                 <RoundScreen key="class" game={game} mode="class" titleRef={titleRef} marks={milestones} />

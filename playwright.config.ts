@@ -23,5 +23,13 @@ export default defineConfig({
       url: "http://127.0.0.1:4174",
       reuseExistingServer: false,
     },
+    {
+      // La app con comunidad, servida por su propio servidor (base de datos en memoria).
+      command:
+        "npm run build:comunidad && node server/index.ts",
+      env: { PORT: "4175", HOST: "127.0.0.1", DB_PATH: ":memory:", STATIC_DIR: "dist-comunidad", ANY_DAY: "1" },
+      url: "http://127.0.0.1:4175/api/salud",
+      reuseExistingServer: false,
+    },
   ],
 });

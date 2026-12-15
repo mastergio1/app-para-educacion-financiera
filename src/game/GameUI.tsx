@@ -58,6 +58,8 @@ import { today } from "./useGame.ts";
 import { seasonOf } from "./seasons.ts";
 import { installMode, onInstallChange, promptInstall } from "./firstRun.ts";
 import { challengeText, reminderIcs, whatsappLink } from "./social.ts";
+import { CommunityCard } from "./Community.tsx";
+import { communityEnabled, communityRoute } from "./communityApi.ts";
 import { accuracyRange, exportCsv, minAsked, newPilotCode, pilotMetrics } from "./metrics.ts";
 import { classFormat, classResult, classRoundKey, classRoutes, isOwnClass } from "./classroom.ts";
 import { ClassRoundNote, MyClass } from "./Classroom.tsx";
@@ -229,6 +231,7 @@ export function TodayCard({ game, marks, available }: { game: Game; marks: Marks
         </a>
       )}
       {!firstVisit && classCard}
+      {!firstVisit && <CommunityCard />}
       {eventOpen && <MiniVenture game={game} />}
       <a className="today-next" href={gameRoutes.chest}>
         <span className="big-icon" aria-hidden="true">🧰</span>
@@ -791,6 +794,15 @@ export function MeScreen({ game, marks, titleRef }: { game: Game; marks: Marks; 
       </section>
 
       <MyClass game={game} />
+      {communityEnabled && (
+        <section aria-labelledby="community-title">
+          <h2 id="community-title">Comunidad</h2>
+          <p>Liga de la semana, rachas con amigos y avisos diarios.</p>
+          <a className="bank-link" href={communityRoute}>
+            Abrir la comunidad
+          </a>
+        </section>
+      )}
 
       <PilotPanel game={game} day={day} />
 

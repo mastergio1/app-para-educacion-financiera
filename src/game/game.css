@@ -1416,3 +1416,161 @@ a.today-class {
   border: 2px solid var(--ink);
   background: var(--lime);
 }
+
+/* ---------- Comunidad ---------- */
+.community section {
+  margin-top: 1.75rem;
+}
+.community h2 {
+  margin-bottom: 0.35rem;
+}
+.community-promises {
+  list-style: none;
+  padding: 0;
+  display: grid;
+  gap: 0.6rem;
+}
+.community-invite,
+.community-news {
+  background: var(--lime);
+  border-radius: 10px;
+  padding: 0.6rem 0.8rem;
+}
+.community-error {
+  color: #a3341f;
+  font-weight: 600;
+}
+.nick-picker {
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 0.5rem 0.75rem 0.75rem;
+  margin: 1rem 0;
+  display: grid;
+  gap: 0.4rem;
+}
+.nick-picker legend {
+  font-weight: 700;
+  padding: 0 0.25rem;
+}
+.nick-picker label {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  min-height: 44px;
+  padding: 0 0.75rem;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: #fff;
+  font-weight: 600;
+}
+.nick-picker label.picked {
+  border: 2px solid var(--ink);
+  background: #f3f6ea;
+}
+.nick-picker input {
+  width: 1.2rem;
+  height: 1.2rem;
+  margin: 0;
+}
+.nick-picker .ghost {
+  justify-self: start;
+  min-height: 44px;
+}
+.league-list {
+  list-style: none;
+  padding: 0;
+  margin: 0.75rem 0 0;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  overflow: hidden;
+}
+.league-list li {
+  display: grid;
+  grid-template-columns: 2.6rem 1fr auto;
+  gap: 0.5rem;
+  align-items: center;
+  min-height: 48px;
+  padding: 0.35rem 0.75rem;
+  border-top: 1px solid var(--line);
+  background: #fff;
+}
+.league-list li:first-child {
+  border-top: 0;
+}
+.league-list li.up {
+  background: #f3f6ea;
+}
+.league-list li.up .rank::after {
+  content: " ▲";
+  color: #3f6b1f;
+  font-size: 0.75rem;
+}
+.league-list li.down {
+  background: #fbefe9;
+}
+.league-list li.down .rank::after {
+  content: " ▼";
+  color: #a3341f;
+  font-size: 0.75rem;
+}
+.league-list li.me {
+  outline: 2px solid var(--ink);
+  outline-offset: -2px;
+  font-weight: 700;
+}
+.league-list .rank {
+  font-family: var(--mono);
+  font-size: 0.9rem;
+}
+.league-list .xp {
+  font-family: var(--mono);
+  font-size: 0.9rem;
+  white-space: nowrap;
+}
+.friend-list {
+  list-style: none;
+  padding: 0;
+  display: grid;
+  gap: 0.6rem;
+}
+.friend-list li {
+  display: grid;
+  gap: 0.5rem;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 0.7rem 0.8rem;
+  background: #fff;
+}
+.friend-list small {
+  display: block;
+  color: #4b6259;
+}
+.friend-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  align-items: center;
+}
+.friend-actions button {
+  min-height: 44px;
+}
+.link-button {
+  background: none;
+  border: 0;
+  padding: 0;
+  min-height: 0;
+  font: inherit;
+  color: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+}
+.community-data {
+  margin-top: 2rem;
+}
+.community-data summary {
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  cursor: pointer;
+  font-weight: 600;
+}
