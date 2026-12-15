@@ -544,7 +544,7 @@ export const organiza: CourseUnit[] = [
           "Falta el abono propio y piden un código de acceso.",
           [
             "El importe de Bs 420 es demasiado alto para una feria.",
-            "El mensaje no lleva el logotipo conocido de la entidad.",
+            "El mensaje trae el logotipo conocido de la entidad, igual que los oficiales.",
           ],
           "Una marca visual no autentica la operación.",
         ),

@@ -21,7 +21,7 @@ Mientras la ventana de un regreso no termina, el panel dice «Todavía es pronto
 Dos métricas de la propuesta no se miden en el teléfono:
 
 - **Desactivan las notificaciones.** El recordatorio es un evento del calendario del teléfono, y la app no puede ver si se borró. Pregúntalo en la encuesta de cierre.
-- **Entienden el caso.** Se mide con la prueba de 4.5, en persona.
+- **Entienden el caso.** Se mide con la prueba de comprensión (sección 4.5 de la propuesta), en persona.
 
 ## Qué contiene el archivo
 
@@ -32,13 +32,13 @@ formato,pais,meta,dias_desde_inicio,primera_leccion,volvio_d1,volvio_d7,volvio_d
 1,ve,2,12,1,1,1,,8,6,0,64,47,1,0,,3,7,2
 ```
 
-El archivo no lleva nombre, correo, fechas ni respuestas concretas. Solo lleva conteos y días contados desde el primer día de uso. En las celdas de sí o no, `1` es sí, `0` es no y la celda vacía significa que todavía es pronto.
+El archivo no lleva nombre, correo, fechas ni respuestas concretas. Solo lleva conteos, días contados desde el primer día de uso, el país elegido y `meta`, que es la meta diaria elegida (1, 2 o 3 actividades al día), no la meta del piloto. Si el archivo llega por mensaje, quien lo recibe sabe de quién es: para un análisis anónimo, que una persona del grupo junte los archivos y entregue solo el resumen. En las celdas de sí o no, `1` es sí, `0` es no y la celda vacía significa que todavía es pronto.
 
 ## Cómo juntar los resultados
 
 1. Pide a cada participante que pulse **Copiar mis datos** y te lo envíe, o que descargue el archivo `rubicon-piloto.csv`.
 2. Guarda todos los archivos en una carpeta. Si te llegaron pegados en mensajes, ponlos en una sola hoja de cálculo; las cabeceras repetidas no molestan.
-3. Corre el resumen:
+3. Ejecuta el resumen:
 
 ```bash
 npm run piloto -- carpeta-con-los-csv
@@ -46,4 +46,4 @@ npm run piloto -- carpeta-con-los-csv
 
 El resumen arma la tabla de la propuesta: el resultado de cada métrica, cuántas personas ya se pueden medir (la base) y la meta. Al final reparte las filas por país.
 
-Lo mejor es pedir los datos dos veces: al cumplir 14 días, para el D1 y el D7, y al cumplir 37 días, para el D30.
+Lo mejor es pedir los datos dos veces: al cumplir 14 días, para el D1 y el D7, y al cumplir 37 días, para el D30. Guarda cada ronda en una carpeta distinta y ejecuta el resumen por separado: las filas no llevan identificador, así que juntas se contarían dos veces.

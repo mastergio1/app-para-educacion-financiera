@@ -785,7 +785,7 @@ export function MeScreen({ game, marks, titleRef }: { game: Game; marks: Marks; 
 }
 
 const yesNo = (value: Returned, pending: string) => (value === null ? pending : value ? "Sí" : "No");
-const percent = (value: number) => `${Math.round(value * 100)} %`;
+const percent = (value: number) => `${Math.round(value * 100)}\u00a0%`;
 
 /**
  * Métricas del piloto (propuesta, sección 7), calculadas en el teléfono. Sirven a quien
@@ -815,19 +815,19 @@ function PilotPanel({ game, day }: { game: Game; day: string }) {
   }
   const soon = m.daysSinceStart === null ? "Aún sin actividad" : "Todavía es pronto";
   const rows: [string, string, string][] = [
-    ["Terminaste la primera lección", m.introDone ? "Sí" : "No", "Meta del piloto: 8 de cada 10"],
-    ["Volviste al día siguiente", yesNo(m.d1, soon), "Día 1"],
-    ["Volviste la segunda semana", yesNo(m.d7, soon), "Días 7 a 13"],
-    ["Volviste al mes", yesNo(m.d30, soon), "Días 30 a 36"],
-    ["Llegaste a 7 días de racha", m.reached7 ? "Sí" : `Mejor racha: ${m.bestStreak}`, "Meta: 1 de cada 4"],
+    ["Terminaste la primera lección", m.introDone ? "Sí" : "No", "En el grupo se espera que 8 de cada 10 la terminen"],
+    ["Volviste al día siguiente", yesNo(m.d1, soon), "El día después del primero"],
+    ["Volviste la segunda semana", yesNo(m.d7, soon), "Entre el día 7 y el 13 desde que empezaste"],
+    ["Volviste al mes", yesNo(m.d30, soon), "Entre el día 30 y el 36 desde que empezaste"],
+    ["Llegaste a 7 días de racha", m.reached7 ? "Sí" : `Mejor racha: ${m.bestStreak}`, "En el grupo se espera 1 de cada 4"],
     [
       "Aciertos al primer intento",
-      m.accuracy === null ? `${m.asked} de ${minAsked} preguntas` : `${percent(m.accuracy)} (${m.firstTry}/${m.asked})`,
+      m.accuracy === null ? `${m.asked} respondidas; se muestra desde ${minAsked}` : `${percent(m.accuracy)} (${m.firstTry}/${m.asked})`,
       `Lo sano: entre ${percent(accuracyRange[0])} y ${percent(accuracyRange[1])}`,
     ],
     [
       "Protectores y descansos usados",
-      `${m.freezesUsed} + ${m.restUsed}`,
+      `${m.freezesUsed} ${m.freezesUsed === 1 ? "protector" : "protectores"} · ${m.restUsed} ${m.restUsed === 1 ? "descanso" : "descansos"}`,
       m.keptAfterSave === null
         ? "Aún no se puede saber si ayudaron"
         : m.keptAfterSave
@@ -844,7 +844,7 @@ function PilotPanel({ game, day }: { game: Game; day: string }) {
         <p className="small">
           Si usas Rubicon en un curso o un grupo de prueba, estos datos ayudan a mejorarla. Se calculan en este teléfono
           y no salen de aquí salvo que tú los copies o descargues. El archivo no lleva tu nombre, ni fechas, ni tus
-          respuestas: solo estos conteos.
+          respuestas: solo estos conteos, tu país y tu meta diaria. Si lo envías por mensaje, quien lo recibe sabrá que es tuyo.
         </p>
         {m.band && (
           <p className="small pilot-band">

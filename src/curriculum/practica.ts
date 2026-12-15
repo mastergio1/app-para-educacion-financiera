@@ -173,13 +173,13 @@ export const practica: CourseUnit[] = [
           "¿Qué dato conviene añadir para revisar esa regla?",
           "Cuándo necesitará el efectivo y qué riesgos siguen presentes.",
           [
-            "El precio de compra de US$20, para saber cuándo recupera.",
+            "El precio anterior de US$20, para saber cuándo se recupera.",
             "Cuántos días lleva mirando la pantalla sin vender.",
           ],
           "El precio pasado no fija el valor ni la liquidez futura.",
           {
-            "El precio de compra de US$20, para saber cuándo recupera.":
-              "¿Qué dice el precio que pagaste sobre cuándo podrás cubrir tu gasto actual?",
+            "El precio anterior de US$20, para saber cuándo se recupera.":
+              "¿Qué dice el precio anterior sobre cuándo podrás cubrir tu gasto?",
             "Cuántos días lleva mirando la pantalla sin vender.":
               "¿Mirar la pantalla cambia el plazo de tu obligación o el precio al que podrías vender?",
           },

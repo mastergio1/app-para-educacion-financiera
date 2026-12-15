@@ -37,7 +37,7 @@ function LessonTable({ visual, money, revealed = false }: { visual: Visual; mone
     else {
       const row = visual.rows[missing];
       setNote(
-        (typed[missing]?.trim() ? `${row.cells[0]}: todavía no. ` : `Falta ${row.cells[0].toLowerCase()}. `) +
+        (typed[missing]?.trim() ? `${row.cells[0]}: todavía no. ` : `Completa la fila «${row.cells[0]}». `) +
           row.fill!.hint,
       );
       document.getElementById(`${id}-${missing}`)?.focus();

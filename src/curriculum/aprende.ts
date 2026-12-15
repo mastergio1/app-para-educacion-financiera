@@ -76,7 +76,7 @@ export const aprende: CourseUnit[] = [
           "La oferta de Bs 14 supera el máximo aceptado.",
           [
             "Solo quedan cuatro títulos a Bs 12 en todo el libro.",
-            "Las órdenes de seis títulos o más siempre se cancelan.",
+            "Las órdenes de seis títulos o más se cancelan enteras.",
           ],
           "Mira el precio del siguiente vendedor.",
         ),
@@ -246,7 +246,7 @@ export const aprende: CourseUnit[] = [
           "¿Qué dato sostiene tu decisión?",
           "El gasto puede llegar antes de cualquier retiro o venta.",
           [
-            "La renta fija siempre pierde frente al efectivo guardado.",
+            "El bono rinde menos que el efectivo guardado.",
             "La empresa repartirá al menos US$4 antes del día 20.",
           ],
           "La pregunta se refiere a liquidez en una fecha concreta.",

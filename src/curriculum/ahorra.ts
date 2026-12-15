@@ -105,7 +105,7 @@ export const ahorra: CourseUnit[] = [
           "¿Por qué elegirlo en este caso?",
           "Deja disponibles US$220 justo al terminar el segundo año.",
           [
-            "El compuesto siempre deja menos: a tres años C daría US$230.",
+            "S rinde más: a tres años C daría menos que los US$230 de S.",
             "C permite retirar antes que S, al cerrar el primer año.",
           ],
           "Distingue saldo proyectado y dinero accesible.",
@@ -492,7 +492,7 @@ export const ahorra: CourseUnit[] = [
           "Hay ocho aportes disponibles y el necesario es menor que US$35.",
           [
             "Hay doce aportes de US$35 para juntar los US$240 del equipo.",
-            "Bastan US$20 al mes durante los doce meses del año.",
+            "Bastan US$25 al mes de mayo a diciembre.",
           ],
           "Cuenta solo desde mayo hasta diciembre.",
         ),

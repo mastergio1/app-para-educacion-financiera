@@ -1041,7 +1041,7 @@ export const quick: QuickQuestion[] = [
     ],
     whyWrong: [
       "Con 6 meses no hay tiempo de recuperarte si cae justo antes de que lo necesites.",
-      "Si cae poco antes de usarlo, no tendrás tiempo para esperar que se recupere.",
+      "Que funcionara a 5 años no sirve a 6 meses: si cae justo antes, no habrá tiempo de recuperarlo.",
     ],
     explanation:
       "Con poco plazo no hay tiempo para recuperarse de una caída. Cuando la meta se acerca, se prioriza proteger el dinero.",
