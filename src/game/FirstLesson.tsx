@@ -21,6 +21,8 @@ import { CountryPicker, Feedback, GoalPicker, InstallInvite, Reminder, gameRoute
 import { formatFor, formats } from "./daily.ts";
 import { addDays, todayProgress } from "./engine.ts";
 import { today } from "./useGame.ts";
+import { parseCents } from "../fees.ts";
+import { cleanAmount } from "../localMoney.ts";
 import type { Game } from "./useGame.ts";
 
 const order = Object.keys(places) as Place[];
@@ -85,6 +87,11 @@ export function FirstLesson({ game, titleRef }: { game: Game; titleRef: RefObjec
   const [tapped, setTapped] = useState<Place[]>([]);
   const [right, setRight] = useState(saved?.right ?? 0);
   const [reward, setReward] = useState<Reward | null>(null);
+  // Caso final: la cifra se escribe, no se elige.
+  const [typed, setTyped] = useState("");
+  const [typedNote, setTypedNote] = useState("");
+  // El cierre va en dos pantallas: lo que ganaste y lo que sigue mañana.
+  const [closing, setClosing] = useState(0);
   const suggested = useRef(deviceCountry());
   const awarded = useRef(false);
   const alreadyDone = useRef(Boolean(game.state.introDone));
@@ -106,7 +113,7 @@ export function FirstLesson({ game, titleRef }: { game: Game; titleRef: RefObjec
 
   useEffect(() => {
     if (step > 0) titleRef.current?.focus();
-  }, [step, titleRef]);
+  }, [step, closing, titleRef]);
 
   function grade(value: string, correct: boolean) {
     if (answered !== null) return;
@@ -159,7 +166,7 @@ export function FirstLesson({ game, titleRef }: { game: Game; titleRef: RefObjec
       </article>
     );
 
-  if (step === lastCard) {
+  if (step === lastCard && closing === 0) {
     const streak = currentStreak(game.state, day);
     const goal = todayProgress(game.state, day);
     const tomorrow = formats[formatFor(addDays(day, 1))];
@@ -204,6 +211,24 @@ export function FirstLesson({ game, titleRef }: { game: Game; titleRef: RefObjec
           })}
           <li>📘 Aprendiste: mover dinero entre tus lugares no te hace ganar más; gastar o pagar comisiones sí te lo quita.</li>
         </ul>
+        <button className="primary next" autoFocus onClick={() => setClosing(1)}>
+          Continuar <span aria-hidden="true">→</span>
+        </button>
+      </article>
+    );
+  }
+
+  if (step === lastCard) {
+    const goal = todayProgress(game.state, day);
+    const tomorrow = formats[formatFor(addDays(day, 1))];
+    return (
+      <article className="round done">
+        <p className="eyebrow">
+          <i /> PRIMERA LECCIÓN · LO QUE SIGUE
+        </p>
+        <h1 ref={titleRef} tabIndex={-1}>
+          {goal.met ? "Tu día 2 te espera" : "Te falta una actividad para tu meta"}
+        </h1>
         <p className="tomorrow">
           Mañana, día 2 de tu racha: {tomorrow.icon} <strong>{tomorrow.name}</strong>. ¿Te lo recordamos?
         </p>
@@ -229,6 +254,13 @@ export function FirstLesson({ game, titleRef }: { game: Game; titleRef: RefObjec
 
   const b = introBalances(step);
   const { total, options } = introTotal();
+  // Los dos errores típicos del caso final, para decir cuál fue.
+  const totalSlip = (value: number) =>
+    value === options[0]
+      ? `Te faltó sumar el pago de ${usd(introIncome, pack)} que llegó a la billetera.`
+      : value === options[1]
+        ? `Contaste dos veces los ${usd(introMove, pack)} que pasaron del banco al efectivo.`
+        : "";
   // Con «Internacional» todo está en dólares y en España la tasa del caso es 1: no hay conversión que enseñar.
   const converts = Boolean(pack.symbol) && pack.caseRate !== 1;
   const top = introOrder()[0];
@@ -458,15 +490,52 @@ export function FirstLesson({ game, titleRef }: { game: Game; titleRef: RefObjec
             Te llega un pago de {usd(introIncome, pack)} por un trabajo independiente a tu billetera. ¿Cuánto tienes en
             total, expresado en dólares?
           </p>
-          <div className="choices three">{options.map((o) => button(String(o), usd(o, pack), o === total))}</div>
+          <form
+            className="typed-answer"
+            onSubmit={(e) => {
+              e.preventDefault();
+              if (answered !== null) return;
+              const cents = parseCents(cleanAmount(typed));
+              if (cents === null || cents < 0) {
+                setTypedNote("Escribe solo la cifra en dólares, por ejemplo 150.");
+                return;
+              }
+              setTypedNote("");
+              grade(String(cents / 100), cents === total * 100);
+            }}
+          >
+            <label htmlFor="intro-total">Total en dólares</label>
+            <span className="amount-field">
+              <span aria-hidden="true">US$</span>
+              <input
+                id="intro-total"
+                inputMode="decimal"
+                autoComplete="off"
+                value={typed}
+                disabled={answered !== null}
+                aria-describedby={typedNote ? "intro-total-note" : undefined}
+                onChange={(e) => {
+                  setTyped(e.target.value);
+                  setTypedNote("");
+                }}
+              />
+              {answered === null && <button className="primary">Comprobar</button>}
+            </span>
+            {typedNote && (
+              <p id="intro-total-note" role="alert">
+                {typedNote}
+              </p>
+            )}
+          </form>
           {answered !== null && (
             <Feedback
               correct={answered}
               title={`${usd(b.bank, pack)} + ${usd(b.wallet, pack)} + ${usd(b.cash, pack)} = ${usd(total, pack)}`}
               text={
-                converts
+                (answered ? "" : `Escribiste ${usd(Number(choice), pack)}. ${totalSlip(Number(choice))} `) +
+                (converts
                   ? `Divide cada saldo en moneda local entre la tasa del caso (${local(1, pack)} por dólar) y súmalo a la billetera, que ya está en dólares y trae el pago de ${usd(introIncome, pack)}. Así sabes cuánto tienes de verdad, aunque esté en monedas distintas.`
-                  : `Suma los tres saldos, con el pago de ${usd(introIncome, pack)} ya en la billetera. Así sabes cuánto tienes en total.`
+                  : `Suma los tres saldos, con el pago de ${usd(introIncome, pack)} ya en la billetera. Así sabes cuánto tienes en total.`)
               }
             />
           )}

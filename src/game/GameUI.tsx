@@ -169,6 +169,58 @@ export function TodayCard({ game, marks, available }: { game: Game; marks: Marks
   const chestOpen = state.chestWeek === weekOf(day);
   const eventOpen = state.eventWeek !== weekOf(day) && state.activeDays.length > 0;
   const firstVisit = !state.introDone && state.activeDays.length === 0;
+  const rest = (
+    <>
+    <Quests game={game} />
+    <WeekPlan day={day} />
+    <div className={dailyDone ? "today-actions route-first" : "today-actions"}>
+      <a className={dailyDone ? "today-next" : "today-main"} href={gameRoutes.daily}>
+        <span className="big-icon" aria-hidden="true">{format.icon}</span>
+        <span>
+          <strong>{dailyDone ? "Practicar otra ronda" : "Reto del día"}</strong>
+          <small>{dailyDone ? "Ya hiciste el de hoy ✓" : `${format.name} · 1 minuto`}</small>
+        </span>
+        <span aria-hidden="true">→</span>
+      </a>
+      {next && (
+        <a className={dailyDone ? "today-main" : "today-next"} href={next.route}>
+          <span className="big-icon" aria-hidden="true">📘</span>
+          <span>
+            <strong>Continuar mi ruta</strong>
+            <small>
+              Módulo {next.number}: {next.title}
+            </small>
+          </span>
+          <span aria-hidden="true">→</span>
+        </a>
+      )}
+      {reviews > 0 && (
+        <a className="today-next" href={gameRoutes.review}>
+          <span className="big-icon" aria-hidden="true">🔁</span>
+          <span>
+            <strong>Repaso exprés</strong>
+            <small>
+              {Math.min(reviews, reviewBatch)} {Math.min(reviews, reviewBatch) === 1 ? "tarjeta" : "tarjetas"} · 1 minuto
+            </small>
+          </span>
+          <span aria-hidden="true">→</span>
+        </a>
+      )}
+      {eventOpen && <MiniVenture game={game} />}
+      <a className="today-next" href={gameRoutes.chest}>
+        <span className="big-icon" aria-hidden="true">🧰</span>
+        <span>
+          <strong>Cofre semanal</strong>
+          <small>
+            {chestOpen ? "Abierto esta semana ✓" : `10 preguntas · ≈4 min · acierta ${chestPass} y gana un protector`}
+          </small>
+        </span>
+        <span aria-hidden="true">→</span>
+      </a>
+      {!eventOpen && <MiniVenture game={game} />}
+    </div>
+    </>
+  );
   return (
     <section className="today" aria-labelledby="today-title">
       <div className="today-top">
@@ -205,64 +257,27 @@ export function TodayCard({ game, marks, available }: { game: Game; marks: Marks
         Meta de hoy: {Math.min(goal.done, goal.goal)}/{goal.goal} · 🛡️ {state.freezes} {state.freezes === 1 ? "protector" : "protectores"} · Nivel {levelOf(state.xp).name}
       </p>
       {!state.onboarded && state.activeDays.length > 0 && <Onboarding game={game} />}
-      <Quests game={game} />
-      <WeekPlan day={day} />
-      <div className={dailyDone ? "today-actions route-first" : "today-actions"}>
-        {firstVisit && (
-          <a className="today-main first-lesson-link" href={gameRoutes.intro}>
-            <span className="big-icon" aria-hidden="true">👋</span>
-            <span>
-              <strong>Empieza aquí: ¿Dónde está mi dinero?</strong>
-              <small>Tu primera lección · 7 tarjetas · 4 minutos</small>
-            </span>
-            <span aria-hidden="true">→</span>
-          </a>
-        )}
-        <a className={dailyDone || firstVisit ? "today-next" : "today-main"} href={gameRoutes.daily}>
-          <span className="big-icon" aria-hidden="true">{format.icon}</span>
-          <span>
-            <strong>{dailyDone ? "Practicar otra ronda" : "Reto del día"}</strong>
-            <small>{dailyDone ? "Ya hiciste el de hoy ✓" : `${format.name} · 1 minuto`}</small>
-          </span>
-          <span aria-hidden="true">→</span>
-        </a>
-        {next && (
-          <a className={dailyDone ? "today-main" : "today-next"} href={next.route}>
-            <span className="big-icon" aria-hidden="true">📘</span>
-            <span>
-              <strong>Continuar mi ruta</strong>
-              <small>
-                Módulo {next.number}: {next.title}
-              </small>
-            </span>
-            <span aria-hidden="true">→</span>
-          </a>
-        )}
-        {reviews > 0 && (
-          <a className="today-next" href={gameRoutes.review}>
-            <span className="big-icon" aria-hidden="true">🔁</span>
-            <span>
-              <strong>Repaso exprés</strong>
-              <small>
-                {Math.min(reviews, reviewBatch)} {Math.min(reviews, reviewBatch) === 1 ? "tarjeta" : "tarjetas"} · 1 minuto
-              </small>
-            </span>
-            <span aria-hidden="true">→</span>
-          </a>
-        )}
-        {eventOpen && <MiniVenture game={game} />}
-        <a className="today-next" href={gameRoutes.chest}>
-          <span className="big-icon" aria-hidden="true">🧰</span>
-          <span>
-            <strong>Cofre semanal</strong>
-            <small>
-              {chestOpen ? "Abierto esta semana ✓" : `10 preguntas · ≈4 min · acierta ${chestPass} y gana un protector`}
-            </small>
-          </span>
-          <span aria-hidden="true">→</span>
-        </a>
-        {!eventOpen && <MiniVenture game={game} />}
-      </div>
+      {firstVisit ? (
+        <>
+          <div className="today-actions">
+            <a className="today-main first-lesson-link" href={gameRoutes.intro}>
+              <span className="big-icon" aria-hidden="true">👋</span>
+              <span>
+                <strong>Empieza aquí: ¿Dónde está mi dinero?</strong>
+                <small>Tu primera lección · 7 tarjetas · 4 minutos</small>
+              </span>
+              <span aria-hidden="true">→</span>
+            </a>
+          </div>
+          {/* Duolingo y Brilliant abren directo en la lección: lo demás espera a un toque. */}
+          <details className="today-more">
+            <summary>Prefiero explorar: ver todo lo de hoy</summary>
+            {rest}
+          </details>
+        </>
+      ) : (
+        rest
+      )}
       {state.activeDays.length > 0 && <SeasonStrip game={game} />}
       {installAgain(state, day) && <InstallInvite game={game} />}
     </section>

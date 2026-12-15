@@ -3,7 +3,7 @@ import type { FormEvent } from "react";
 import { deepen } from "./deepen";
 import { courses } from "./courses";
 import { gradeCase, options } from "./model";
-import type { Question, StudyCase, Lesson, Response } from "./model";
+import type { Question, StudyCase, Lesson, Response, Visual } from "./model";
 import { courseProgress } from "./catalog";
 import { RelatedLabs } from "./Curriculum";
 import type { CourseProps } from "./Curriculum";
@@ -11,6 +11,50 @@ import { parseCents } from "../fees";
 import { localizeCourse, localizeStandalone, storedMoney } from "./localize";
 import { cleanAmount } from "../localMoney";
 import type { ModuleMoney } from "../localMoney";
+
+/** Estado de cuenta o cronograma de la lección, legible en un teléfono. */
+function LessonTable({ visual }: { visual: Visual }) {
+  return (
+    <div className="lesson-table" role="region" aria-label={visual.caption} tabIndex={0}>
+      <table>
+        <caption>{visual.caption}</caption>
+        <thead>
+          <tr>
+            {visual.columns.map((c, i) => (
+              <th key={i} scope="col">
+                {c || <span className="sr-only">Concepto</span>}
+              </th>
+            ))}
+          </tr>
+        </thead>
+        <tbody>
+          {visual.rows.map((row, i) => (
+            <tr key={i} className={row.tone ? "is-" + row.tone : undefined}>
+              {row.cells.map((cell, j) =>
+                j === 0 ? (
+                  <th key={j} scope="row">
+                    {cell}
+                  </th>
+                ) : (
+                  <td key={j}>
+                    {cell}
+                    {row.bar !== undefined && j === row.cells.length - 1 && (
+                      <span
+                        aria-hidden="true"
+                        className="lesson-bar"
+                        style={{ width: Math.round(Math.max(0, Math.min(1, row.bar)) * 100) + "%" }}
+                      />
+                    )}
+                  </td>
+                ),
+              )}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+}
 
 function LessonWork({
   lesson,
@@ -32,6 +76,7 @@ function LessonWork({
   return (
     <>
       <p className="course-scene">{lesson.scene}</p>
+      {lesson.visual && <LessonTable visual={lesson.visual} />}
       <h2>{lesson.check.prompt}</h2>
       {!explained && (
         <>
@@ -69,6 +114,11 @@ function LessonWork({
             Así se resuelve
           </h2>
           <p>{lesson.explanation}</p>
+          {lesson.takeaway && (
+            <p className="lesson-takeaway">
+              <strong>{lesson.takeaway.figure}</strong> {lesson.takeaway.text}
+            </p>
+          )}
           <a href={next} onClick={complete}>
             {linkText}
           </a>
@@ -301,6 +351,15 @@ export function CourseRunner({
         : section
           ? "Página del módulo no encontrada"
           : entry.title;
+  // La línea de la tasa aparece cuando la página convierte entre la moneda local y el dólar.
+  const raw = courses.find((u) => u.id === entry.id);
+  const rawPage = lesson
+    ? raw?.lessons[lessonNumber - 1]
+    : assessment
+      ? raw?.cases[variant]
+      : undefined;
+  const pageText = rawPage ? JSON.stringify(rawPage) : "";
+  const converts = pageText.includes("US$") && (/Bs \d/.test(pageText) || pageText.includes("{tasa:"));
   useEffect(() => {
     titleRef.current?.focus({ preventScroll: true });
     window.scrollTo(0, 0);
@@ -315,6 +374,11 @@ export function CourseRunner({
       <h1 tabIndex={-1} ref={titleRef}>
         {title}
       </h1>
+      {converts && (
+        <p className="case-rate">
+          Cifras ficticias · referencia de los casos: US$1 = {money.bs(50)}. Si un caso usa otra tasa, la dice.
+        </p>
+      )}
       {lesson ? (
         <LessonWork
           lesson={lesson}

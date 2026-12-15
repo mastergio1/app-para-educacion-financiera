@@ -28,6 +28,10 @@ test("el inicio muestra la racha, la meta del día y el siguiente módulo de la 
   await page.goto("/?hoy=2026-12-14");
   const today = page.getByRole("region", { name: "Empieza tu racha hoy" });
   await expect(today).toBeVisible();
+  // En la primera visita solo se ve la primera lección; lo demás está a un toque.
+  await expect(today.getByRole("link", { name: /Empieza aquí/ })).toBeVisible();
+  await expect(today.getByRole("link", { name: /Cofre semanal/ })).toBeHidden();
+  await today.getByText("Prefiero explorar: ver todo lo de hoy").click();
   await expect(today.getByRole("link", { name: /Continuar mi ruta/ })).toContainText(
     "Módulo 1: ¿Dónde está mi dinero?",
   );
@@ -38,6 +42,7 @@ test("el reto del día suma puntos, enciende la racha y otorga el primer logro",
   await page.goto("/?hoy=2026-12-14");
   // La personalización aparece después de la primera actividad, no antes.
   await expect(page.getByRole("button", { name: "Listo" })).toHaveCount(0);
+  await page.getByText("Prefiero explorar: ver todo lo de hoy").click();
   await page.getByRole("link", { name: /Reto del día/ }).click();
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Ordena el dinero");
   await playRound(page);
@@ -150,6 +155,7 @@ test("el cofre de un usuario nuevo trae un protector de premio", async ({ page }
 
 test("las misiones del día se ven en el inicio y avanzan al jugar", async ({ page }) => {
   await page.goto("/?hoy=2026-12-14");
+  await page.getByText("Prefiero explorar: ver todo lo de hoy").click();
   const toggle = page.getByRole("button", { name: /Misiones de hoy/ });
   await expect(toggle).toContainText("0/3");
   await toggle.click();
@@ -301,8 +307,13 @@ test.describe("primera lección desde un teléfono en Colombia", () => {
     // 6: mito.
     await page.getByRole("button", { name: "Mito" }).click();
     await page.getByRole("button", { name: /Siguiente/ }).click();
-    // 7: el total en dólares.
-    await page.getByRole("button", { name: "US$210" }).click();
+    // 7: el total en dólares se escribe; un error típico dice cuál fue.
+    await expect(page.getByLabel("Total en dólares")).toHaveAttribute("inputmode", "decimal");
+    await page.getByRole("button", { name: "Comprobar" }).click();
+    await expect(page.getByRole("alert")).toContainText("Escribe solo la cifra en dólares");
+    await page.getByLabel("Total en dólares").fill("US$ 210");
+    await page.getByRole("button", { name: "Comprobar" }).click();
+    await expect(page.locator(".feedback")).toContainText("US$210");
     await page.getByRole("button", { name: /Ver resultado/ }).click();
 
     await expect(page.getByRole("heading", { level: 1 })).toHaveText("Ya sabes dónde está tu dinero");
@@ -310,6 +321,10 @@ test.describe("primera lección desde un teléfono en Colombia", () => {
     await expect(page.locator(".stat").first()).toContainText("+15");
     await expect(page.locator(".round-notes")).toContainText("¡Meta de hoy cumplida!");
     await expect(page.locator(".round-notes")).toContainText("Logro: Primer paso");
+    // El cierre va en dos pantallas: primero lo ganado, después lo que sigue.
+    await expect(page.locator(".tomorrow")).toHaveCount(0);
+    await page.getByRole("button", { name: /Continuar/ }).click();
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText("Tu día 2 te espera");
     await expect(page.locator(".tomorrow")).toContainText("Carrito al límite");
     await expect(page.getByRole("button", { name: /Agregar a mi calendario/ })).toBeVisible();
     await expect(page.getByRole("link", { name: /Seguir con el módulo 1/ })).toHaveAttribute("href", "#organiza-saldos");
@@ -337,6 +352,19 @@ test.describe("primera lección desde un teléfono en Colombia", () => {
     // Con todo en dólares no hay tasa del caso que mostrar.
     await expect(page.locator(".rate-line")).toHaveCount(0);
     await expect(page.locator(".places.pick")).toContainText("US$160");
+  });
+
+  test("el caso final dice qué error típico cometiste", async ({ page }) => {
+    await page.addInitScript(() => {
+      if (!sessionStorage.getItem("rubicon:empieza"))
+        sessionStorage.setItem("rubicon:empieza", JSON.stringify({ day: "2026-12-14", step: 7, right: 4, guess: "cash" }));
+    });
+    await page.goto("/?hoy=2026-12-14#empieza");
+    await expect(page.locator(".round-head")).toContainText("7 DE 7");
+    await page.getByLabel("Total en dólares").fill("190");
+    await page.getByRole("button", { name: "Comprobar" }).click();
+    await expect(page.locator(".feedback")).toContainText("Escribiste US$190. Te faltó sumar el pago de US$20");
+    await expect(page.getByLabel("Total en dólares")).toBeDisabled();
   });
 });
 

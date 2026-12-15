@@ -130,3 +130,82 @@
 .curriculum-progress a {
   color: var(--ink);
 }
+
+/* Estado de cuenta o cronograma de la lección */
+.lesson-table {
+  margin: 1rem 0 1.25rem;
+  overflow-x: auto;
+  border: 1px solid #c9d2c0;
+  border-radius: 0.75rem;
+  background: #fbfcf8;
+}
+.lesson-table:focus-visible {
+  outline: 3px solid #876518;
+  outline-offset: 3px;
+}
+.lesson-table table {
+  width: 100%;
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+}
+.lesson-table caption {
+  text-align: left;
+  padding: 0.75rem 0.9rem 0.25rem;
+  font-weight: 700;
+}
+.lesson-table th,
+.lesson-table td {
+  padding: 0.5rem 0.9rem;
+  border-top: 1px solid #e1e6da;
+  text-align: right;
+  vertical-align: top;
+}
+.lesson-table thead th {
+  font-size: 0.85rem;
+  color: #4d5a4a;
+  border-top: 0;
+}
+.lesson-table th[scope="row"],
+.lesson-table thead th:first-child {
+  text-align: left;
+  font-weight: 400;
+}
+.lesson-table tr.is-total th,
+.lesson-table tr.is-total td {
+  font-weight: 700;
+}
+.lesson-table tr.is-limit th,
+.lesson-table tr.is-limit td {
+  background: #f3ecd9;
+  font-weight: 700;
+}
+.lesson-table tr.is-muted th,
+.lesson-table tr.is-muted td {
+  color: #7a4a2f;
+  font-style: italic;
+}
+.lesson-bar {
+  display: block;
+  height: 0.4rem;
+  margin: 0.3rem 0 0 auto;
+  border-radius: 0.2rem;
+  background: #698565;
+}
+.lesson-takeaway {
+  margin: 1rem 0;
+  padding: 0.9rem 1.1rem;
+  border-radius: 0.75rem;
+  background: #173a2e;
+  color: #f7f4ea;
+}
+.lesson-takeaway strong {
+  display: block;
+  font-size: 1.8rem;
+  line-height: 1.1;
+}
+.course-work .case-rate {
+  font-size: 0.9rem;
+  color: #4d5a4a;
+  border-left: 3px solid #c9a24a;
+  padding-left: 0.6rem;
+}

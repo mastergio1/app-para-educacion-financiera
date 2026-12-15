@@ -1190,3 +1190,41 @@
 .round-next a.ghost {
   color: var(--ink);
 }
+
+/* Primera visita: solo la primera lección a la vista; lo demás, a un toque. */
+.today-more {
+  margin-top: 0.75rem;
+}
+.today-more > summary {
+  cursor: pointer;
+  padding: 0.6rem 0;
+  min-height: 2.75rem;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+.today-more[open] > summary {
+  margin-bottom: 0.5rem;
+}
+
+/* Caso final de la primera lección: la cifra se escribe */
+.typed-answer {
+  margin: 1rem 0;
+}
+.typed-answer label {
+  display: block;
+  font-weight: 600;
+  margin-bottom: 0.35rem;
+}
+.typed-answer .amount-field {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+.typed-answer input {
+  width: 8rem;
+  min-height: 2.75rem;
+  font-size: 1.25rem;
+  padding: 0.3rem 0.6rem;
+}

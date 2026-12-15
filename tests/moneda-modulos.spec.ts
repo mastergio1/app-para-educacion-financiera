@@ -86,3 +86,24 @@ test("la cifra se puede escribir con símbolo y, si falla, se ve la esperada", a
   await page.getByRole("button", { name: "Comprobar el caso" }).click();
   await expect(page.locator(".number-compare")).toContainText(/Escribiste COP.9\.000 · Esperado COP.9\.600/);
 });
+
+test("la lección dibuja el estado de cuenta y cierra con la proyección de la deuda", async ({ page }) => {
+  await chooseCountry(page, "co");
+  await page.goto(editorial + "/?hoy=2026-12-14#curso/deudas/leccion/2");
+  const table = page.getByRole("table", { name: /Estado de cuenta de la tarjeta de Valeria/ });
+  await expect(table).toBeVisible();
+  await expect(table.getByRole("row", { name: /Pago mínimo del mes/ })).toContainText("US$10");
+  await page.getByRole("button", { name: "US$6" }).click();
+  await expect(page.locator(".lesson-takeaway")).toContainText("26 meses");
+  await expect(page.locator(".lesson-takeaway")).toContainText("US$257,99");
+});
+
+test("las páginas que convierten muestran la tasa de referencia de los casos", async ({ page }) => {
+  await chooseCountry(page, "co");
+  await page.goto(editorial + "/?hoy=2026-12-14#curso/monedas/leccion/3");
+  await expect(page.locator(".case-rate")).toContainText("US$1 = COP 4.000");
+  await expect(page.getByRole("table", { name: /Los dos servicios/ })).toContainText("COP 3.680 por US$");
+  // Una lección sin dólares no la necesita.
+  await page.goto(editorial + "/?hoy=2026-12-14#curso/deudas/leccion/2");
+  await expect(page.locator(".case-rate")).toHaveCount(0);
+});

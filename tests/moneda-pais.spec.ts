@@ -6,6 +6,7 @@ test("el módulo de saldos muestra y califica los importes en la moneda del paí
   await page.goto("/?hoy=2026-12-14#yo");
   await page.getByRole("radio", { name: /Colombia/ }).click();
   await page.goto("/?hoy=2026-12-14");
+  await page.getByText("Prefiero explorar: ver todo lo de hoy").click();
   await page.getByRole("link", { name: /Continuar mi ruta/ }).click();
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(
     "¿Dónde está mi dinero?",

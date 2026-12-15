@@ -1,5 +1,11 @@
-import { amount, exercise, l, q } from "./model.ts";
+import { amount, exercise, l, q, visual } from "./model.ts";
 import type { CourseUnit } from "./model.ts";
+import { payoff } from "./projection.ts";
+
+// Valeria: US$200 al 2 % mensual, pagando el mínimo de US$10 o el doble.
+const minimum = payoff(20000, 200, 1000);
+const doubled = payoff(20000, 200, 2000);
+const dollars = (cents: number) => "US$" + (cents / 100).toFixed(2).replace(".", ",");
 
 export const organiza: CourseUnit[] = [
   {
@@ -22,7 +28,8 @@ export const organiza: CourseUnit[] = [
         ),
         "Anota US$55 como entrada de este mes. Los US$25 van en la previsión del siguiente. Si llegan antes, actualiza el registro una sola vez.",
       ),
-      l(
+      visual(
+        l(
         "Las suscripciones hormiga",
         "Sara fijó US$20 al mes para entretenimiento. En su estado de cuenta ve cuatro cargos: streaming de series US$9, música US$6, almacenamiento en la nube US$3 y otra plataforma de video de US$8 que no abre desde hace dos meses.",
         q(
@@ -41,6 +48,22 @@ export const organiza: CourseUnit[] = [
           },
         ),
         "Los cuatro cargos suman US$26, US$6 por encima del límite, y en un año serían US$312. Sin la plataforma que no usa, los cargos bajan a US$18 y todavía le sobran US$2 dentro del límite.",
+      ),
+        {
+          caption: "Estado de cuenta de Sara · cargos de entretenimiento del mes",
+          columns: ["Cargo", "Monto"],
+          rows: [
+            { cells: ["Streaming de series", "US$9"] },
+            { cells: ["Música", "US$6"] },
+            { cells: ["Almacenamiento en la nube", "US$3"] },
+            { cells: ["Plataforma de video (sin abrir hace 2 meses)", "US$8"], tone: "muted" },
+            { cells: ["Límite que fijó", "US$20"], tone: "limit" },
+          ],
+        },
+        {
+          figure: "US$312 al año",
+          text: "suman los cuatro cargos en 12 meses. Sin la plataforma que no usa, US$216: US$96 de vuelta a su bolsillo.",
+        },
       ),
       l(
         "Leer el flujo de caja mensual",
@@ -142,7 +165,8 @@ export const organiza: CourseUnit[] = [
     objective:
       "Comparar formas de financiar una compra por el total pagado y comprobar si sus cuotas, sumadas a las que ya existen, caben en el presupuesto de los próximos meses.",
     lessons: [
-      l(
+      visual(
+        l(
         "Cuotas sin interés que sí cuestan",
         "Mario quiere unos auriculares inalámbricos de US$120 en una tienda en línea: cuatro cuotas mensuales de US$30 «sin interés». Durante esos cuatro meses ya paga otras dos compras a cuotas, de US$25 y US$20. Después de sus gastos fijos le quedan US$60 libres al mes. El contrato cobra US$7 por cada cuota atrasada.",
         q(
@@ -162,7 +186,23 @@ export const organiza: CourseUnit[] = [
         ),
         "Con la nueva compra las cuotas suman US$75 y faltarían US$15 cada mes; si por eso se atrasa una cuota, los auriculares ya cuestan US$127. «Sin interés» no significa «sin costo», y a veces el precio en cuotas es más alto que el de contado: cada plan compromete ingresos que Mario aún no cobra.",
       ),
-      l(
+        {
+          caption: "Cronograma de Mario si acepta la compra",
+          columns: ["Cuota", "Mes 1", "Mes 2", "Mes 3", "Mes 4"],
+          rows: [
+            { cells: ["Compra anterior", "US$25", "US$25", "US$25", "US$25"] },
+            { cells: ["Otra compra", "US$20", "US$20", "US$20", "US$20"] },
+            { cells: ["Auriculares (nueva)", "US$30", "US$30", "US$30", "US$30"] },
+            { cells: ["Libre después de gastos fijos", "US$60", "US$60", "US$60", "US$60"], tone: "limit" },
+          ],
+        },
+        {
+          figure: "US$127",
+          text: "pagaría por unos auriculares de US$120 «sin interés» si una sola cuota se atrasa.",
+        },
+      ),
+      visual(
+        l(
         "El pago mínimo de la tarjeta",
         "Valeria debe US$200 en su tarjeta de crédito y no hará compras nuevas. En este caso ficticio, el saldo pendiente genera un interés de 2 % mensual, sin impuestos ni otros cargos, y el pago mínimo del mes es US$10.",
         q(
@@ -176,6 +216,28 @@ export const organiza: CourseUnit[] = [
           },
         ),
         "El interés es US$200 × 0,02 = US$4, así que de los US$10 solo US$6 reducen la deuda, que queda en US$194. Pagar más que el mínimo hace que una parte mayor de cada pago baje la deuda.",
+      ),
+        {
+          caption: "Estado de cuenta de la tarjeta de Valeria",
+          columns: ["Concepto", "Valor"],
+          rows: [
+            { cells: ["Saldo pendiente", "US$200"], tone: "total" },
+            { cells: ["Interés mensual", "2 %"] },
+            { cells: ["Pago mínimo del mes", "US$10"], tone: "limit" },
+            { cells: ["Compras nuevas", "Ninguna"] },
+          ],
+        },
+        {
+          figure: minimum.months + " meses",
+          text:
+            "tardaría en pagar los US$200 con pagos de US$10, y pagaría " +
+            dollars(minimum.paid) +
+            " en total. Con US$20 al mes: " +
+            doubled.months +
+            " meses y " +
+            dollars(doubled.paid) +
+            ".",
+        },
       ),
       l(
         "Comparar el costo total",

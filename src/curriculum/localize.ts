@@ -120,9 +120,28 @@ export function localizeNumeric(numeric: Numeric, m: ModuleMoney): Numeric {
   };
 }
 
+function visualTexts(lesson: Lesson) {
+  return [
+    ...(lesson.visual ? [lesson.visual.caption, ...lesson.visual.columns, ...lesson.visual.rows.flatMap((r) => r.cells)] : []),
+    ...(lesson.takeaway ? [lesson.takeaway.figure, lesson.takeaway.text] : []),
+  ];
+}
+
 function localizeLesson(lesson: Lesson, base: ModuleMoney): Lesson {
-  const m = moneyFor([lesson.scene, lesson.explanation, ...questionTexts(lesson.check)], base);
+  const m = moneyFor(
+    [lesson.scene, lesson.explanation, ...questionTexts(lesson.check), ...visualTexts(lesson)],
+    base,
+  );
+  const t = (s: string) => localizeText(s, m);
   return {
+    ...(lesson.visual && {
+      visual: {
+        caption: t(lesson.visual.caption),
+        columns: lesson.visual.columns.map(t),
+        rows: lesson.visual.rows.map((r) => ({ ...r, cells: r.cells.map(t) })),
+      },
+    }),
+    ...(lesson.takeaway && { takeaway: { figure: t(lesson.takeaway.figure), text: t(lesson.takeaway.text) } }),
     title: localizeText(lesson.title, m),
     scene: localizeText(lesson.scene, m),
     check: localizeQuestion(lesson.check, m),

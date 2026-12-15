@@ -5,11 +5,32 @@ export interface Question {
   alternatives: string[];
   hint: string;
 }
+/** Fila de una tabla de lección: celdas de texto y, si se quiere, una barra proporcional. */
+export interface VisualRow {
+  cells: string[];
+  /** «total» y «limit» se destacan; «muted» marca lo que sobra (un cargo sin uso). */
+  tone?: "total" | "limit" | "muted";
+  /** Largo de la barra entre 0 y 1 (por ejemplo, ingreso del mes ÷ el mayor). */
+  bar?: number;
+}
+/** Estado de cuenta, cronograma de cuotas o comparación, dibujado antes de la pregunta. */
+export interface Visual {
+  caption: string;
+  columns: string[];
+  rows: VisualRow[];
+}
+/** La cifra que se queda en la memoria, después del ejemplo resuelto. */
+export interface Takeaway {
+  figure: string;
+  text: string;
+}
 export interface Lesson {
   title: string;
   scene: string;
   check: Question;
   explanation: string;
+  visual?: Visual;
+  takeaway?: Takeaway;
 }
 export interface Numeric {
   label: string;
@@ -55,6 +76,10 @@ export function l(
   explanation: string,
 ): Lesson {
   return { title, scene, check, explanation };
+}
+/** Agrega a una lección su tabla y su cifra final. */
+export function visual(lesson: Lesson, table: Visual, takeaway?: Takeaway): Lesson {
+  return { ...lesson, visual: table, takeaway };
 }
 export function amount(label: string, answer: number, hint: string): Numeric {
   return { label, answer, hint };

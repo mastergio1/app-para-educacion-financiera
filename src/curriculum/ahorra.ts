@@ -1,4 +1,4 @@
-import { amount, exercise, l, q } from "./model.ts";
+import { amount, exercise, l, q, visual } from "./model.ts";
 import type { CourseUnit } from "./model.ts";
 
 export const ahorra: CourseUnit[] = [
@@ -164,11 +164,12 @@ export const ahorra: CourseUnit[] = [
         ),
         "Bs 3.000 ÷ {tasa:60} = US$50. El día 7 eran US$60. Estas dos cotizaciones solo describen este escenario.",
       ),
-      l(
-        "El costo real de enviar dinero",
-        "En una simulación del 14 de diciembre de 2026, Rosa envía US$100 a su familia. La tasa de referencia del día es Bs 50 por US$. El servicio A cobra US$3 de comisión y convierte a esa tasa. El servicio B no cobra comisión, pero convierte a Bs 46 por US$.",
+      visual(
+        l(
+        "El costo real del dinero que llega de afuera",
+        "En una simulación del 14 de diciembre de 2026, a Rosa le llegan US$100 desde el exterior: un envío de su hermana, que trabaja en otro país, y los quiere en moneda local. La tasa de referencia del día es Bs 50 por US$. El servicio A cobra US$3 de comisión y convierte a esa tasa. El servicio B no cobra comisión, pero convierte a Bs 46 por US$.",
         q(
-          "¿Con qué servicio recibe más su familia?",
+          "¿Con qué servicio recibe más Rosa?",
           "A: llegan Bs 4.850 frente a Bs 4.600.",
           ["B, porque no cobra comisión.", "A: llegan Bs 5.000."],
           "Calcula cuánto llega en moneda local con cada servicio: descuenta la comisión y usa la tasa que de verdad aplica cada uno.",
@@ -180,6 +181,20 @@ export const ahorra: CourseUnit[] = [
           },
         ),
         "A entrega (100 − 3) × {tasa:50} = Bs 4.850 y B, 100 × {tasa:46} = Bs 4.600. La «comisión cero» de B esconde un margen de Bs 400 en la tasa, unos US$8, frente a los US$3 visibles de A.",
+      ),
+        {
+          caption: "Los dos servicios, para US$100",
+          columns: ["", "Servicio A", "Servicio B"],
+          rows: [
+            { cells: ["Comisión", "US$3", "US$0"] },
+            { cells: ["Tasa que aplica", "Bs 50 por US$", "Bs 46 por US$"] },
+            { cells: ["Tasa de referencia", "Bs 50 por US$", "Bs 50 por US$"], tone: "limit" },
+          ],
+        },
+        {
+          figure: "US$8",
+          text: "es lo que cobra de verdad el servicio «sin comisión», escondido en la tasa: casi el triple de los US$3 visibles de A.",
+        },
       ),
     ],
     cases: [
@@ -272,7 +287,8 @@ export const ahorra: CourseUnit[] = [
         ),
         "Escribe la compra y espera hasta revisar el saldo destinado al transporte. El plazo de la oferta no cambia el costo de llegar al trabajo.",
       ),
-      l(
+      visual(
+        l(
         "Presupuestar con ingresos de apps",
         "Inés hace repartos con una app. En los últimos tres meses cobró US$420, US$510 y US$360, ya descontados combustible, mantenimiento y lo que aparta para impuestos o aportes. Sus gastos necesarios suman US$330 al mes y va a armar el presupuesto del mes próximo.",
         q(
@@ -288,6 +304,21 @@ export const ahorra: CourseUnit[] = [
           },
         ),
         "Con una base de US$360 cubre los US$330 necesarios y deja US$30 de margen aunque el mes sea flojo. Lo que entre por encima de la base, como US$150 en un mes de US$510, va primero a un colchón para los meses bajos y después a sus metas.",
+      ),
+        {
+          caption: "Lo que cobró Inés, ya descontados sus costos",
+          columns: ["Mes", "Ingreso"],
+          rows: [
+            { cells: ["Hace tres meses", "US$420"], bar: 420 / 510 },
+            { cells: ["Hace dos meses", "US$510"], bar: 1 },
+            { cells: ["El mes pasado", "US$360"], bar: 360 / 510 },
+            { cells: ["Gastos necesarios", "US$330"], bar: 330 / 510, tone: "limit" },
+          ],
+        },
+        {
+          figure: "US$210",
+          text: "cobró por encima de su base de US$360 en estos tres meses: es el colchón para el próximo mes flojo.",
+        },
       ),
       l(
         "Revisar un plan semanal",

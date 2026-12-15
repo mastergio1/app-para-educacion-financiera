@@ -17,7 +17,14 @@ function strings(unit: CourseUnit): string[] {
   ];
   return [
     unit.objective,
-    ...unit.lessons.flatMap((l) => [l.title, l.scene, l.explanation, ...q(l.check)]),
+    ...unit.lessons.flatMap((l) => [
+      l.title,
+      l.scene,
+      l.explanation,
+      ...q(l.check),
+      ...(l.visual ? [l.visual.caption, ...l.visual.columns, ...l.visual.rows.flatMap((r) => r.cells)] : []),
+      ...(l.takeaway ? [l.takeaway.figure, l.takeaway.text] : []),
+    ]),
     ...unit.cases.flatMap((c) => [
       c.title,
       c.brief,
@@ -144,4 +151,19 @@ test("las respuestas correctas siguen siendo correctas después de traducir la m
     for (const unit of courses) localizeCourse(unit, m);
     for (const q of Object.values(deepen)) localizeStandalone(q, m);
   }
+});
+
+test("las tablas de las lecciones nuevas salen en la moneda y el formato del país", () => {
+  const co = moduleMoney(packById("co"));
+  const monedas = localizeCourse(courses.find((u) => u.id === "monedas")!, co);
+  const remesa = monedas.lessons.find((l) => l.visual)!;
+  assert.deepEqual(remesa.visual!.rows[1].cells.map(plain), ["Tasa que aplica", "COP 4.000 por US$", "COP 3.680 por US$"]);
+  const mx = moduleMoney(packById("mx"));
+  const deudas = localizeCourse(courses.find((u) => u.id === "deudas")!, mx);
+  const minimo = deudas.lessons.find((l) => l.title === "El pago mínimo de la tarjeta")!;
+  assert.match(minimo.takeaway!.text, /US\$257\.99/);
+  // Cada lección con tabla tiene su cifra final.
+  const withTable = courses.flatMap((u) => u.lessons).filter((l) => l.visual);
+  assert.equal(withTable.length, 5);
+  for (const l of withTable) assert.ok(l.takeaway, l.title);
 });
