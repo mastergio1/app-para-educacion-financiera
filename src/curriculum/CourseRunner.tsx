@@ -15,7 +15,12 @@ import type { ModuleMoney } from "../localMoney";
 /** Estado de cuenta o cronograma de la lección, legible en un teléfono. */
 function LessonTable({ visual }: { visual: Visual }) {
   return (
-    <div className="lesson-table" role="region" aria-label={visual.caption} tabIndex={0}>
+    <div
+      className={visual.columns.length > 3 ? "lesson-table is-wide" : "lesson-table"}
+      role="region"
+      aria-label={visual.caption}
+      tabIndex={0}
+    >
       <table>
         <caption>{visual.caption}</caption>
         <thead>

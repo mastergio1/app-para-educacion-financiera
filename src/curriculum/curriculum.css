@@ -209,3 +209,19 @@
   border-left: 3px solid #c9a24a;
   padding-left: 0.6rem;
 }
+/* Cronogramas de varias columnas: más compactos para que quepan en un teléfono. */
+.lesson-table.is-wide table {
+  font-size: 0.85rem;
+}
+.lesson-table.is-wide th,
+.lesson-table.is-wide td {
+  padding: 0.45rem 0.4rem;
+}
+.lesson-table.is-wide th:first-child,
+.lesson-table.is-wide td:first-child {
+  padding-left: 0.7rem;
+}
+.lesson-table.is-wide th:last-child,
+.lesson-table.is-wide td:last-child {
+  padding-right: 0.7rem;
+}
