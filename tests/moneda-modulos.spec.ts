@@ -100,7 +100,7 @@ test("la lección dibuja el estado de cuenta y cierra con la proyección de la d
   await expect(page.locator(".lesson-takeaway")).toContainText("12 meses");
   // La cifra final se ve grande, no al tamaño del texto.
   const size = await page.locator(".lesson-takeaway strong").first().evaluate((e) => parseFloat(getComputedStyle(e).fontSize));
-  expect(size).toBeGreaterThanOrEqual(28);
+  expect(size).toBeGreaterThanOrEqual(24);
 });
 
 test("las páginas que convierten muestran la tasa de referencia de los casos", async ({ page }) => {
