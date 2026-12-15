@@ -141,8 +141,10 @@ export function FirstLesson({ game, titleRef }: { game: Game; titleRef: RefObjec
     if (to === lastCard && !awarded.current) {
       awarded.current = true;
       const perfect = right === graded;
+      // El caso final acertado en la segunda oportunidad no cuenta como acierto al primer intento.
+      const firstTry = right - (tries && answered ? 1 : 0);
       game.update((s) => ({ ...s, introDone: day }));
-      setReward(game.award("lesson", "Primera lección", { perfect }, undefined, true));
+      setReward(game.award("lesson", "Primera lección", { perfect, asked: graded, firstTry }, undefined, true));
     }
   }
 

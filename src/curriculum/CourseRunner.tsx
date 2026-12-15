@@ -13,8 +13,36 @@ import { cleanAmount } from "../localMoney";
 import type { ModuleMoney } from "../localMoney";
 
 /** Estado de cuenta o cronograma de la lección, legible en un teléfono. */
-function LessonTable({ visual }: { visual: Visual }) {
+/** Lee la cifra tecleada como la espera la tabla: en dólares, o en la moneda del país. */
+function sameAmount(raw: string, answer: string, money?: ModuleMoney) {
+  const read = (text: string) =>
+    answer.includes("US$") || !money ? parseCents(cleanAmount(text)) : money.parse(text);
+  const value = read(raw);
+  return value !== null && value === read(answer);
+}
+
+function LessonTable({ visual, money, revealed = false }: { visual: Visual; money?: ModuleMoney; revealed?: boolean }) {
   const id = useId();
+  const fills = visual.rows.flatMap((r, i) => (r.fill ? [i] : []));
+  const [typed, setTyped] = useState<Record<number, string>>({});
+  const [done, setDone] = useState<number[]>([]);
+  const [note, setNote] = useState("");
+  const shown = (i: number) => revealed || done.includes(i);
+  function check(e: FormEvent) {
+    e.preventDefault();
+    const ok = fills.filter((i) => shown(i) || sameAmount(typed[i] ?? "", visual.rows[i].fill!.answer, money));
+    setDone(ok);
+    const missing = fills.find((i) => !ok.includes(i));
+    if (missing === undefined) setNote("✓ ¡Tabla completa! Ahora responde la pregunta.");
+    else {
+      const row = visual.rows[missing];
+      setNote(
+        (typed[missing]?.trim() ? `${row.cells[0]}: todavía no. ` : `Falta ${row.cells[0].toLowerCase()}. `) +
+          row.fill!.hint,
+      );
+      document.getElementById(`${id}-${missing}`)?.focus();
+    }
+  }
   const box = useRef<HTMLDivElement>(null);
   // Solo es una parada de foco si hay que desplazarla de lado para verla entera.
   const [scrolls, setScrolls] = useState(false);
@@ -30,7 +58,7 @@ function LessonTable({ visual }: { visual: Visual }) {
   const wide =
     visual.columns.length > 3 || (visual.columns.length > 2 && visual.rows.some((r) => r.cells.some((c) => c.length > 12)));
   const bars = visual.rows.some((r) => r.bar !== undefined);
-  return (
+  const table = (
     <div
       ref={box}
       className={"lesson-table" + (wide ? " is-wide" : "") + (scrolls ? " is-scrolling" : "")}
@@ -58,6 +86,22 @@ function LessonTable({ visual }: { visual: Visual }) {
                     <th key={j} scope="row">
                       {cell}
                     </th>
+                  ) : row.fill && j === row.cells.length - 1 && !shown(i) ? (
+                    <td key={j} className="fill-cell">
+                      <input
+                        id={`${id}-${i}`}
+                        inputMode="decimal"
+                        autoComplete="off"
+                        aria-label={`${row.cells[0]}, en ${row.fill.answer.includes("US$") ? "dólares" : money?.plural ?? "la moneda del caso"}`}
+                        placeholder="?"
+                        value={typed[i] ?? ""}
+                        onChange={(e) => setTyped({ ...typed, [i]: e.target.value })}
+                      />
+                    </td>
+                  ) : row.fill && j === row.cells.length - 1 ? (
+                    <td key={j} className="fill-cell is-done">
+                      {row.fill.answer} <span aria-hidden="true">✓</span>
+                    </td>
                   ) : (
                     <td key={j}>{cell}</td>
                   ),
@@ -79,6 +123,20 @@ function LessonTable({ visual }: { visual: Visual }) {
       </table>
     </div>
   );
+  if (!fills.length) return table;
+  const complete = fills.every(shown);
+  return (
+    <form className="fill-table" onSubmit={check} noValidate>
+      {table}
+      {!complete && (
+        <p className="small">Escribe las cifras que faltan, sin el símbolo, y comprueba. Puedes saltarlo y responder abajo.</p>
+      )}
+      {!complete && <button type="submit">Comprobar la tabla</button>}
+      <p role="status" className={complete && !revealed ? "lesson-solved" : undefined}>
+        {revealed ? "" : note}
+      </p>
+    </form>
+  );
 }
 
 function LessonWork({
@@ -86,7 +144,9 @@ function LessonWork({
   next,
   complete,
   linkText = "Completar y continuar",
+  money,
 }: {
+  money?: ModuleMoney;
   lesson: Lesson;
   next: string;
   complete?: () => void;
@@ -102,7 +162,9 @@ function LessonWork({
   return (
     <>
       <p className="course-scene">{lesson.scene}</p>
-      {lesson.visual && <LessonTable visual={lesson.visual} />}
+      {lesson.visual && (
+        <LessonTable key={lesson.visual.caption} visual={lesson.visual} money={money} revealed={explained} />
+      )}
       <h2>{lesson.check.prompt}</h2>
       {!explained && (
         <>
@@ -424,6 +486,7 @@ export function CourseRunner({
       )}
       {lesson ? (
         <LessonWork
+          money={money}
           lesson={lesson}
           complete={() => save(entry.prefix + "lesson-" + lessonNumber)}
           next={

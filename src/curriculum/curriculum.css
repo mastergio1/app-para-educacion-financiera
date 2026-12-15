@@ -279,3 +279,30 @@
   font-size: 1.6rem;
   white-space: nowrap;
 }
+
+/* Tabla para completar: la cifra se teclea en la celda, como en una hoja de cálculo. */
+.fill-table {
+  margin: 0 0 1rem;
+}
+.fill-table > button {
+  min-height: 44px;
+}
+.lesson-table td.fill-cell input {
+  width: 6.5rem;
+  min-height: 44px;
+  padding: 0.35rem 0.5rem;
+  font: inherit;
+  font-family: var(--mono);
+  text-align: right;
+  border: 2px dashed var(--ink);
+  border-radius: 6px;
+  background: #fff;
+}
+.lesson-table td.fill-cell input:focus {
+  border-style: solid;
+  outline: 2px solid var(--lime);
+  outline-offset: 1px;
+}
+.lesson-table td.fill-cell.is-done {
+  font-weight: 700;
+}

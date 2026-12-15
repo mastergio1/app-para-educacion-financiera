@@ -122,7 +122,7 @@ export function localizeNumeric(numeric: Numeric, m: ModuleMoney): Numeric {
 
 function visualTexts(lesson: Lesson) {
   return [
-    ...(lesson.visual ? [lesson.visual.caption, ...lesson.visual.columns, ...lesson.visual.rows.flatMap((r) => r.cells)] : []),
+    ...(lesson.visual ? [lesson.visual.caption, ...lesson.visual.columns, ...lesson.visual.rows.flatMap((r) => [...r.cells, ...(r.fill ? [r.fill.answer, r.fill.hint] : [])])] : []),
     ...(lesson.takeaway ? [lesson.takeaway.figure, lesson.takeaway.text] : []),
     ...(lesson.takeaway?.versus ? [lesson.takeaway.versus.figure, lesson.takeaway.versus.text] : []),
   ];
@@ -139,7 +139,11 @@ function localizeLesson(lesson: Lesson, base: ModuleMoney): Lesson {
       visual: {
         caption: t(lesson.visual.caption),
         columns: lesson.visual.columns.map(t),
-        rows: lesson.visual.rows.map((r) => ({ ...r, cells: r.cells.map(t) })),
+        rows: lesson.visual.rows.map((r) => ({
+          ...r,
+          cells: r.cells.map(t),
+          ...(r.fill && { fill: { answer: t(r.fill.answer), hint: t(r.fill.hint) } }),
+        })),
       },
     }),
     ...(lesson.takeaway && {

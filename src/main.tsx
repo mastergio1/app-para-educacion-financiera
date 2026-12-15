@@ -353,7 +353,9 @@ function App() {
       : before !== "1" && value === "1";
     if (isNew) {
       const { kind, label } = activityOf(key);
-      game.award(kind, label, {}, new Map([[key, value]]));
+      // El diagnóstico de cada módulo se responde una sola vez: cuenta como pregunta al primer intento.
+      const pilot = diagnosticKeys.has(key) ? { asked: 1, firstTry: value === "right" ? 1 : 0 } : {};
+      game.award(kind, label, pilot, new Map([[key, value]]));
     }
     const pending = pendingWrites.current;
     if (!pending.has(key)) pending.set(key, value);

@@ -58,6 +58,8 @@ import { today } from "./useGame.ts";
 import { seasonOf } from "./seasons.ts";
 import { installMode, onInstallChange, promptInstall } from "./firstRun.ts";
 import { challengeText, reminderIcs, whatsappLink } from "./social.ts";
+import { accuracyRange, exportCsv, minAsked, pilotMetrics } from "./metrics.ts";
+import type { Returned } from "./metrics.ts";
 import type { Game, Toast } from "./useGame.ts";
 import "./game.css";
 
@@ -768,6 +770,8 @@ export function MeScreen({ game, marks, titleRef }: { game: Game; marks: Marks; 
         </div>
       </section>
 
+      <PilotPanel game={game} day={day} />
+
       <section aria-labelledby="country-title">
         <h2 id="country-title">Mi país</h2>
         <p className="small">
@@ -777,6 +781,102 @@ export function MeScreen({ game, marks, titleRef }: { game: Game; marks: Marks; 
         <CountryPicker game={game} />
       </section>
     </article>
+  );
+}
+
+const yesNo = (value: Returned, pending: string) => (value === null ? pending : value ? "Sí" : "No");
+const percent = (value: number) => `${Math.round(value * 100)} %`;
+
+/**
+ * Métricas del piloto (propuesta, sección 7), calculadas en el teléfono. Sirven a quien
+ * acompaña un piloto en un aula o un grupo: cada persona copia o descarga su fila y se juntan
+ * en una hoja. No hay servidor ni seguimiento.
+ */
+function PilotPanel({ game, day }: { game: Game; day: string }) {
+  const m = pilotMetrics(game.state, day);
+  const [note, setNote] = useState("");
+  const csv = () => exportCsv(game.state, day);
+  async function copy() {
+    try {
+      await navigator.clipboard.writeText(csv());
+      setNote("Copiado. Pégalo en el mensaje o la hoja que te pidieron.");
+    } catch {
+      setNote("No se pudo copiar en este navegador. Usa «Descargar archivo».");
+    }
+  }
+  function download() {
+    const url = URL.createObjectURL(new Blob([csv()], { type: "text/csv" }));
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = "rubicon-piloto.csv";
+    a.click();
+    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+    setNote("Archivo descargado: rubicon-piloto.csv.");
+  }
+  const soon = m.daysSinceStart === null ? "Aún sin actividad" : "Todavía es pronto";
+  const rows: [string, string, string][] = [
+    ["Terminaste la primera lección", m.introDone ? "Sí" : "No", "Meta del piloto: 8 de cada 10"],
+    ["Volviste al día siguiente", yesNo(m.d1, soon), "Día 1"],
+    ["Volviste la segunda semana", yesNo(m.d7, soon), "Días 7 a 13"],
+    ["Volviste al mes", yesNo(m.d30, soon), "Días 30 a 36"],
+    ["Llegaste a 7 días de racha", m.reached7 ? "Sí" : `Mejor racha: ${m.bestStreak}`, "Meta: 1 de cada 4"],
+    [
+      "Aciertos al primer intento",
+      m.accuracy === null ? `${m.asked} de ${minAsked} preguntas` : `${percent(m.accuracy)} (${m.firstTry}/${m.asked})`,
+      `Lo sano: entre ${percent(accuracyRange[0])} y ${percent(accuracyRange[1])}`,
+    ],
+    [
+      "Protectores y descansos usados",
+      `${m.freezesUsed} + ${m.restUsed}`,
+      m.keptAfterSave === null
+        ? "Aún no se puede saber si ayudaron"
+        : m.keptAfterSave
+          ? "Una semana después seguías jugando"
+          : "Una semana después no habías vuelto",
+    ],
+  ];
+  return (
+    <section aria-labelledby="pilot-title">
+      <details className="pilot">
+        <summary>
+          <h2 id="pilot-title">Mis datos del piloto</h2>
+        </summary>
+        <p className="small">
+          Si usas Rubicon en un curso o un grupo de prueba, estos datos ayudan a mejorarla. Se calculan en este teléfono
+          y no salen de aquí salvo que tú los copies o descargues. El archivo no lleva tu nombre, ni fechas, ni tus
+          respuestas: solo estos conteos.
+        </p>
+        {m.band && (
+          <p className="small pilot-band">
+            {m.band === "alta"
+              ? "Aciertas casi todo: prueba retos más difíciles o el cofre semanal."
+              : m.band === "baja"
+                ? "Fallas bastante al primer intento: el repaso exprés te ayuda a fijarlo."
+                : "Tu nivel de aciertos está en el rango sano: aprendes sin aburrirte."}
+          </p>
+        )}
+        <dl className="pilot-list">
+          {rows.map(([label, value, hint]) => (
+            <div key={label}>
+              <dt>{label}</dt>
+              <dd>
+                <strong>{value}</strong>
+                <small>{hint}</small>
+              </dd>
+            </div>
+          ))}
+        </dl>
+        <div className="pills">
+          <button onClick={copy}>Copiar mis datos</button>
+          <button className="ghost" onClick={download}>
+            Descargar archivo
+          </button>
+        </div>
+        <p className="small" role="status">
+          {note}
+        </p>
+      </details>
+    </section>
   );
 }
 
@@ -1036,6 +1136,7 @@ export function RoundScreen({ game, mode, titleRef, marks }: { game: Game; mode:
       sortsRight: rightOf("sort") + rightOf("worth"),
     };
     const base = { right, total, retried: retries.length, fixed, duel };
+    const pilot = { asked: total, firstTry: right };
     // La personalización aparece una sola vez: en el cierre de la primera ronda.
     if (!game.state.onboarded) {
       setSetupAt(round);
@@ -1053,7 +1154,7 @@ export function RoundScreen({ game, mode, titleRef, marks }: { game: Game; mode:
         return next;
       });
       // Repasar cuenta para la racha aunque no se rescate ninguna tarjeta.
-      const reward = game.award("review", "Repaso exprés", { count: rescued, add }, undefined, true);
+      const reward = game.award("review", "Repaso exprés", { count: rescued, add, ...pilot }, undefined, true);
       setSummary({ ...base, passed: right === total, reward });
       return;
     }
@@ -1069,7 +1170,7 @@ export function RoundScreen({ game, mode, titleRef, marks }: { game: Game; mode:
       const reward = game.award(
         passed ? "season" : "practice",
         `Temporada: ${season.name}`,
-        { correct: right, perfect: right === total, add },
+        { correct: right, perfect: right === total, add, ...pilot },
         undefined,
         true,
       );
@@ -1083,7 +1184,7 @@ export function RoundScreen({ game, mode, titleRef, marks }: { game: Game; mode:
       const reward = game.award(
         passed ? "event" : "practice",
         "Evento del emprendimiento",
-        { correct: right, perfect: right === total, add },
+        { correct: right, perfect: right === total, add, ...pilot },
         undefined,
         true,
       );
@@ -1101,7 +1202,7 @@ export function RoundScreen({ game, mode, titleRef, marks }: { game: Game; mode:
       const reward = game.award(
         passed ? "chest" : "practice",
         "Cofre semanal",
-        { correct: right, perfect: right === total, add },
+        { correct: right, perfect: right === total, add, ...pilot },
         undefined,
         true,
       );
@@ -1113,7 +1214,7 @@ export function RoundScreen({ game, mode, titleRef, marks }: { game: Game; mode:
     const reward = game.award(
       first ? "daily" : "practice",
       formats[format].name,
-      { perfect: right === total, correct: right, add },
+      { perfect: right === total, correct: right, add, ...pilot },
       undefined,
       true,
     );

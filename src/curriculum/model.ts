@@ -12,6 +12,8 @@ export interface VisualRow {
   tone?: "total" | "limit" | "muted";
   /** Largo de la barra entre 0 y 1 (por ejemplo, ingreso del mes ÷ el mayor). */
   bar?: number;
+  /** La última celda se completa tecleando: la cifra esperada (con su moneda) y una pista si falla. */
+  fill?: { answer: string; hint: string };
 }
 /** Estado de cuenta, cronograma de cuotas o comparación, dibujado antes de la pregunta. */
 export interface Visual {

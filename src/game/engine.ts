@@ -82,6 +82,10 @@ export interface Counters {
   earlyActivities: number;
   freezesUsed: number;
   restUsed: number;
+  /** Preguntas contestadas por primera vez (sin contar la segunda oportunidad), para el piloto. */
+  asked: number;
+  /** De esas, las acertadas al primer intento. */
+  firstTry: number;
 }
 
 export interface ReviewCard {
@@ -183,6 +187,8 @@ export function emptyCounters(): Counters {
     earlyActivities: 0,
     freezesUsed: 0,
     restUsed: 0,
+    asked: 0,
+    firstTry: 0,
   };
 }
 
@@ -408,6 +414,9 @@ export interface ActivityDetail {
   correct?: number;
   /** Contadores adicionales a sumar. */
   add?: Partial<Counters>;
+  /** Preguntas de la actividad y aciertos al primer intento (métricas del piloto; no dan XP). */
+  asked?: number;
+  firstTry?: number;
 }
 
 export interface Reward {
@@ -507,6 +516,8 @@ export function record(
   if (kind === "event") counters.eventsDone++;
   if (kind === "season") counters.seasonRounds++;
   if (detail.hour !== undefined && detail.hour < 7) counters.earlyActivities++;
+  counters.asked += detail.asked ?? 0;
+  counters.firstTry += Math.min(detail.firstTry ?? 0, detail.asked ?? 0);
   for (const [key, value] of Object.entries(detail.add ?? {}))
     counters[key as keyof Counters] += value as number;
   counters.bestCalcStreak = Math.max(counters.bestCalcStreak, counters.calcStreak);

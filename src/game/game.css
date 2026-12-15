@@ -1260,3 +1260,53 @@
   align-items: center;
   min-height: 44px;
 }
+
+/* «Mis datos del piloto»: plegado, para no competir con la racha y los logros. */
+.pilot > summary {
+  cursor: pointer;
+  list-style: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  min-height: 2.75rem;
+}
+.pilot > summary::-webkit-details-marker {
+  display: none;
+}
+.pilot > summary::after {
+  content: "▾";
+  font-size: 1.1rem;
+}
+.pilot[open] > summary::after {
+  content: "▴";
+}
+.pilot > summary h2 {
+  margin: 0;
+}
+.pilot-list {
+  margin: 0.75rem 0 1rem;
+  border-top: 1px solid var(--line);
+}
+.pilot-list > div {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 0.75rem;
+  padding: 0.6rem 0;
+  border-bottom: 1px solid var(--line);
+}
+.pilot-list dt {
+  font-weight: 600;
+}
+.pilot-list dd {
+  margin: 0;
+  display: grid;
+  gap: 0.15rem;
+}
+.pilot-list dd small {
+  color: var(--muted, #5b6b62);
+}
+.pilot-band {
+  border-left: 3px solid var(--ink);
+  padding-left: 0.6rem;
+}
