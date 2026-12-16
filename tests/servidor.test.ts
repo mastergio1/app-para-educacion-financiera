@@ -20,31 +20,38 @@ import {
 } from "../src/game/communityRules.ts";
 
 const sub = (n: number) => ({
-  endpoint: `https://push.example.org/envio/${n}`,
+  endpoint: `https://fcm.googleapis.com/fcm/send/prueba-${n}`,
   keys: { p256dh: "B" + "a".repeat(86), auth: "c".repeat(22) },
 });
 
-async function start(opts: { now?: () => Date; anyDay?: boolean; rateLimit?: number; gone?: boolean } = {}) {
+async function start(
+  opts: { now?: () => Date; anyDay?: boolean; rateLimit?: number; gone?: boolean; trustProxy?: boolean; signupLimit?: number } = {},
+) {
   const store = openStore(":memory:");
   const sent: { target: PushTarget; notice: Notice }[] = [];
   const app = createApp({
     store,
     send: async (target, notice) => {
+      // Un servicio de avisos que nunca responde.
+      if (target.endpoint.includes("colgado")) return new Promise(() => {});
       sent.push({ target, notice });
       return opts.gone ? "gone" : "ok";
     },
     anyDay: opts.anyDay ?? true,
     now: opts.now,
     rateLimit: opts.rateLimit,
+    trustProxy: opts.trustProxy,
+    signupLimit: opts.signupLimit,
+    sendTimeoutMs: 200,
     vapidPublic: "clave-publica",
   });
   const server = createServer((req, res) => void app.handle(req, res));
   await new Promise<void>((r) => server.listen(0, "127.0.0.1", r));
   const base = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
-  async function call(method: string, path: string, body?: unknown, auth?: string) {
+  async function call(method: string, path: string, body?: unknown, auth?: string, extra: Record<string, string> = {}) {
     const res = await fetch(base + path, {
       method,
-      headers: { "content-type": "application/json", ...(auth ? { authorization: `Bearer ${auth}` } : {}) },
+      headers: { "content-type": "application/json", ...(auth ? { authorization: `Bearer ${auth}` } : {}), ...extra },
       body: body === undefined ? undefined : JSON.stringify(body),
     });
     const text = await res.text();
@@ -190,7 +197,7 @@ test("amistad por solicitud: nada se ve hasta aceptar; racha juntos, ánimo y qu
     assert.equal(sent.data.snapshot.friends.length, 0, "sin aceptar no hay amistad");
     assert.deepEqual(sent.data.snapshot.pending, [leo.code], "Ana ve el código pendiente, no el apodo de Leo");
     // Antes de aceptar, Ana no puede animar a Leo.
-    assert.equal((await s.call("POST", "/api/animar", { hoy: "2026-12-12", code: leo.code }, ana.auth)).status, 403);
+    assert.equal((await s.call("POST", "/api/animar", { hoy: "2026-12-12", code: leo.code }, ana.auth)).status, 404);
     const leoSees = await s.call("GET", "/api/comunidad?hoy=2026-12-12", undefined, leo.auth);
     assert.deepEqual(leoSees.data.requests, [{ code: ana.code, nick: "Colibrí Constante", country: "ve" }]);
     assert.equal((await s.call("POST", "/api/amigos/aceptar", { hoy: "2026-12-12", code: ana.code }, leo.auth)).status, 200);
@@ -221,7 +228,7 @@ test("amistad por solicitud: nada se ve hasta aceptar; racha juntos, ánimo y qu
     // Quitar amigo: desaparece para los dos.
     assert.equal((await s.call("DELETE", `/api/amigos/${leo.code}`, undefined, ana.auth)).status, 204);
     assert.equal((await s.call("GET", "/api/comunidad?hoy=2026-12-16", undefined, leo.auth)).data.friends.length, 0);
-    assert.equal((await s.call("POST", "/api/animar", { hoy: "2026-12-17", code: ana.code }, leo.auth)).status, 403);
+    assert.equal((await s.call("POST", "/api/animar", { hoy: "2026-12-17", code: ana.code }, leo.auth)).status, 404);
   } finally {
     await s.close();
   }
@@ -567,4 +574,155 @@ test("los archivos de texto viajan comprimidos y las rutas de la app caen en ind
   } finally {
     await new Promise<void>((r) => server.close(() => r()));
   }
+});
+
+test("los avisos solo van a servicios de los navegadores, nunca a direcciones internas", async () => {
+  const { isPushEndpoint } = await import("../server/app.ts");
+  assert.ok(isPushEndpoint("https://fcm.googleapis.com/fcm/send/abc"));
+  assert.ok(isPushEndpoint("https://updates.push.services.mozilla.com/wpush/v2/abc"));
+  assert.ok(isPushEndpoint("https://web.push.apple.com/QGx"));
+  assert.ok(isPushEndpoint("https://wns2-bl2p.notify.windows.com/w/?token=1"));
+  for (const bad of [
+    "https://127.0.0.1:5038/interno",
+    "https://localhost/x",
+    "https://fcm.googleapis.com:8443/x",
+    "https://usuario:clave@fcm.googleapis.com/x",
+    "https://fcm.googleapis.com.ataque.example/x",
+    "https://evilpush.apple.com.example/x",
+    "http://fcm.googleapis.com/x",
+  ])
+    assert.equal(isPushEndpoint(bad), false, bad);
+  const s = await start();
+  try {
+    const ana = await s.join("Colibrí Constante");
+    const r = await s.call(
+      "PUT",
+      "/api/avisos",
+      { hoy: "2026-12-15", subscription: { ...sub(1), endpoint: "https://127.0.0.1:5038/interno?admin=1" }, reminder: "19:00", tz: -240 },
+      ana.auth,
+    );
+    assert.equal(r.status, 400);
+  } finally {
+    await s.close();
+  }
+});
+
+test("un servicio de avisos colgado no frena los demás avisos ni la limpieza", async () => {
+  let clock = new Date("2026-12-15T23:05:00Z"); // 19:05 en Caracas
+  const s = await start({ now: () => clock });
+  try {
+    const malo = await s.join("Colibrí Constante");
+    await s.call(
+      "PUT",
+      "/api/avisos",
+      { hoy: "2026-12-15", subscription: { ...sub(9), endpoint: "https://fcm.googleapis.com/fcm/send/colgado" }, reminder: "19:00", tz: -240 },
+      malo.auth,
+    );
+    for (let i = 1; i <= 3; i++) {
+      const p = await s.join(nicknameOptions(Math.random, 10)[i]);
+      await s.call("PUT", "/api/avisos", { hoy: "2026-12-15", subscription: sub(i), reminder: "19:00", tz: -240 }, p.auth);
+    }
+    assert.equal(await s.app.remind(), 3);
+    // El colgado se reintenta en la próxima vuelta, que tampoco queda bloqueada.
+    clock = new Date("2026-12-15T23:10:00Z");
+    assert.equal(await s.app.remind(), 0);
+  } finally {
+    await s.close();
+  }
+});
+
+test("el aviso de las 23:00 sigue valiendo pasada la medianoche", async () => {
+  let clock = new Date("2026-12-16T03:30:00Z"); // 23:30 del 15 en Caracas
+  const s = await start({ now: () => clock });
+  try {
+    const ana = await s.join("Colibrí Constante");
+    await s.call("PUT", "/api/avisos", { hoy: "2026-12-15", subscription: sub(1), reminder: "23:00", tz: -240 }, ana.auth);
+    await s.call("POST", "/api/actividad", { hoy: "2026-12-15", days: [{ day: "2026-12-15", xp: 5 }] }, ana.auth);
+    clock = new Date("2026-12-16T04:30:00Z"); // 00:30 del 16: el aviso era del 15 y ya jugó
+    assert.equal(await s.app.remind(), 0);
+    clock = new Date("2026-12-17T04:30:00Z"); // 00:30 del 17: el 16 no jugó
+    assert.equal(await s.app.remind(), 1);
+  } finally {
+    await s.close();
+  }
+});
+
+test("detrás del proxy cuenta la dirección que agrega el proxy, no la que escribe el cliente", async () => {
+  const s = await start({ trustProxy: true, signupLimit: 3 });
+  try {
+    const statuses: number[] = [];
+    const nicks = nicknameOptions(Math.random, 5);
+    for (let i = 0; i < 5; i++) {
+      const r = await s.call(
+        "POST",
+        "/api/jugadores",
+        { nick: nicks[i], country: "ve", tz: -240, hoy: "2026-12-14" },
+        undefined,
+        { "x-forwarded-for": `10.0.0.${i}, 7.7.7.7`, "fly-client-ip": `10.9.9.${i}` },
+      );
+      statuses.push(r.status);
+    }
+    assert.deepEqual(statuses, [201, 201, 201, 429, 429]);
+  } finally {
+    await s.close();
+  }
+});
+
+test("animar, aceptar y bloquear no sirven para saber si un código existe", async () => {
+  const s = await start();
+  try {
+    const ana = await s.join("Colibrí Constante");
+    const leo = await s.join("Jaguar Valiente");
+    const ajeno = { status: 404, error: "No encontramos a esa persona entre tus amigos o solicitudes." };
+    for (const path of ["/api/animar", "/api/amigos/aceptar", "/api/amigos/bloquear"]) {
+      const existe = await s.call("POST", path, { hoy: "2026-12-14", code: leo.code }, ana.auth);
+      const inventado = await s.call("POST", path, { hoy: "2026-12-14", code: "AMIGO-ZZZZZZZZ" }, ana.auth);
+      assert.deepEqual({ status: existe.status, error: existe.data.error }, ajeno, path);
+      assert.deepEqual({ status: inventado.status, error: inventado.data.error }, ajeno, path);
+    }
+  } finally {
+    await s.close();
+  }
+});
+
+test("cambiar el código corta las solicitudes pendientes y la bandeja tiene tope", async () => {
+  const s = await start();
+  try {
+    const ana = await s.join("Colibrí Constante");
+    const leo = await s.join("Jaguar Valiente");
+    await s.call("POST", "/api/amigos", { hoy: "2026-12-14", code: ana.code }, leo.auth);
+    await s.call("POST", "/api/yo/codigo", { hoy: "2026-12-14" }, ana.auth);
+    const vista = await s.call("GET", "/api/comunidad?hoy=2026-12-14", undefined, leo.auth);
+    assert.deepEqual(vista.data.pending, []);
+    const nueva = (await s.call("GET", "/api/comunidad?hoy=2026-12-14", undefined, ana.auth)).data;
+    assert.equal(nueva.requests.length, 0);
+    const me = s.store.byCode(nueva.me.friendCode)!;
+    for (let i = 0; i < 35; i++) {
+      const p = s.store.createPlayer(`Perfil ${i}`, "ve", -240, "2026-12-14").player;
+      s.store.request(p.id, me.id, "2026-12-14");
+    }
+    assert.ok(s.store.incomingCount(me.id) >= 30);
+    const otro = await s.join(nicknameOptions(Math.random, 5).find((n) => n !== "Colibrí Constante" && n !== "Jaguar Valiente")!);
+    await s.call("POST", "/api/amigos", { hoy: "2026-12-14", code: nueva.me.friendCode }, otro.auth);
+    assert.equal(s.store.hasRequest(s.store.byCode(otro.code)!.id, me.id), false);
+  } finally {
+    await s.close();
+  }
+});
+
+test("una semana cerrada no recibe a nadie nuevo y los grupos no pasan de 15", async () => {
+  const store = openStore(":memory:");
+  const week = "2026-12-07";
+  const ids = Array.from({ length: 45 }, (_, i) => store.createPlayer(`P${i}`, "ve", -240, "2026-12-08").player.id);
+  for (const id of ids) store.recordDays(id, [{ day: "2026-12-08", xp: 10 }]);
+  for (const id of ids.slice(0, 30)) store.place(id, week, () => false);
+  // Se vacía el primer grupo: el nombre siguiente no repite el del segundo.
+  for (const id of ids.slice(0, 15)) store.remove(id);
+  for (const id of ids.slice(30)) store.place(id, week, () => false);
+  const sizes = store.db.prepare("select grp, count(*) as n from leagues where week = ? group by grp").all(week) as { n: number }[];
+  assert.ok(sizes.every((g) => g.n <= 15), JSON.stringify(sizes));
+  const tarde = store.createPlayer("Tarde", "ve", -240, "2026-12-13").player.id;
+  store.recordDays(tarde, [{ day: "2026-12-13", xp: 400 }]);
+  assert.equal(store.place(tarde, week, () => true), null);
+  store.close();
 });

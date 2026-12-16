@@ -50,8 +50,17 @@ export interface Options {
   rateLimit?: number;
   /** Perfiles nuevos por hora desde una misma dirección (un aula comparte la suya). */
   signupLimit?: number;
-  /** Detrás de un proxy (Render, Railway, Fly…): la dirección real viene en X-Forwarded-For. */
+  /**
+   * Detrás de un proxy (Ample, Render, Railway…): la dirección real es la que el proxy agrega al
+   * final de X-Forwarded-For. Las de antes las escribe el cliente y no cuentan.
+   */
   trustProxy?: boolean;
+  /** En Fly.io: el proxy fija Fly-Client-IP y se lee esa (solo si se corre allí). */
+  flyProxy?: boolean;
+  /** Tiempo máximo de un envío de aviso, en milisegundos (15 s por defecto). */
+  sendTimeoutMs?: number;
+  /** Hosts de servicios de avisos aceptados (por defecto, los de los navegadores). */
+  pushHosts?: readonly string[];
   /** Clave de las tareas programadas (POST /api/tareas): avisos y copia diaria. Sin clave, la ruta no existe. */
   jobToken?: string | null;
   /** Carpeta para la copia diaria de la base de datos. */
@@ -60,6 +69,7 @@ export interface Options {
 
 const maxFriends = 50;
 const maxRequestsPerDay = 20;
+const maxIncoming = 30;
 const maxMissesPerDay = 10;
 const maxBody = 16 * 1024;
 const countries = new Set(packs.map((p) => p.id));
@@ -93,6 +103,30 @@ const types: Record<string, string> = {
   ".txt": "text/plain; charset=utf-8",
   ".ico": "image/x-icon",
 };
+/** Envíos de avisos simultáneos como máximo. */
+const sendConcurrency = 20;
+/**
+ * Servicios de avisos de los navegadores: el servidor solo envía a estos hosts (nunca a una
+ * dirección interna que alguien registre como «suscripción»).
+ */
+export const pushHosts = [
+  "fcm.googleapis.com",
+  "updates.push.services.mozilla.com",
+  "web.push.apple.com",
+  ".push.apple.com",
+  ".notify.windows.com",
+];
+export function isPushEndpoint(endpoint: string, hosts: readonly string[] = pushHosts) {
+  let url: URL;
+  try {
+    url = new URL(endpoint);
+  } catch {
+    return false;
+  }
+  if (url.protocol !== "https:" || url.username || url.password || (url.port && url.port !== "443")) return false;
+  const host = url.hostname.toLowerCase();
+  return hosts.some((h) => (h.startsWith(".") ? host.endsWith(h) && host.length > h.length : host === h));
+}
 const compressible = new Set([".html", ".js", ".css", ".json", ".webmanifest", ".svg", ".txt", ".ico"]);
 const brotliAsync = promisify(brotliCompress);
 const gzipAsync = promisify(gzip);
@@ -147,10 +181,16 @@ export function createApp(options: Options) {
   const misses = new Map<string, number>();
 
   function clientIp(req: IncomingMessage) {
+    if (options.flyProxy) {
+      const fly = req.headers["fly-client-ip"];
+      const value = (Array.isArray(fly) ? fly[0] : fly)?.trim();
+      if (value) return value;
+    }
     if (options.trustProxy) {
-      const forwarded = req.headers["fly-client-ip"] ?? req.headers["x-forwarded-for"];
-      const first = (Array.isArray(forwarded) ? forwarded[0] : forwarded)?.split(",")[0]?.trim();
-      if (first) return first;
+      const forwarded = req.headers["x-forwarded-for"];
+      const list = (Array.isArray(forwarded) ? forwarded.join(",") : forwarded ?? "").split(",");
+      const last = list[list.length - 1]?.trim();
+      if (last) return last;
     }
     return req.socket.remoteAddress ?? "?";
   }
@@ -279,17 +319,25 @@ export function createApp(options: Options) {
       throw new HttpError(429, "Demasiados códigos que no existen hoy. Revisa el código con tu amigo y prueba mañana.");
     const other = store.byCode(code);
     if (!other) {
-      if (misses.size > 20000) misses.clear();
+      if (misses.size > 20000) {
+        // Se olvidan los días anteriores; vaciar todo dejaría volver a probar a quien ya agotó sus fallos.
+        for (const k of misses.keys()) if (!k.endsWith(`:${day}`)) misses.delete(k);
+        if (misses.size > 20000) for (const k of [...misses.keys()].slice(0, 5000)) if ((misses.get(k) ?? 0) < maxMissesPerDay) misses.delete(k);
+      }
       misses.set(key, (misses.get(key) ?? 0) + 1);
       throw new HttpError(404, "No encontramos ese código. Revisa que esté bien escrito.");
     }
     return other;
   }
 
-  /** Alguien con quien ya hay relación (amigo o solicitud): sin límite de fallos. */
-  function known(value: unknown) {
+  /**
+   * Alguien con quien ya hay relación (amigo o solicitud). Si no la hay, la respuesta es la misma
+   * exista o no el código: estas rutas no sirven para probar códigos al azar.
+   */
+  function known(me: Player, value: unknown, related: (other: Player) => boolean) {
     const other = store.byCode(codeFrom(value));
-    if (!other) throw new HttpError(404, "No encontramos ese código.");
+    if (!other || other.id === me.id || !related(other))
+      throw new HttpError(404, "No encontramos a esa persona entre tus amigos o solicitudes.");
     return other;
   }
 
@@ -302,6 +350,7 @@ export function createApp(options: Options) {
       typeof endpoint !== "string" ||
       endpoint.length > 600 ||
       !/^https:\/\/[^\s]+$/.test(endpoint) ||
+      !isPushEndpoint(endpoint, options.pushHosts ?? pushHosts) ||
       typeof p256dh !== "string" ||
       !/^[A-Za-z0-9_-]{40,120}={0,2}$/.test(p256dh) ||
       typeof auth !== "string" ||
@@ -313,7 +362,14 @@ export function createApp(options: Options) {
 
   async function deliver(p: Player, notice: Notice) {
     if (!p.endpoint || !p.p256dh || !p.auth) return false;
-    const result = await send({ endpoint: p.endpoint, keys: { p256dh: p.p256dh, auth: p.auth } }, notice);
+    // Tiempo máximo también aquí: un envío que nunca responde cuenta como fallido.
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const result = await Promise.race([
+      send({ endpoint: p.endpoint, keys: { p256dh: p.p256dh, auth: p.auth } }, notice),
+      new Promise<"error">((resolve) => {
+        timer = setTimeout(() => resolve("error"), options.sendTimeoutMs ?? 15_000);
+      }),
+    ]).finally(() => clearTimeout(timer));
     if (result === "gone") store.setPush(p.id, null);
     return result === "ok";
   }
@@ -420,7 +476,8 @@ export function createApp(options: Options) {
         if (store.requestsToday(me.id, day) >= maxRequestsPerDay)
           throw new HttpError(429, "Ya enviaste muchas solicitudes hoy. Prueba mañana.");
         // Si esa persona te bloqueó, la solicitud no le llega, pero no se te avisa.
-        if (!store.isBlocked(other.id, me.id)) store.request(me.id, other.id, day);
+        // Con la bandeja llena (30 pendientes) tampoco: así nadie la inunda con perfiles nuevos.
+        if (!store.isBlocked(other.id, me.id) && store.incomingCount(other.id) < maxIncoming) store.request(me.id, other.id, day);
       }
       return [200, { status, snapshot: snapshot(me, day) }];
     }
@@ -428,8 +485,7 @@ export function createApp(options: Options) {
     if (path === "/api/amigos/aceptar" && method === "POST") {
       const input = await body(req);
       const day = todayFrom(input.hoy);
-      const other = known(input.code);
-      if (!store.hasRequest(other.id, me.id)) throw new HttpError(404, "Esa solicitud ya no existe.");
+      const other = known(me, input.code, (o) => store.hasRequest(o.id, me.id));
       if (store.friendCount(me.id) >= maxFriends || store.friendCount(other.id) >= maxFriends)
         throw new HttpError(409, `Se pueden tener hasta ${maxFriends} amigos.`);
       store.befriend(me.id, other.id, day);
@@ -440,7 +496,7 @@ export function createApp(options: Options) {
     if (path === "/api/amigos/bloquear" && method === "POST") {
       const input = await body(req);
       const day = todayFrom(input.hoy);
-      store.block(me.id, known(input.code).id);
+      store.block(me.id, known(me, input.code, (o) => store.hasRequest(o.id, me.id) || store.isFriend(me.id, o.id)).id);
       return [200, snapshot(me, day)];
     }
 
@@ -455,8 +511,7 @@ export function createApp(options: Options) {
     if (path === "/api/animar" && method === "POST") {
       const input = await body(req);
       const day = todayFrom(input.hoy);
-      const other = known(input.code);
-      if (!store.isFriend(me.id, other.id)) throw new HttpError(403, "Solo puedes animar a tus amigos.");
+      const other = known(me, input.code, (o) => store.isFriend(me.id, o.id));
       if (store.activeOn(other.id, day)) throw new HttpError(409, "Ya jugó hoy: no hace falta darle ánimo.");
       if (!store.cheer(me.id, other.id, day)) throw new HttpError(429, "Ya le diste ánimo hoy. Mañana puedes volver a hacerlo.");
       // Como mucho un aviso de ánimo por día: los demás se ven en la app.
@@ -582,6 +637,8 @@ export function createApp(options: Options) {
         return;
       }
       res.setHeader("x-content-type-options", "nosniff");
+      // Detrás del proxy con HTTPS: el navegador no vuelve a intentar por HTTP.
+      if (options.trustProxy) res.setHeader("strict-transport-security", "max-age=15552000");
       res.setHeader("referrer-policy", "no-referrer");
       if (!url.pathname.startsWith("/api/")) {
         if (options.staticDir && (req.method === "GET" || req.method === "HEAD")) return await serveStatic(req, res, url);
@@ -634,27 +691,45 @@ export function createApp(options: Options) {
     reminding = true;
     try {
       const at = now();
-      let sentCount = 0;
+      // La limpieza va primero y aparte: un envío lento nunca la frena.
+      store.purge(dayOf(at));
+      const due: { p: Player; day: string; notice: Notice }[] = [];
       for (const p of store.withReminders()) {
         const local = new Date(at.getTime() + p.tz * 60000);
-        const day = local.toISOString().slice(0, 10);
         const minutes = local.getUTCHours() * 60 + local.getUTCMinutes();
         const [h, m] = p.reminder!.split(":").map(Number);
         const target = h * 60 + m;
-        if (minutes < target || minutes >= target + 180) continue;
+        // La ventana de 3 horas sigue pasada la medianoche (un aviso de las 23:00 vale hasta las 02:00).
+        const late = (minutes - target + 1440) % 1440;
+        if (late >= 180) continue;
+        const today = local.toISOString().slice(0, 10);
+        const day = minutes >= target ? today : addDays(today, -1);
         if (store.activeOn(p.id, day)) continue;
         if (!store.markSent(p.id, day, "recordatorio")) continue;
         const streak = streakOf(p, day);
-        const ok = await deliver(p, {
-          title: streak > 0 ? `🔥 Tu racha de ${streak} ${streak === 1 ? "día" : "días"} te espera` : "🔥 Tu reto de hoy te espera",
-          body: streak > 0 ? "Un reto de 1 minuto la mantiene viva." : "Un reto de 1 minuto y empiezas tu racha.",
-          url: "./#reto",
-          tag: "recordatorio",
+        due.push({
+          p,
+          day,
+          notice: {
+            title: streak > 0 ? `🔥 Tu racha de ${streak} ${streak === 1 ? "día" : "días"} te espera` : "🔥 Tu reto de hoy te espera",
+            body: streak > 0 ? "Un reto de 1 minuto la mantiene viva." : "Un reto de 1 minuto y empiezas tu racha.",
+            url: "./#reto",
+            tag: "recordatorio",
+          },
         });
-        if (ok) sentCount++;
-        else store.unmarkSent(p.id, day, "recordatorio");
       }
-      store.purge(dayOf(at));
+      // Varios envíos a la vez (cada uno con tiempo máximo en el emisor): uno colgado no frena al resto.
+      let sentCount = 0;
+      let next = 0;
+      const worker = async () => {
+        while (next < due.length) {
+          const job = due[next++];
+          const ok = await deliver(job.p, job.notice).catch(() => false);
+          if (ok) sentCount++;
+          else store.unmarkSent(job.p.id, job.day, "recordatorio");
+        }
+      };
+      await Promise.all(Array.from({ length: Math.min(sendConcurrency, due.length) }, worker));
       return sentCount;
     } finally {
       reminding = false;

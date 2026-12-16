@@ -225,7 +225,7 @@ Dos agentes revisores recorrieron la app en un teléfono simulado de 390 × 844 
 Hubo tres probadores automáticos:
 - una estudiante de 14 años con un emprendedor colombiano (recorrido completo en 320, 360 y 390 px y en horizontal, con días simulados);
 - una auditoría técnica y de accesibilidad (axe, teclado, estado dañado y red lenta);
-- pruebas de carga y abuso del servidor.
+- pruebas de carga y abuso del servidor (3000 y 20 000 jugadores, SSRF, enumeración de códigos, relojes falsos, `kill -9`).
 
 | Hallazgo | Gravedad | Qué se hizo | Prueba que lo cuida |
 | --- | --- | --- | --- |
@@ -246,6 +246,15 @@ Hubo tres probadores automáticos:
 | Textos: «1 días», «quedan 1 día», «financiación», clase «AULA-X · AULA-X», título del módulo 08, «Ordenado» repetido, insignia del mes, cofre fallido que celebraba | Baja | Corregidos | `juego.spec.ts` |
 | Barra de nivel sin rol, aviso de recompensa que ocultaba su contenido y duraba 3,2 s, mismo título en todas las pantallas, 401 al salir de la comunidad | Baja | `role="progressbar"`, el aviso dura 5 s y se lee completo, título por pantalla, sin pedidos sin perfil | revisión manual |
 
+| Un servicio de avisos que no responde dejaba colgados todos los avisos y la limpieza | Bloqueante | Tiempo máximo por envío, 20 envíos a la vez y la limpieza antes de los envíos | `servidor.test.ts`: «un servicio de avisos colgado…» |
+| SSRF: el servidor enviaba avisos a cualquier URL https | Alta | Solo hosts de servicios de los navegadores, puerto 443 y sin credenciales | `servidor.test.ts`: «los avisos solo van a servicios…» |
+| La IP se falsificaba con `X-Forwarded-For` o `Fly-Client-IP` | Alta | Se usa la que agrega el proxy al final; `Fly-Client-IP` solo en Fly | `servidor.test.ts`: «detrás del proxy…» |
+| El tope de códigos fallidos se saltaba con animar, aceptar o bloquear | Alta | Misma respuesta exista o no el código, y el contador no se vacía de golpe | `servidor.test.ts`: «animar, aceptar y bloquear…» |
+| Una liga cerrada se reabría; un grupo podía pasar de 15 | Media | No se coloca a nadie en una semana cerrada, lo cerrado no se reescribe y los nombres de grupo no se repiten | `servidor.test.ts`: «una semana cerrada…» |
+| Bandeja de solicitudes sin tope; el código nuevo le aparecía a quien ya había pedido | Media | Tope de 30 y cambiar el código borra las pendientes | `servidor.test.ts`: «cambiar el código…» |
+| Purga lenta, dos procesos con 41 % de errores, conexiones lentas de 5 min | Media | Índices, `busy_timeout`, transacciones inmediatas y tiempos máximos de conexión | carga medida del probador |
+| El aviso de las 23:00 se cortaba a medianoche | Baja | La ventana de 3 horas sigue el día siguiente | `servidor.test.ts` |
+
 **Pendientes (decisiones de diseño o trabajo mayor):**
 - Monedas mezcladas según el país (módulos 02, 07, 13 y 20 solo en US$) y tasas distintas entre el laboratorio y el resto.
 - Un emprendimiento de comida o puesto callejero.
@@ -256,5 +265,7 @@ Hubo tres probadores automáticos:
 - Elementos fijos que tapan contenido en horizontal.
 - Dividir el paquete de JavaScript (639 KB, ~326 KB se pueden cargar después).
 - Emojis dentro de las etiquetas de botones.
-- Que `TRUST_PROXY` lea la IP real del proxy de Ample en vez de la primera de `x-forwarded-for`.
+- Confirmar con Ample que su proxy agrega la IP real al final de `X-Forwarded-For`.
+- Avisos con la zona IANA (hoy el cambio de hora corre el aviso una hora hasta que la persona abre la app).
+- Que un bloqueado no note el bloqueo (hoy su solicitud desaparece de «pendientes»).
 - Copias de seguridad fuera del mismo disco.

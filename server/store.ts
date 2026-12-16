@@ -135,8 +135,22 @@ function randomCode() {
 
 export function openStore(path: string) {
   const db = new DatabaseSync(path);
-  db.exec("pragma foreign_keys = on; pragma journal_mode = wal;");
+  // Si otro proceso escribe (por ejemplo, la versión nueva arrancando junto a la vieja), espera hasta 5 s.
+  db.exec("pragma busy_timeout = 5000; pragma foreign_keys = on; pragma journal_mode = wal;");
   db.exec(schema);
+  // Índices para borrar en cascada y limpiar por fecha sin recorrer tablas enteras.
+  db.exec(`
+    create index if not exists friends_b on friends (b);
+    create index if not exists requests_receiver on requests (receiver);
+    create index if not exists requests_day on requests (day);
+    create index if not exists blocks_blocked on blocks (blocked);
+    create index if not exists leagues_player on leagues (player);
+    create index if not exists cheers_receiver on cheers (receiver);
+    create index if not exists cheers_day on cheers (day);
+    create index if not exists sent_day on sent (day);
+    create index if not exists days_day on days (day);
+    create index if not exists players_last_seen on players (last_seen);
+  `);
 
   const q = {
     player: db.prepare("select * from players where id = ?"),
@@ -157,7 +171,12 @@ export function openStore(path: string) {
     openGroup: db.prepare(
       "select grp, count(*) as n from leagues where week = ? and tier = ? group by grp having n < ? order by grp limit 1",
     ),
-    groupCount: db.prepare("select count(distinct grp) as n from leagues where week = ? and tier = ?"),
+    // El número más alto en uso (no la cantidad): si un grupo del medio se vacía, su nombre no se repite.
+    groupCount: db.prepare(
+      "select coalesce(max(cast(substr(grp, instr(grp, '-') + 1) as integer)), 0) as n from leagues where week = ? and tier = ?",
+    ),
+    incomingCount: db.prepare("select count(*) as n from requests where receiver = ?"),
+    dropIncoming: db.prepare("delete from requests where receiver = ?"),
     insertLeague: db.prepare("insert into leagues (week, player, tier, grp) values (?, ?, ?, ?)"),
     groupMembers: db.prepare(
       "select l.rowid as joined, l.tier, l.final_xp, l.final_rank, l.final_size, l.move, p.id, p.nick, p.country from leagues l join players p on p.id = l.player where l.week = ? and l.grp = ?",
@@ -200,7 +219,7 @@ export function openStore(path: string) {
   };
 
   function transaction(fn: () => void) {
-    db.exec("begin");
+    db.exec("begin immediate");
     try {
       fn();
       db.exec("commit");
@@ -300,6 +319,8 @@ export function openStore(path: string) {
     const scored = list.filter((r) => r.xp > 0);
     transaction(() => {
       for (const r of list) {
+        // Lo que ya quedó guardado no se reescribe.
+        if (r.final_rank !== null) continue;
         const rank = r.xp > 0 ? r.rank : 0;
         const move = rank ? leagueMove(rank, scored.length, r.tier) : "stay";
         q.setFinal.run(r.xp, rank, scored.length, move, week, r.id);
@@ -326,9 +347,12 @@ export function openStore(path: string) {
    * Coloca a alguien en un grupo de la semana, en la liga que le toca por su última semana jugada.
    * Si esa semana todavía no cerró para todos (`closed` dice que no), espera: devuelve null.
    */
-  function place(id: string, week: string, closed: (week: string) => boolean = () => true) {
+  function place(id: string, week: string, closedFn?: (week: string) => boolean) {
     const current = q.league.get(week, id) as { tier: number; grp: string } | undefined;
     if (current) return current;
+    // A una semana ya cerrada no entra nadie: su resultado no cambia.
+    if (closedFn?.(week)) return null;
+    const closed = closedFn ?? (() => true);
     let tier = 0;
     const last = q.lastLeague.get(id, week) as { week: string; tier: number } | undefined;
     if (last) {
@@ -336,9 +360,12 @@ export function openStore(path: string) {
       if (!result) return null;
       tier = nextTier(result.tier, result.move);
     }
-    const open = q.openGroup.get(week, tier, groupSize) as { grp: string } | undefined;
-    const grp = open?.grp ?? `${tier}-${(q.groupCount.get(week, tier) as { n: number }).n + 1}`;
-    q.insertLeague.run(week, id, tier, grp);
+    let grp = "";
+    transaction(() => {
+      const open = q.openGroup.get(week, tier, groupSize) as { grp: string } | undefined;
+      grp = open?.grp ?? `${tier}-${(q.groupCount.get(week, tier) as { n: number }).n + 1}`;
+      q.insertLeague.run(week, id, tier, grp);
+    });
     return { tier, grp };
   }
 
@@ -350,7 +377,14 @@ export function openStore(path: string) {
     createPlayer,
     update,
     setPush,
-    rotateCode: (id: string) => update(id, { friend_code: freeCode() }),
+    // Un código nuevo corta también las solicitudes pendientes que llegaron con el anterior.
+    rotateCode(id: string) {
+      transaction(() => {
+        update(id, { friend_code: freeCode() });
+        q.dropIncoming.run(id);
+      });
+    },
+    incomingCount: (id: string) => (q.incomingCount.get(id) as { n: number }).n,
     days: (id: string, from: string) => (q.days.all(id, from) as { day: string }[]).map((r) => r.day),
     recordDays(id: string, list: { day: string; xp: number }[]) {
       transaction(() => {

@@ -52,14 +52,14 @@ Así el mismo servidor sirve la app y la comunidad en `/api`, en un solo dominio
 | `STATIC_DIR` | Carpeta de la app construida con `npm run build:comunidad` | — (solo API) |
 | `ALLOWED_ORIGINS` | Dominios de la app si se sirve aparte (separados por comas) | — |
 | `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT` | Avisos | sin avisos |
-| `TRUST_PROXY=1` | Detrás de Render, Railway, Fly u otro proxy: toma la dirección real del cliente de `X-Forwarded-For` (o `Fly-Client-IP`) | apagado |
+| `TRUST_PROXY=1` | Detrás de Ample, Render, Railway u otro proxy: toma la dirección que el proxy agrega **al final** de `X-Forwarded-For` (las anteriores las escribe el cliente) y envía `Strict-Transport-Security`. En Fly.io (`FLY_APP_NAME` presente) usa `Fly-Client-IP` | apagado |
 | `ANY_DAY=1` | Acepta cualquier fecha de «hoy» (pruebas y demostraciones con `?hoy=`) | apagado |
 
 Si la app se publica en otro dominio (por ejemplo un hosting estático), constrúyela con `VITE_API_URL=https://api.tu-dominio/api npm run build` y pon ese dominio en `ALLOWED_ORIGINS`.
 
 ### Dónde alojarlo
 
-Cualquier servicio que corra Node con disco persistente: un VPS pequeño, Render, Railway o Fly.io (con volumen). Para el piloto alcanza la opción más pequeña: SQLite aguanta miles de personas en un solo proceso. Haz copia diaria del archivo `comunidad.db` (por ejemplo con `sqlite3 comunidad.db ".backup copia.db"`).
+Cualquier servicio que corra Node con disco persistente: un VPS pequeño, Render, Railway o Fly.io (con volumen). Para el piloto alcanza la opción más pequeña: SQLite aguanta miles de personas en un solo proceso. Haz copia diaria con `POST /api/tareas` y `BACKUP_DIR` (usa `VACUUM INTO`, consistente con el servidor en marcha). No copies solo el `.db` con `cp` en caliente: lo que está en el WAL se pierde. **Corre una sola instancia por base**: si un despliegue arranca la versión nueva junto a la vieja, `busy_timeout` las hace esperar unos segundos en vez de fallar, pero no está pensado para dos procesos permanentes.
 
 ### Beta en Ample
 
@@ -91,3 +91,13 @@ Las copias quedan en el mismo disco: protegen de un error, no de perder el disco
 - Términos y política de privacidad (el público incluye menores: revisar la ley de protección de datos de cada país donde se lance).
 - Correo real en `VAPID_SUBJECT`, dominio con HTTPS y copias de seguridad automáticas.
 - Prueba de carga con el número de personas esperado y monitoreo de errores.
+
+### Defensas agregadas tras las pruebas de carga y abuso
+
+- **Avisos:** solo se aceptan suscripciones de servicios de los navegadores (FCM, Mozilla, Apple y Windows), por HTTPS en el puerto 443 y sin credenciales en la URL. Cada envío tiene un tiempo máximo de 10 s en `web-push` y de 15 s en la app. Salen 20 a la vez, así que un servicio colgado no frena a los demás. La limpieza corre antes de los envíos.
+- **Códigos de amigo:** animar, aceptar y bloquear responden lo mismo exista o no el código («No encontramos a esa persona entre tus amigos o solicitudes»). El contador de 10 fallos por día ya no se vacía de golpe.
+- **Solicitudes:** como máximo 30 pendientes por persona. Cambiar el código borra las que llegaron con el anterior.
+- **Ligas:** a una semana cerrada no entra nadie. Lo ya cerrado no se reescribe. Los nombres de grupo no se repiten aunque se vacíe uno, y la colocación va en una transacción.
+- **Base de datos:** índices para los borrados en cascada y la limpieza por fecha (con 20 000 perfiles la purga tardaba 34 s), más `busy_timeout` de 5 s.
+- **Conexiones:** 10 s para las cabeceras y 15 s por petición, hasta 2000 conexiones, y al apagar se cortan las que sigan abiertas a los 10 s.
+- **Carga medida:** con 3000 jugadores y 200 peticiones simultáneas no hubo errores, a unas 970 peticiones por segundo (p95 214 ms y 156 MB de memoria).

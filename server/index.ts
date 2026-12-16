@@ -51,7 +51,8 @@ else console.warn("Sin claves VAPID: los avisos están desactivados (npm run ser
 const send: Sender = async (target, notice) => {
   if (!vapidReady) return "error";
   try {
-    await webpush.sendNotification(target, JSON.stringify(notice), { TTL: 6 * 3600, urgency: "normal" });
+    // Con tiempo máximo: un servicio de avisos que no responde no deja colgados los demás envíos.
+    await webpush.sendNotification(target, JSON.stringify(notice), { TTL: 6 * 3600, urgency: "normal", timeout: 10_000 });
     return "ok";
   } catch (error) {
     const status = (error as { statusCode?: number }).statusCode;
@@ -68,17 +69,24 @@ const app = createApp({
   staticDir: env.STATIC_DIR ? resolve(env.STATIC_DIR) : undefined,
   vapidPublic: vapidReady ? vapidPublic : null,
   trustProxy: env.TRUST_PROXY === "1",
+  flyProxy: Boolean(env.FLY_APP_NAME),
   jobToken: env.JOB_TOKEN || env.AMPLE_JOB_TOKEN || null,
   backupDir: env.BACKUP_DIR ? resolve(env.BACKUP_DIR) : null,
 });
 
 const server = createServer((req, res) => {
   app.handle(req, res).catch((error) => {
-    console.error(error);
+    // Un cliente que corta la conexión no es un error del servidor: no llena el registro.
+    const aborted = (error as { code?: string }).code === "ECONNRESET" || (error as Error).message === "aborted";
+    if (!aborted) console.error(error);
     if (!res.headersSent) res.writeHead(500);
     res.end();
   });
 });
+// Pedidos lentos a propósito no retienen conexiones: 10 s para las cabeceras y 15 s en total.
+server.headersTimeout = 10_000;
+server.requestTimeout = 15_000;
+server.maxConnections = 2000;
 server.listen(port, env.HOST ?? "0.0.0.0", () => console.log(`Comunidad de Rubicon en http://localhost:${port}`));
 
 // Revisa los avisos diarios cada 5 minutos.
@@ -90,6 +98,13 @@ function stop() {
     store.close();
     process.exit(0);
   });
+  server.closeIdleConnections();
+  // Si una conexión no termina, se corta a los 10 s; la base (WAL) queda consistente igual.
+  setTimeout(() => {
+    server.closeAllConnections();
+    store.close();
+    process.exit(0);
+  }, 10_000).unref();
 }
 process.on("SIGTERM", stop);
 process.on("SIGINT", stop);
