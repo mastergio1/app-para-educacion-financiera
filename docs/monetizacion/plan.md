@@ -1,114 +1,128 @@
-# Plan de monetización de Rubicon Educación
+# Plan para implementar Rubicon Plus
 
-Diciembre de 2026. Se basa en tres investigaciones, con fuentes y fechas en esta carpeta:
-[modelos.md](modelos.md) (apps comparables), [venezuela.md](venezuela.md) (mercado y pagos) e [institucional.md](institucional.md) (colegios, bancos y ONG).
-Los precios son hipótesis para probar, no datos de mercado.
+Diciembre de 2026. Qué beneficios extra trae Plus, cómo se construyen en esta app y cómo se activa el pago.
+Las investigaciones de respaldo están en [modelos.md](modelos.md) y [venezuela.md](venezuela.md).
 
-## 1. Lo que dice la investigación, en seis frases
+## 1. La regla de partida
 
-1. Las apps que funcionan dejan **todo el temario gratis** y cobran profundidad, herramientas o comodidad (Duolingo, Khan Academy, Sololearn). Cobrar el temario rompería la promesa de Rubicon y la confianza de padres y docentes.
-2. De cada 100 personas que prueban una app freemium, pagan **entre 1 y 4** (la mediana es 2,1 %). Duolingo llega al 8,6 %, pero es una excepción.
-3. En educación financiera para jóvenes, **quien paga es un adulto o una institución**: el padre (Greenlight, Acorns Early) o un banco que patrocina (EVERFI, Zogo, Banzai). Ninguna app solo educativa vive de que el joven pague.
-4. En Venezuela **ningún actor** combina juego, laboratorios con dinero ficticio, contexto en bolívares, noticias con fuentes, contenido para 14-17 años y modo aula. Los bancos dan charlas o portales viejos y casi ninguno mide resultados. Esa es la ventaja de calidad.
-5. Los venezolanos sí pagan suscripciones en dólares (Netflix desde US$3,99; Spotify estudiante US$3,49), pero el ingreso es bajo (asalariado privado ≈ US$230/mes) y **no hay cobro recurrente sencillo**. Stripe y Paddle no operan; pago móvil, Zelle y Cashea no renuevan solos.
-6. Por eso **el ingreso principal tiene que venir de colegios y patrocinadores**, y Plus debe ser un complemento con contenido real, no la base del negocio.
+Todo lo que se necesita para **aprender** sigue gratis: los 24 módulos, los niveles, el test, el reto del día, las ligas, los laboratorios básicos y El Pulso.
+Plus vende **profundidad y herramientas para tu vida real**, no el temario. Así lo hacen las apps que funcionan (Duolingo, Khan Academy, Sololearn), y cuidamos la confianza de padres y docentes.
 
-## 2. Los planes propuestos
+Nunca va en Plus:
+- ventaja en las ligas;
+- protectores de racha comprados;
+- vidas que se acaban;
+- anuncios en la versión gratis.
 
-### Gratis, para siempre (lo que ya existe, sin recortes)
+## 2. Los beneficios de Plus
 
-- Los 24 módulos, los 5 niveles, el test de ubicación y las pruebas para saltar niveles.
-- Reto del día, repaso, cofre, temporadas, racha, ligas y amigos.
-- Laboratorios básicos (banco, tasas, devaluación, Radar de Carteras básico).
-- El Pulso diario y el resumen dominical de «Empresa bajo la lupa».
-- Modo aula básico para docentes y certificado del temario fundamental.
-- **Sin anuncios, sin vidas que se acaban y sin pagar para ganar en las ligas.**
+### A. «Mis finanzas»: tus números reales (el beneficio principal)
 
-### Plus (lo que hay que construir)
+Lo que aprendes en los módulos, aplicado a tu propio dinero. Los datos quedan **solo en el teléfono**.
 
-Para quien quiere ir más allá: adultos, jóvenes con apoyo del representante y estudiantes universitarios. Tres bloques con valor real:
-
-| Bloque | Qué incluye | Base que ya existe |
+| Herramienta | Qué hace | Se apoya en |
 |---|---|---|
-| **Mis finanzas** | Herramientas con datos propios, guardados solo en el teléfono: presupuesto en Bs y US$ con la tasa del día, metas reales, plan para deudas y fondo de emergencia, alertas de vencimientos. | Módulos de saldos, compromisos, metas e imprevistos. |
-| **Investigación** | «Empresa bajo la lupa» completo cada domingo (estados financieros, riesgos y preguntas abiertas), biblioteca de informes anteriores y El Pulso ampliado. | Informe de muestra sobre MercadoLibre. |
-| **Laboratorios avanzados** | Radar de Carteras de siete dimensiones, simulador de tarjeta y préstamos, proyección con inflación, escenarios de El Enjambre. | Radar básico, laboratorios de tasas y devaluación. |
+| **Mi presupuesto en Bs y US$** | Ingresos y gastos del mes en las dos monedas, con la tasa que tú anotas. Muestra lo libre de verdad y avisa cuando un gasto se come el margen. | Módulos 1, 2 y 3 (`ledger.ts`, `commitments.ts`) |
+| **Mis metas** | Metas reales con aporte semanal, avance y aviso para apartar el dinero. Muestra cuánto pierde la meta con la inflación si se guarda en bolívares. | Módulos 7 y 10 (`SavingsModule`), avisos del servidor |
+| **Mi plan de deudas** | Ordena tus deudas y compara pagar primero la más cara o la más pequeña, con la fecha en que terminas. | Módulo 4 (deudas) |
+| **Mi fondo de emergencia** | Cuántos meses te cubre tu reserva y cuánto falta para llegar a 3. | Módulo 8 (`ReserveModule`) |
+| **Exportar** | Tu presupuesto en PDF o CSV para compartir con tu familia. | — |
 
-Más adelante: tutor con IA con cuota, solo si su costo y su seguridad para menores quedan resueltos.
+### B. «Empresa bajo la lupa» completa
 
-### Familiar
+- **Cada domingo, el informe completo:** cómo gana dinero la empresa, sus estados financieros, sus riesgos y las preguntas abiertas, con enlace al documento original.
+- **Archivo** con todos los informes anteriores y un buscador.
+- Gratis sigue el resumen corto del domingo.
 
-Plus para hasta 4 personas y un **panel para el representante**: avance de cada hijo, nivel, racha y temas pendientes, sin ver las respuestas. El representante es quien paga.
+Base que ya existe: el informe de muestra sobre MercadoLibre (`CompanyReport.tsx`, `companyReport.ts`) y el flujo de aprobación editorial de El Pulso.
 
-### Docente
+### C. Laboratorios avanzados
 
-El modo aula sigue **gratis**. Así cada docente trae a su grupo y abre la puerta a la venta institucional.
-
-### Institucional (la fuente principal de ingresos)
-
-| Paquete | Para quién | Qué recibe | Precio de partida |
-|---|---|---|---|
-| **Colegio Pro** | Colegios privados y redes | Plus para todos los alumnos, panel docente con resultados por nivel, test de entrada y de salida, informes para padres, certificados con el nombre del colegio y soporte. | US$4-6 por alumno al año (mínimo US$150-300 por colegio). |
-| **Aliado patrocinador** | Bancos y fintech | Financia el acceso de colegios públicos o subsidiados. Recibe mención en la app (sin publicidad de productos), un informe de impacto con datos agregados y certificados co-firmados. | Piloto US$1.500-3.000; regional US$10.000-30.000; nacional US$40.000-80.000. |
-| **Proyecto con evaluación** | ONG y organismos (UNICEF, CAF, BID) | Programa medido con test de entrada y salida, como piden sus convocatorias. | US$0,5-2 por alumno o proyectos de US$5.000-25.000. |
-
-Una cuenta rápida muestra por qué: con 10.000 usuarios activos al mes y un 2 % en Plus, entran unos US$500 al mes. Un solo piloto con un banco equivale a 3-6 meses de eso.
-
-## 3. Precios de Plus
-
-| Mercado | Mensual | Anual | Familiar |
-|---|---|---|---|
-| **Venezuela** | US$2,99 (se cobra en Bs a la tasa BCV del día) | US$19,99 (≈ US$1,67 al mes) | US$4,99 al mes |
-| Colombia, México, Perú, Chile | US$3,99-4,99 en moneda local (por ejemplo COP 14.900, MXN 79, S/ 14,90) | Unos 8 meses del mensual | Unos 1,7 veces el individual |
-| Argentina | US$2,99 | US$19,99 | US$4,99 |
-
-- El **anual va destacado**: renueva el 83 % frente al 39 % del mensual, y en Venezuela evita cobrar cada mes.
-- Hay **descuento estudiantil** con correo de universidad o código del colegio.
-- **Prueba de 7 días** sin pedir medio de pago.
-
-## 4. Cómo cobrar
-
-1. **Etapa 1: períodos prepagados** (mensual, trimestral, anual).
-   - Pago móvil con verificación automática (por ejemplo Pabilo), transferencia en Bs, Zelle y Binance Pay solo para adultos.
-   - El anual se puede pagar en cuotas con Cashea.
-   - Cobrar en bolívares le ahorra al cliente el IGTF del 3 %.
-2. **Etapa 2: códigos prepagados**, que venden colegios, aliados o tiendas. También sirven para regalar Plus.
-3. **Etapa 3: Google Play** (la PWA empaquetada como app de Android) para el cobro recurrente real, que sí admite comerciantes venezolanos. Se evalúa cuando haya volumen, porque cobra comisión.
-4. En la región: una pasarela con tarjeta (Mercado Pago o similar) a nombre de una empresa fuera de Venezuela, si se crea.
-
-Reglas que no se negocian:
-- **Paga siempre un adulto**: los menores de 18 ven «Pídele a tu representante» y un enlace para él.
-- Nada de pagar dentro de una ronda ni de ofertas con cuenta regresiva para menores.
-
-## 5. Reglas éticas con patrocinadores (por tratarse de menores)
-
-- Sin publicidad de productos ni de crédito dentro de la app. El patrocinador aparece como «Con el apoyo de…», no como anunciante.
-- El patrocinador recibe **solo datos agregados**, nunca de grupos de menos de 10 alumnos y nunca nombres. Los alumnos usan apodos.
-- Un **comité editorial independiente** aprueba el contenido; el patrocinador no lo edita.
-- **Lista de sectores excluidos**: apuestas, préstamos de alto costo y criptomonedas especulativas como marca visible. Cashea o Binance solo podrían aportar a un fondo común sin marca.
-- Sin rastreadores publicitarios en ningún plan.
-
-## 6. Fases
-
-| Fase | Qué se hace | Cuándo |
+| Laboratorio | Qué agrega | Base que ya existe |
 |---|---|---|
-| **0. Página honesta y lista de espera** | Rehacer «Planes»: «Gratis para siempre» con todo lo que incluye, «Plus · próximamente» con sus tres bloques y un botón «Avísame», una encuesta de cuánto pagaría cada quien y una sección «Para colegios y aliados» con formulario de contacto. No se cobra nada. | Ya, en la beta |
-| **1. Piloto institucional** | Un colegio privado de prueba y un banco o fundación con el paquete piloto. Medir con el test de ubicación como prueba de entrada y salida. Ese informe es el argumento de venta. | Primer trimestre de 2027 |
-| **2. Plus versión 1** | Construir «Mis finanzas» y la serie semanal de «Empresa bajo la lupa». Cuentas en el servidor, comprobación del derecho a Plus en el servidor y códigos prepagados. | Primer y segundo trimestre de 2027 |
-| **3. Cobro** | Pago móvil verificado, Binance Pay y precios por país. Abrir la prueba de 7 días. | Segundo trimestre de 2027 |
-| **4. Familiar, laboratorios avanzados e IA** | Panel del representante, Radar de siete dimensiones y simuladores. El tutor con IA queda sujeto a costo y seguridad. | Segundo semestre de 2027 |
+| **Radar de Carteras completo** | 7 dimensiones: concentración, diversificación, pérdidas extremas, choques, secuencia de rendimientos, factores y riesgo cambiario. | `RadarLab.tsx`, `portfolio.ts` |
+| **Simulador de tarjeta y préstamos** | Cuotas, interés real, pago mínimo y costo total, con tus cifras. | Módulo 4, `fees.ts` |
+| **Proyección con inflación** | Cuánto valdrá tu ahorro en 1, 3 y 5 años en Bs y en US$. | Laboratorio de devaluación (`marketLabs.ts`) |
 
-Indicadores para decidir:
-- inscritos en la lista de espera y precio que dicen estar dispuestos a pagar;
-- conversión de la prueba a pago (meta: 2 %);
-- renovación del anual;
-- colegios en piloto y mejora entre la prueba de entrada y la de salida.
+### D. Práctica a tu medida
 
-## 7. Pendiente de verificar antes de cobrar
+- **«Repasa mis errores»:** una ronda con las preguntas que fallaste en retos y lecciones, sin límite.
+- **Modo examen por nivel:** 15 preguntas con informe de los temas flojos.
+- Gratis sigue el repaso exprés de cada día.
 
-- Cómo factura Google Play en Venezuela y cómo le paga al desarrollador.
-- Tarifas de Pabilo y Ubii.
-- Si SUDEBAN obliga a los bancos a hacer educación financiera; sería un argumento de venta.
-- Numeración actual de la LOPNNA.
-- Requisitos de facturación del SENIAT desde abril de 2027.
-- Si conviene una empresa fuera de Venezuela para cobrar en la región.
+### E. Extras que gustan a los jóvenes
+
+- Temas de color, marcos para el perfil e insignia «Plus». Son solo cosméticos y no dan ventaja en el juego.
+- **Copia de tu avance en la nube**: recuperas tu progreso si cambias de teléfono y puedes usar varios dispositivos. Solo se guarda el progreso, no tus finanzas.
+
+## 3. Cómo se activa el pago (técnico)
+
+### Derecho a Plus en el servidor
+
+Se reutiliza el servidor de comunidad (`server/`, SQLite):
+
+- Tabla nueva `plus`: jugador, plan (mensual, anual o familiar), vence, origen (código, prueba, pago) y fecha de canje.
+- Tabla `codigos`: código, plan, días, usado por y cuándo.
+- Rutas nuevas:
+  - `GET /api/plus` devuelve el estado y la fecha de vencimiento.
+  - `POST /api/plus/canjear` activa un código.
+  - `POST /api/plus/prueba` da 7 días, una sola vez por jugador.
+- **Sin conexión:** el servidor entrega un comprobante firmado con la fecha de vencimiento. La app lo guarda y lo acepta sin conexión hasta 3 días después de vencido.
+- **Cuenta:** hoy el jugador es anónimo, con apodo y token. Plus suma un **código de recuperación** que se muestra una vez, para no pedir correo a menores. El correo es opcional y solo del adulto que paga, para el recibo.
+
+### Contenido protegido
+
+- **Informes completos y archivo:** el servidor los entrega solo con un derecho Plus vigente. No van dentro de la app, para que no se puedan copiar.
+- **Herramientas y laboratorios:** van en la app y se desbloquean con el comprobante. Es más simple y funciona sin conexión; el riesgo de que alguien lo salte es bajo.
+
+### En la interfaz
+
+- Componente `PlusGate`: muestra una **vista previa real** (la primera sección del informe o 2 de las 7 dimensiones del Radar) y después «Desbloquear con Plus».
+- **Pantalla `#plus`:** beneficios, precio, «Probar 7 días gratis», «Tengo un código» y «Cómo pagar».
+- **Si el jugador es menor de 18** (lo dice al elegir su edad): ve «Pídele a tu representante», con un enlace para compartir por WhatsApp. Nunca un botón de pago directo.
+- La página de Planes pasa a mostrar los beneficios reales de Plus.
+
+### Cobro, en este orden
+
+1. **Códigos prepagados:**
+   - Se pagan por pago móvil, transferencia, Zelle o Binance Pay.
+   - Al principio se confirman a mano y se entrega el código por WhatsApp; un script crea los códigos (`npm run plus:codigos -- --plan anual --cantidad 20`).
+   - Sirven también para regalar.
+2. **Pago móvil verificado de forma automática** (por ejemplo con Pabilo): cuando entra el pago, el servidor crea el código y lo activa solo.
+3. **Google Play**, si se publica la app en la tienda: allí sí hay renovación automática.
+
+Stripe y Paddle no operan en Venezuela; Hotmart solo sirve con tarjeta extranjera.
+
+## 4. Precio para empezar a probar
+
+| | Mensual | Anual |
+|---|---|---|
+| Venezuela (se cobra en Bs a la tasa BCV) | US$2,99 | US$19,99 (≈ US$1,67 al mes) |
+| Resto de Latinoamérica | US$3,99 en moneda local | US$29,99 |
+
+Además:
+- **Familiar** (hasta 4 personas, con panel para el representante): US$4,99 al mes. Va en la última fase.
+- **Prueba:** 7 días gratis, sin pedir medio de pago.
+
+## 5. Orden de construcción
+
+| Fase | Qué se construye | Resultado |
+|---|---|---|
+| **1. Base de Plus** | Tablas y rutas del servidor, comprobante firmado, pantalla `#plus`, `PlusGate`, prueba de 7 días, canje de códigos y script de códigos. Página de Planes con los beneficios reales. | Ya se puede vender con códigos. |
+| **2. Mis finanzas** | Presupuesto en Bs y US$, metas reales con aviso, fondo de emergencia y exportar. «Repasa mis errores» y temas de color. | El primer paquete que justifica pagar. |
+| **3. Empresa bajo la lupa** | Informe semanal servido desde el servidor, archivo con buscador y vista previa gratis. | Contenido nuevo cada semana: la razón para seguir pagando. |
+| **4. Laboratorios avanzados** | Radar de 7 dimensiones, simulador de tarjeta y préstamos, proyección con inflación, plan de deudas y modo examen. | Plus completo. |
+| **5. Cuenta y cobro automático** | Copia en la nube, pago móvil verificado y plan familiar con panel del representante. | Menos trabajo manual al cobrar. |
+
+Cada fase lleva pruebas automáticas y de navegador, como hasta ahora, y se despliega en la beta antes de fusionar.
+
+## 6. Qué medir
+
+- Cuántos ven la pantalla de Plus.
+- Cuántos empiezan la prueba y cuántos canjean un código después.
+- Qué beneficio se usa más.
+- Cuántos renuevan.
+
+Todo en conteos anónimos, sin datos personales.
+
+Meta inicial: que 2 de cada 100 jugadores activos pasen de la prueba a pagar.
