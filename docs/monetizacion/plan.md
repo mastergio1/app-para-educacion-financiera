@@ -61,14 +61,17 @@ Base que ya existe: el informe de muestra sobre MercadoLibre (`CompanyReport.tsx
 
 Se reutiliza el servidor de comunidad (`server/`, SQLite):
 
-- Tabla nueva `plus`: jugador, plan (mensual, anual o familiar), vence, origen (código, prueba, pago) y fecha de canje.
-- Tabla `codigos`: código, plan, días, usado por y cuándo.
+- Tabla `plus_accounts`: cuenta, plan (prueba, mensual o anual), vence, origen (prueba o código) y si ya usó la prueba.
+- Tabla `plus_codes`: hash del código, plan, días, lote, qué cuenta lo usó y cuándo.
 - Rutas nuevas:
-  - `GET /api/plus` devuelve el estado y la fecha de vencimiento.
+  - `POST /api/plus/estado` devuelve el estado y la fecha de vencimiento.
   - `POST /api/plus/canjear` activa un código.
-  - `POST /api/plus/prueba` da 7 días, una sola vez por jugador.
+  - `POST /api/plus/prueba` da 7 días, una sola vez por cuenta.
+  - `GET /api/plus/info` devuelve el WhatsApp de ventas.
 - **Sin conexión:** el servidor entrega un comprobante firmado con la fecha de vencimiento. La app lo guarda y lo acepta sin conexión hasta 3 días después de vencido.
-- **Cuenta:** hoy el jugador es anónimo, con apodo y token. Plus suma un **código de recuperación** que se muestra una vez, para no pedir correo a menores. El correo es opcional y solo del adulto que paga, para el recibo.
+- **Cuenta:** la cuenta Plus es aparte del perfil de la comunidad, para tener Plus sin entrar a las ligas. Se identifica con una **clave Plus** (`PLUS-…`) que la persona anota para recuperar Plus en otro teléfono. No se pide correo a nadie.
+
+Detalle técnico y cómo crear los códigos: [servidor.md](../servidor.md#rubicon-plus).
 
 ### Contenido protegido
 
@@ -79,7 +82,7 @@ Se reutiliza el servidor de comunidad (`server/`, SQLite):
 
 - Componente `PlusGate`: muestra una **vista previa real** (la primera sección del informe o 2 de las 7 dimensiones del Radar) y después «Desbloquear con Plus».
 - **Pantalla `#plus`:** beneficios, precio, «Probar 7 días gratis», «Tengo un código» y «Cómo pagar».
-- **Si el jugador es menor de 18** (lo dice al elegir su edad): ve «Pídele a tu representante», con un enlace para compartir por WhatsApp. Nunca un botón de pago directo.
+- **Si la persona es menor de 18** (lo dice al ver cómo pagar): ve «Pídele a tu representante», con un enlace para compartir por WhatsApp. Nunca un botón de pago directo.
 - La página de Planes pasa a mostrar los beneficios reales de Plus.
 
 ### Cobro, en este orden
@@ -108,7 +111,7 @@ Además:
 
 | Fase | Qué se construye | Resultado |
 |---|---|---|
-| **1. Base de Plus** | Tablas y rutas del servidor, comprobante firmado, pantalla `#plus`, `PlusGate`, prueba de 7 días, canje de códigos y script de códigos. Página de Planes con los beneficios reales. | Ya se puede vender con códigos. |
+| **1. Base de Plus** ✅ | Tablas y rutas del servidor, comprobante firmado, pantalla `#plus`, `PlusGate`, prueba de 7 días, canje de códigos y script de códigos. Página de Planes con los beneficios reales. Primer beneficio: la insignia Plus del perfil. | Ya se puede cobrar con códigos; el valor llega con la fase 2. |
 | **2. Mis finanzas** | Presupuesto en Bs y US$, metas reales con aviso, fondo de emergencia y exportar. «Repasa mis errores» y temas de color. | El primer paquete que justifica pagar. |
 | **3. Empresa bajo la lupa** | Informe semanal servido desde el servidor, archivo con buscador y vista previa gratis. | Contenido nuevo cada semana: la razón para seguir pagando. |
 | **4. Laboratorios avanzados** | Radar de 7 dimensiones, simulador de tarjeta y préstamos, proyección con inflación, plan de deudas y modo examen. | Plus completo. |

@@ -49,7 +49,7 @@ import "@fontsource-variable/dm-sans/wght.css";
 import "@fontsource/ibm-plex-mono/latin-500.css";
 import "./style.css";
 import { catalog } from "./curriculum/catalog";
-import { useGame } from "./game/useGame";
+import { today, useGame } from "./game/useGame";
 import type { ActivityKind } from "./game/engine";
 import {
   GameBar,
@@ -73,6 +73,8 @@ import { BankLab } from "./BankLab";
 import { LegacyLesson } from "./curriculum/LegacyLesson";
 import { RoutePage } from "./curriculum/RoutePage";
 import { PlacementScreen, placementRoute, routeRoute } from "./curriculum/Placement";
+import { PlusScreen } from "./plus/PlusScreen";
+import { plusEnabled, plusRoute, usePlusSync } from "./plus/plusApi";
 import {
   Curriculum,
   CourseRoute,
@@ -83,6 +85,7 @@ import {
 } from "./curriculum/Curriculum";
 
 type Screen =
+  | "plus"
   | "route"
   | "placement"
   | "fees"
@@ -209,6 +212,7 @@ function SavingsLink() {
 function hashScreen(): Screen {
   if (location.hash in gameScreens) return gameScreens[location.hash];
   if (location.hash === "#planes") return "plans";
+  if (location.hash === plusRoute) return "plus";
   if (location.hash === routeRoute) return "route";
   if (location.hash === placementRoute) return "placement";
   if (location.hash === feesRoute) return "fees";
@@ -356,6 +360,7 @@ function App() {
   const progress = readProgress((key) => milestones.get(key) ?? null);
   const game = useGame(milestones);
   useCommunitySync(game);
+  usePlusSync(today());
   const availableModules = reviewMode
     ? catalog
     : catalog.filter((entry) => entry.status === "beta");
@@ -537,6 +542,12 @@ function App() {
             <p className="home-more">
               <a href={routeRoute}>Mi ruta</a> · <a href="#pensum">Módulos por pilar</a> ·{" "}
               <a href="#planes">Comparar planes</a>
+              {plusEnabled && (
+                <>
+                  {" "}
+                  · <a href={plusRoute}>Rubicon Plus</a>
+                </>
+              )}
             </p>
           </>
         ) : screen === "fees" ? (
@@ -626,6 +637,7 @@ function App() {
           <div
             className={
               screen === "plans" ||
+              screen === "plus" ||
               screen === "curriculum" ||
               screen === "curriculumModule" ||
               screen === "pulse" ||
@@ -690,6 +702,7 @@ function App() {
             {screen === "plans" && (
               <PlansPage titleRef={titleRef} reviewMode={reviewMode} />
             )}
+            {screen === "plus" && <PlusScreen game={game} titleRef={titleRef} />}
             {screen === "curriculum" && (
               <Curriculum marks={milestones} titleRef={titleRef} />
             )}

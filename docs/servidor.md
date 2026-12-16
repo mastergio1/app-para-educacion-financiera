@@ -54,6 +54,9 @@ Así el mismo servidor sirve la app y la comunidad en `/api`, en un solo dominio
 | `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT` | Avisos | sin avisos |
 | `TRUST_PROXY=1` | Detrás de Ample, Render, Railway u otro proxy: toma la dirección que el proxy agrega **al final** de `X-Forwarded-For` (las anteriores las escribe el cliente) y envía `Strict-Transport-Security`. En Fly.io (`FLY_APP_NAME` presente) usa `Fly-Client-IP` | apagado |
 | `ANY_DAY=1` | Acepta cualquier fecha de «hoy» (pruebas y demostraciones con `?hoy=`) | apagado |
+| `PLUS_SECRET_FILE` | Archivo donde el servidor crea (la primera vez) y guarda la clave que firma los comprobantes Plus. Va en el disco persistente | clave nueva en cada arranque |
+| `PLUS_WHATSAPP` | WhatsApp de ventas de Plus, solo dígitos con código de país (`58414…`). Sin él, la app dice que la venta abre pronto | — |
+| `PLUS=0` | Apaga las rutas de Plus | encendido |
 
 Si la app se publica en otro dominio (por ejemplo un hosting estático), constrúyela con `VITE_API_URL=https://api.tu-dominio/api npm run build` y pon ese dominio en `ALLOWED_ORIGINS`.
 
@@ -65,12 +68,44 @@ Cualquier servicio que corra Node con disco persistente: un VPS pequeño, Render
 
 La beta vive en **https://rubicon-beta.ample.run** (app «Rubicon Educación (beta)» en la cuenta de Ample del proyecto). La configuración está en `ample.toml`:
 
-- Servidor Node 24 con un disco persistente de 1 GB montado en `/data`: ahí están la base (`/data/comunidad.db`), las copias diarias (`/data/copias`, se guardan 14) y las claves de los avisos (`/data/vapid.json`, las crea el servidor la primera vez).
-- Variables del despliegue: `DB_PATH=/data/comunidad.db`, `BACKUP_DIR=/data/copias`, `STATIC_DIR=dist-comunidad`, `TRUST_PROXY=1`, `PORT=8787`, `VAPID_FILE=/data/vapid.json`, `VAPID_SUBJECT=https://rubicon-beta.ample.run` y `APP_VERSION` con el commit.
+- Servidor Node 24 con un disco persistente de 1 GB montado en `/data`: ahí están la base (`/data/comunidad.db`), las copias diarias (`/data/copias`, se guardan 14), las claves de los avisos (`/data/vapid.json`) y la de los comprobantes Plus (`/data/plus.key`). Las claves las crea el servidor la primera vez.
+- Variables del despliegue: `DB_PATH=/data/comunidad.db`, `BACKUP_DIR=/data/copias`, `STATIC_DIR=dist-comunidad`, `TRUST_PROXY=1`, `PORT=8787`, `VAPID_FILE=/data/vapid.json`, `VAPID_SUBJECT=https://rubicon-beta.ample.run`, `PLUS_SECRET_FILE=/data/plus.key` y `APP_VERSION` con el commit. Cuando haya número de ventas, se suma `PLUS_WHATSAPP`.
 - Una tarea programada de Ample llama a `POST /api/tareas` cada 5 minutos con su `Ample-Job-Token`: manda los recordatorios aunque nadie haya entrado (Ample duerme el servicio sin visitas) y hace la copia del día.
 - Para publicar una versión nueva: exportar el commit (`git archive`), subirlo al espacio de trabajo `rubicon-beta` y desplegar con las mismas variables. Si la base se pierde, se restaura copiando la última copia de `/data/copias` sobre `/data/comunidad.db` con el servicio detenido.
 
 Las copias quedan en el mismo disco: protegen de un error, no de perder el disco. Antes del lanzamiento, sacar una copia fuera de Ample cada semana.
+
+## Rubicon Plus
+
+El mismo servidor activa Plus. Las tablas son propias (`plus_accounts`, `plus_codes`) y no dependen del perfil de la comunidad: se puede tener Plus sin entrar a las ligas.
+
+- **Cuenta sin datos personales.** La primera vez que alguien empieza la prueba o canjea un código, el servidor crea una cuenta y devuelve una **clave Plus** (`PLUS-XXXX-XXXX-XXXX-XXXX`). La app la guarda y la muestra para que la persona la anote: con ella recupera Plus en otro teléfono. El servidor guarda solo su hash.
+- **Rutas** (todas sin cabecera de sesión; la clave viaja en el cuerpo, nunca en la dirección):
+
+| Ruta | Qué hace |
+|---|---|
+| `GET /api/plus/info` | Devuelve el WhatsApp de ventas (`PLUS_WHATSAPP`) o `null` |
+| `POST /api/plus/prueba` | 7 días gratis, una vez por cuenta. Sin clave, crea la cuenta. Hasta 40 pruebas nuevas por hora y por dirección |
+| `POST /api/plus/canjear` | Activa un código `RUB-…`. Los días se suman desde hoy o desde el vencimiento, lo que sea más tarde. Cada código sirve una vez |
+| `POST /api/plus/estado` | Estado de una cuenta a partir de su clave |
+
+- **Contra los intentos al azar:** los códigos tienen unos 59 bits y las claves unos 79; además, cada dirección tiene 20 códigos o claves inexistentes por hora.
+- **Comprobante firmado:** cada respuesta trae un comprobante (HMAC con la clave de `PLUS_SECRET_FILE`) que dice hasta cuándo hay Plus. La app lo guarda para funcionar sin conexión, y acepta un Plus vencido 3 días más solo si no pudo confirmar con el servidor. El servidor lo usará para entregar los informes completos sin consultar la base.
+- **Limpieza:** las cuentas vencidas hace más de 400 días y sin uso en ese tiempo se borran solas.
+
+### Crear códigos para vender
+
+```bash
+npm run plus:codigos -- --plan anual --cantidad 20 --lote diciembre
+```
+
+```bash
+npm run plus:codigos -- --resumen
+```
+
+El primero imprime los códigos **una sola vez** (en la base queda su hash): guárdalos al crearlos. El segundo muestra cuántos se usaron de cada lote, cuántas cuentas hay y cuántas pruebas se usaron, sin datos personales. Con `--codigos RUB-…,RUB-…` se registran códigos ya escritos (por ejemplo, impresos en tarjetas de regalo).
+
+En la beta de Ample, el comando se corre como tarea de Ample sobre el servicio (`node server/codigos.ts --plan anual --cantidad 10`), que usa la misma base de `/data`; los códigos salen en el resultado de la tarea.
 
 ## Seguridad
 

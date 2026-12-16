@@ -24,10 +24,18 @@ export default defineConfig({
       reuseExistingServer: false,
     },
     {
-      // La app con comunidad, servida por su propio servidor (base de datos en memoria).
+      // La app con comunidad y Plus, servida por su propio servidor. La base se crea de cero en cada
+      // corrida, con dos códigos Plus conocidos para las pruebas de canje.
       command:
-        "npm run build:comunidad && node server/index.ts",
-      env: { PORT: "4175", HOST: "127.0.0.1", DB_PATH: ":memory:", STATIC_DIR: "dist-comunidad", ANY_DAY: "1" },
+        "npm run build:comunidad && rm -rf .e2e-datos && node server/codigos.ts --plan mensual --lote e2e --codigos RUB-PRUE-BAPX-US22,RUB-PRUE-BAPX-US33 && node server/index.ts",
+      env: {
+        PORT: "4175",
+        HOST: "127.0.0.1",
+        DB_PATH: ".e2e-datos/comunidad.db",
+        STATIC_DIR: "dist-comunidad",
+        ANY_DAY: "1",
+        PLUS_WHATSAPP: "584140000000",
+      },
       url: "http://127.0.0.1:4175/api/salud",
       reuseExistingServer: false,
     },

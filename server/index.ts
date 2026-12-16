@@ -16,14 +16,20 @@
  *   BACKUP_DIR        carpeta de la copia diaria de la base, hecha por POST /api/tareas
  *   TRUST_PROXY=1     detrás de un proxy (Render, Railway, Fly…): usa la dirección real del cliente
  *   ANY_DAY=1         acepta cualquier fecha de «hoy» (solo pruebas y demostraciones)
+ *   PLUS_SECRET_FILE  archivo donde el servidor crea y guarda la clave que firma los comprobantes Plus
+ *                     (en el disco persistente, p. ej. /data/plus.key). Sin él, la clave dura hasta reiniciar.
+ *   PLUS_WHATSAPP     número de WhatsApp para comprar códigos Plus, solo dígitos con código de país
+ *   PLUS=0            apaga las rutas de Plus
  */
 import { createServer } from "node:http";
+import { randomBytes } from "node:crypto";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import webpush from "web-push";
 import { createApp } from "./app.ts";
 import type { Sender } from "./app.ts";
 import { openStore } from "./store.ts";
+import { openPlus } from "./plus.ts";
 
 const env = process.env;
 const port = Number(env.PORT ?? 8787);
@@ -61,6 +67,23 @@ const send: Sender = async (target, notice) => {
 };
 
 const store = openStore(dbPath);
+
+/** Clave que firma los comprobantes Plus: del archivo PLUS_SECRET_FILE (se crea la primera vez). */
+function plusSecret() {
+  if (!env.PLUS_SECRET_FILE) {
+    console.warn("Sin PLUS_SECRET_FILE: los comprobantes Plus dejan de valer al reiniciar (la app los renueva sola).");
+    return randomBytes(32);
+  }
+  const file = resolve(env.PLUS_SECRET_FILE);
+  if (existsSync(file)) return Buffer.from(readFileSync(file, "utf8").trim(), "base64url");
+  const secret = randomBytes(32);
+  mkdirSync(dirname(file), { recursive: true });
+  writeFileSync(file, secret.toString("base64url"), { mode: 0o600 });
+  console.log("Clave de los comprobantes Plus creada y guardada en PLUS_SECRET_FILE.");
+  return secret;
+}
+const plus = env.PLUS === "0" ? null : openPlus(store.db, plusSecret());
+const plusContact = /^\d{8,15}$/.test(env.PLUS_WHATSAPP ?? "") ? env.PLUS_WHATSAPP! : null;
 const app = createApp({
   store,
   send,
@@ -72,6 +95,8 @@ const app = createApp({
   flyProxy: Boolean(env.FLY_APP_NAME),
   jobToken: env.JOB_TOKEN || env.AMPLE_JOB_TOKEN || null,
   backupDir: env.BACKUP_DIR ? resolve(env.BACKUP_DIR) : null,
+  plus,
+  plusContact,
 });
 
 const server = createServer((req, res) => {

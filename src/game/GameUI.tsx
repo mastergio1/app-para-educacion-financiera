@@ -68,6 +68,8 @@ import { classFormat, classResult, classRoundKey, classRoutes, isOwnClass } from
 import { ClassRoundNote, MyClass } from "./Classroom.tsx";
 import type { Returned } from "./metrics.ts";
 import type { Game, Toast } from "./useGame.ts";
+import { PlusBadge, PlusGate } from "../plus/PlusGate.tsx";
+import { plusEnabled, usePlusStatus } from "../plus/plusApi.ts";
 import "./game.css";
 
 type TitleRef = RefObject<HTMLHeadingElement | null>;
@@ -693,10 +695,11 @@ export function MeScreen({ game, marks, titleRef }: { game: Game; marks: Marks; 
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
   const won = Object.keys(state.achievements).length;
   const available = achievements.filter((a) => !a.soon).length;
+  const plus = usePlusStatus(day);
   return (
     <article className="me">
       <p className="eyebrow">
-        <i /> YO
+        <i /> YO {plus.active && <PlusBadge />}
       </p>
       <h1 ref={titleRef} tabIndex={-1}>
         Rango {level.number}: {level.name}
@@ -768,6 +771,20 @@ export function MeScreen({ game, marks, titleRef }: { game: Game; marks: Marks; 
           (máximo {maxFreezes}).
         </p>
       </section>
+
+      {plusEnabled && (
+        <PlusGate
+          title="Insignia Plus"
+          text="La insignia Plus en tu perfil es parte de Plus. Solo se ve: no da ventaja en el juego."
+          preview={
+            <p className="plus-preview-line">
+              YO <PlusBadge />
+            </p>
+          }
+        >
+          <p className="small">⭐ Tienes Rubicon Plus: tu insignia se ve junto a tu perfil.</p>
+        </PlusGate>
+      )}
 
       <section aria-labelledby="goal-title">
         <h2 id="goal-title">Meta diaria</h2>

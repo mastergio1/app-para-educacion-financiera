@@ -22,7 +22,7 @@ for (const editorial of [false, true]) {
       ).toBeFocused();
       await expect(page.getByText("US$0", { exact: true })).toBeVisible();
       await expect(
-        page.getByText("US$2,99 al mes · Precio hipotético", { exact: true }),
+        page.getByText("US$2,99 al mes", { exact: true }),
       ).toBeVisible();
       await expect(
         page.getByRole("heading", { name: "Institucional", exact: true }),
@@ -54,7 +54,11 @@ for (const editorial of [false, true]) {
       }
       const lab = page
         .locator("details")
-        .filter({ has: page.getByText("Radar de Carteras", { exact: true }) });
+        .filter({
+          has: page.getByText("Radar de Carteras y laboratorios", {
+            exact: true,
+          }),
+        });
       await lab.locator("summary").click();
       await expect(
         lab.getByText(/exposición a factores y riesgo cambiario/),
@@ -105,20 +109,12 @@ test("el catálogo explica qué está en revisión y permite comparar lo propues
 }) => {
   await page.goto("http://127.0.0.1:4174/#planes");
   const sections = page.locator(".plan-comparison");
-  await expect(sections).toHaveCount(7);
+  await expect(sections).toHaveCount(6);
   for (const [topic, checks] of [
-    ["Formación y práctica", [/finanzas conductuales y gestión de carteras/]],
-    ["Finanzas personales", [/están por definir/]],
-    [
-      "Actualidad económica",
-      [
-        /Radar Semanal/,
-        /ejercicio corto/,
-        /biblioteca de investigaciones ampliada/,
-      ],
-    ],
-    ["El Enjambre", [/escenarios básicos/, /Laboratorio ampliado pendiente/]],
-    ["Tutor personalizado con IA", [/sujeta a disponibilidad autorizada/]],
+    ["Tus finanzas", [/Mis finanzas:/, /solo en tu teléfono/]],
+    ["Práctica", [/Repasa mis errores/, /modo examen por nivel/]],
+    ["Actualidad económica", [/Radar Diario/, /es para todos/]],
+    ["Perfil y respaldo", [/insignia Plus/, /no dan ventaja en el juego/]],
   ] as const) {
     const section = sections.filter({
       has: page.getByText(topic, { exact: true }),
@@ -133,8 +129,8 @@ test("el catálogo explica qué está en revisión y permite comparar lo propues
     page.getByRole("link", { name: "Ver borradores del Radar Diario" }),
   ).toHaveAttribute("href", "#el-pulso");
   await expect(
-    page.getByRole("link", { name: "Probar escenarios en revisión" }),
-  ).toHaveAttribute("href", "#el-enjambre");
+    page.getByRole("link", { name: "Ver Rubicon Plus" }),
+  ).toHaveAttribute("href", "#plus");
   await expect(
     page.locator(".plans form, .plans input, .plans button"),
   ).toHaveCount(0);

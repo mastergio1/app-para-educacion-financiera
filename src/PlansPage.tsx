@@ -6,6 +6,8 @@ import {
   pulseRoute,
   sampleHref,
 } from "./pulseCatalog";
+import { plusRoute } from "./plus/plusApi";
+import { planDays, prices } from "./plus/plusRules";
 import "./plans.css";
 
 function Comparison({
@@ -28,7 +30,7 @@ function Comparison({
           <dd>{free}</dd>
         </div>
         <div>
-          <dt>Plus · Propuesta</dt>
+          <dt>Plus</dt>
           <dd>{plus}</dd>
         </div>
       </dl>
@@ -58,8 +60,8 @@ export function PlansPage({
         Planes de Rubicon
       </h1>
       <p className="dek">
-        El pensum fundamental completo es gratuito. Plus propone más práctica y
-        herramientas especializadas. Una institución puede financiar ese acceso
+        El pensum completo es gratis. Plus suma herramientas para tu propio
+        dinero y más profundidad. Una institución puede financiar ese acceso
         para su grupo.
       </p>
       <div className="plan-cards">
@@ -82,17 +84,23 @@ export function PlansPage({
         </section>
         <section className="plan-card">
           <h2>Plus</h2>
-          <p className="plan-price hypothesis">
-            US$2,99 al mes · Precio hipotético
+          <p className="plan-price">
+            {prices.ve.mensual} al mes
           </p>
           <p>
-            Incluye Gratis y propone formación especializada, más simulaciones e
-            investigaciones con fuentes primarias.
+            O {prices.ve.anual} al año ({planDays.anual} días). Incluye Gratis
+            y suma Mis finanzas, el informe completo de Empresa bajo la lupa,
+            laboratorios avanzados y práctica a tu medida.
           </p>
           <p className="plan-note">
-            La suscripción sigue en estudio. La beta muestra el catálogo sin
-            activar cobros.
+            Precio de la beta. En Venezuela se paga en bolívares a la tasa BCV;
+            en otros países, {prices.otros.mensual} al mes. Se activa con un
+            código, sin renovación automática. Prueba {planDays.prueba} días
+            gratis.
           </p>
+          <a className="bank-link" href={plusRoute}>
+            Ver Rubicon Plus
+          </a>
         </section>
         <section className="plan-card">
           <h2>Institucional</h2>
@@ -134,41 +142,27 @@ export function PlansPage({
         plus={
           <>
             <p>
-              Informe dominical completo de análisis fundamental. Estudiaría el
-              negocio, sus estados financieros, sus riesgos y las preguntas
-              abiertas con informes anuales, resultados trimestrales y otros
-              documentos oficiales.
+              Informe dominical completo de análisis fundamental: el negocio,
+              sus estados financieros, sus riesgos y las preguntas abiertas,
+              con enlace a los informes anuales y trimestrales. Con archivo de
+              los informes anteriores y buscador.
             </p>
             {sampleHref ? (
               <a href={sampleHref}>Ver muestra del informe Plus</a>
             ) : (
-              <small>
-                Propuesto para emisores venezolanos e internacionales.
-              </small>
+              <small>Próximamente en Plus.</small>
             )}
           </>
         }
       />
       <Comparison
-        topic="Formación y práctica"
-        free={
-          <p>
-            Organiza, Ahorra, Aprende y Practica incluyen las lecciones,
-            los retos, sus variantes y el progreso local.
-          </p>
-        }
-        plus={
-          <p>
-            Formación adicional en finanzas conductuales y gestión de carteras.
-            Pendiente de desarrollo.
-          </p>
-        }
-      />
-      <Comparison
-        topic="Finanzas personales"
+        topic="Tus finanzas"
         free={
           <>
-            <p>Presupuesto básico y metas de ahorro.</p>
+            <p>
+              Presupuesto, compromisos y metas de ahorro en los módulos, con
+              casos de práctica.
+            </p>
             <a href="#ahorra-meta">Practicar una meta</a>
             {reviewMode ? (
               <a href="#curso/presupuesto-mensual">
@@ -181,8 +175,48 @@ export function PlansPage({
         }
         plus={
           <p>
-            Planificación financiera avanzada. Las herramientas concretas están
-            por definir.
+            <strong>Mis finanzas:</strong> tu presupuesto del mes en tu moneda
+            y en dólares, metas reales con aviso para apartar el dinero, plan
+            de deudas, fondo de emergencia y exportar a PDF. Tus datos quedan
+            solo en tu teléfono. Próximamente.
+          </p>
+        }
+      />
+      <Comparison
+        topic="Radar de Carteras y laboratorios"
+        free={
+          <>
+            <p>
+              Ejercicios de riesgo con dinero ficticio. Cambia los pesos y
+              observa la concentración, las pérdidas ante un choque y la caída
+              desde un máximo anterior.
+            </p>
+            <a href="#radar-carteras">Abrir el Radar básico</a>
+          </>
+        }
+        plus={
+          <p>
+            El Radar en siete dimensiones: concentración, diversificación,
+            pérdidas extremas, resistencia a choques, secuencia de
+            rendimientos, exposición a factores y riesgo cambiario. Además, un
+            simulador de tarjeta y préstamos y una proyección de tu ahorro con
+            inflación. Próximamente.
+          </p>
+        }
+      />
+      <Comparison
+        topic="Práctica"
+        free={
+          <p>
+            Lecciones, retos y sus variantes, el reto del día y el repaso
+            exprés de cada día.
+          </p>
+        }
+        plus={
+          <p>
+            «Repasa mis errores» sin límite, con las preguntas que fallaste, y
+            un modo examen por nivel que te dice qué temas reforzar.
+            Próximamente.
           </p>
         }
       />
@@ -203,75 +237,27 @@ export function PlansPage({
             ) : (
               <small>Pendiente de aprobación editorial</small>
             )}
-            <p>
-              <strong>Radar Semanal.</strong> Resumen, contexto y un ejercicio
-              corto conectado con una lección. Pendiente de desarrollo.
-            </p>
           </>
         }
         plus={
           <p>
-            Incluye la actualidad de Gratis y propone una biblioteca de
-            investigaciones ampliada. La biblioteca está pendiente de
-            desarrollo.
+            Lo mismo que Gratis: la actualidad económica es para todos.
           </p>
         }
       />
       <Comparison
-        topic="El Enjambre"
-        free={
-          <>
-            <p>
-              Selección de escenarios básicos con voces ficticias y ejercicios
-              guiados.
-            </p>
-            {reviewMode ? (
-              <a href="#el-enjambre">Probar escenarios en revisión</a>
-            ) : (
-              <small>Escenarios de El Enjambre en revisión.</small>
-            )}
-          </>
-        }
-        plus={
-          <p>
-            Más escenarios y comparaciones de cómo cambian las decisiones al
-            variar un supuesto. Laboratorio ampliado pendiente de desarrollo.
-          </p>
-        }
-      />
-      <Comparison
-        topic="Radar de Carteras"
-        free={
-          <>
-            <p>
-              Ejercicios de riesgo con dinero ficticio. Cambia los pesos y
-              observa la concentración, las pérdidas ante un choque y la caída
-              desde un máximo anterior.
-            </p>
-            <a href="#radar-carteras">Abrir el Radar básico</a>
-          </>
-        }
-        plus={
-          <p>
-            Se propone un laboratorio de siete dimensiones. Incluiría
-            concentración, diversificación, pérdidas extremas, resistencia a
-            choques, secuencia de rendimientos, exposición a factores y riesgo
-            cambiario.
-          </p>
-        }
-      />
-      <Comparison
-        topic="Tutor personalizado con IA"
+        topic="Perfil y respaldo"
         free={
           <p>
-            El pensum se puede completar con las pistas y los ejemplos
-            incluidos.
+            Rango, racha, logros, ligas y amigos. Todos compiten igual en las
+            ligas.
           </p>
         }
         plus={
           <p>
-            Posible ampliación futura, sujeta a disponibilidad autorizada. El
-            tutor sigue sin confirmarse.
+            La insignia Plus en tu perfil (ya incluida). Luego, temas de color
+            y una copia de tu avance en la nube para cambiar de teléfono. Solo
+            se ven: no dan ventaja en el juego.
           </p>
         }
       />

@@ -24,6 +24,9 @@ import {
   tiers,
 } from "../src/game/communityRules.ts";
 import type { Player, PushTarget, Store } from "./store.ts";
+import { PlusError } from "./plus.ts";
+import type { Plus } from "./plus.ts";
+import { normalizeCode, normalizeKey } from "../src/plus/plusRules.ts";
 
 export interface Notice {
   title: string;
@@ -65,6 +68,14 @@ export interface Options {
   jobToken?: string | null;
   /** Carpeta para la copia diaria de la base de datos. */
   backupDir?: string | null;
+  /** Rubicon Plus (cuentas, códigos y comprobantes). Sin esto, las rutas /api/plus no existen. */
+  plus?: Plus | null;
+  /** WhatsApp (solo dígitos, con código de país) al que se escribe para comprar un código Plus. */
+  plusContact?: string | null;
+  /** Claves o códigos Plus que no existen, por hora y por dirección (para que nadie pruebe al azar). */
+  plusMissLimit?: number;
+  /** Pruebas gratis nuevas por hora desde una misma dirección (un aula comparte la suya). */
+  trialLimit?: number;
 }
 
 const maxFriends = 50;
@@ -178,6 +189,9 @@ export function createApp(options: Options) {
   const now = options.now ?? (() => new Date());
   const perMinute = limiter(60000, options.rateLimit ?? 120, now);
   const signups = limiter(3600000, options.signupLimit ?? 60, now);
+  // Se consulta con costo 0 antes de cada intento: con «límite − 1», el fallo número 20 es el último aceptado.
+  const plusMisses = limiter(3600000, (options.plusMissLimit ?? 20) - 1, now);
+  const trials = limiter(3600000, options.trialLimit ?? 40, now);
   const misses = new Map<string, number>();
 
   function clientIp(req: IncomingMessage) {
@@ -391,6 +405,8 @@ export function createApp(options: Options) {
       return [200, { publicKey: options.vapidPublic }];
     }
 
+    if (path === "/api/plus" || path.startsWith("/api/plus/")) return plusApi(req, path, method, ip);
+
     if (path === "/api/jugadores" && method === "POST") {
       if (!signups(ip)) throw new HttpError(429, "Se crearon muchos perfiles desde esta conexión. Prueba en un rato.");
       const input = await body(req);
@@ -544,6 +560,45 @@ export function createApp(options: Options) {
     throw new HttpError(404, "No existe esa dirección.");
   }
 
+  /**
+   * Rubicon Plus. No usa el perfil de la comunidad: la cuenta Plus se identifica con su clave,
+   * que viaja en el cuerpo (nunca en la dirección). Cada dirección tiene 20 fallos por hora.
+   */
+  async function plusApi(req: IncomingMessage, path: string, method: string, ip: string): Promise<[number, unknown]> {
+    const plus = options.plus;
+    if (!plus) throw new HttpError(404, "Plus no está disponible en este servidor.");
+    if (path === "/api/plus/info" && method === "GET") return [200, { contacto: options.plusContact ?? null }];
+    if (method !== "POST") throw new HttpError(404, "No existe esa dirección.");
+    if (!plusMisses(ip, 0)) throw new HttpError(429, "Demasiados intentos con códigos o claves que no existen. Prueba en una hora.");
+    const input = await body(req);
+    const day = todayFrom(input.hoy);
+    const given = input.clave === undefined || input.clave === null || input.clave === "" ? null : normalizeKey(input.clave);
+    if (given === null && input.clave) throw new HttpError(400, "Esa clave no parece de Plus: es PLUS- y 16 letras o números.");
+    const reply = (r: { key: string | null; state: unknown }) => ({ ...(r.key ? { clave: r.key } : {}), plus: r.state });
+    try {
+      if (path === "/api/plus/estado") {
+        if (!given) throw new HttpError(400, "Falta la clave Plus.");
+        const state = plus.status(given, day);
+        if (!state) throw new PlusError(404, "No encontramos esa clave Plus. Revisa que esté bien escrita.");
+        return [200, { plus: state }];
+      }
+      if (path === "/api/plus/prueba") {
+        if (!given && !trials(ip)) throw new HttpError(429, "Se empezaron muchas pruebas desde esta conexión. Prueba en un rato.");
+        return [200, reply(plus.trial(given, day))];
+      }
+      if (path === "/api/plus/canjear") {
+        const code = normalizeCode(input.codigo);
+        if (!code) throw new HttpError(400, "Ese código no parece de Plus: es RUB- y 12 letras o números.");
+        return [200, reply(plus.redeem(code, given, day))];
+      }
+    } catch (error) {
+      if (!(error instanceof PlusError)) throw error;
+      if (error.status === 404) plusMisses(ip);
+      throw new HttpError(error.status, error.message);
+    }
+    throw new HttpError(404, "No existe esa dirección.");
+  }
+
   const packed = new Map<string, Promise<Buffer>>();
   function compressed(path: string, mtime: number, encoding: "br" | "gzip") {
     const key = `${encoding}:${mtime}:${path}`;
@@ -693,6 +748,7 @@ export function createApp(options: Options) {
       const at = now();
       // La limpieza va primero y aparte: un envío lento nunca la frena.
       store.purge(dayOf(at));
+      options.plus?.purge(dayOf(at));
       const due: { p: Player; day: string; notice: Notice }[] = [];
       for (const p of store.withReminders()) {
         const local = new Date(at.getTime() + p.tz * 60000);
