@@ -307,23 +307,33 @@ export function openStore(path: string) {
     });
   }
 
-  /** Resultado de una semana ya terminada: puesto, tamaño del grupo y si sube o baja. */
-  function outcome(id: string, week: string): Outcome | null {
+  /**
+   * Resultado de una semana ya terminada: puesto, tamaño del grupo y si sube o baja. Con
+   * `close` en falso (la semana todavía no cerró para todos), solo devuelve un resultado ya guardado.
+   */
+  function outcome(id: string, week: string, close = true): Outcome | null {
     const row = q.league.get(week, id) as { tier: number; grp: string; final_rank: number | null } | undefined;
     if (!row) return null;
-    if (row.final_rank === null) freeze(week, row.grp);
+    if (row.final_rank === null) {
+      if (!close) return null;
+      freeze(week, row.grp);
+    }
     const done = q.league.get(week, id) as { tier: number; final_rank: number; final_size: number; move: Move };
     return { week, tier: done.tier, rank: done.final_rank, size: done.final_size, move: done.move };
   }
 
-  /** Coloca a alguien en un grupo de la semana, en la liga que le toca por su última semana jugada. */
-  function place(id: string, week: string) {
+  /**
+   * Coloca a alguien en un grupo de la semana, en la liga que le toca por su última semana jugada.
+   * Si esa semana todavía no cerró para todos (`closed` dice que no), espera: devuelve null.
+   */
+  function place(id: string, week: string, closed: (week: string) => boolean = () => true) {
     const current = q.league.get(week, id) as { tier: number; grp: string } | undefined;
     if (current) return current;
     let tier = 0;
     const last = q.lastLeague.get(id, week) as { week: string; tier: number } | undefined;
     if (last) {
-      const result = outcome(id, last.week)!;
+      const result = outcome(id, last.week, closed(last.week));
+      if (!result) return null;
       tier = nextTier(result.tier, result.move);
     }
     const open = q.openGroup.get(week, tier, groupSize) as { grp: string } | undefined;

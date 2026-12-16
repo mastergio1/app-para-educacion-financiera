@@ -143,7 +143,7 @@ function ToastCard({ toast, onClose }: { toast: Toast; onClose: () => void }) {
   }
   const big = reward.streakMilestone || reward.levelUp || reward.questsComplete || reward.achievements.length > 0;
   return (
-    <button className={big ? "toast big" : "toast"} onClick={onClose} aria-label={`Cerrar aviso: ${toast.label}`}>
+    <button className={big ? "toast big" : "toast"} onClick={onClose}>
       {reward.xp > 0 && (
         <strong>
           +{reward.xp} XP <span>· {toast.label}</span>
@@ -152,6 +152,7 @@ function ToastCard({ toast, onClose }: { toast: Toast; onClose: () => void }) {
       {lines.map((line) => (
         <span key={line}>{line}</span>
       ))}
+      <span className="sr-only">Toca para cerrar el aviso.</span>
     </button>
   );
 }
@@ -343,7 +344,7 @@ function SeasonGoal({ game, inline = false, short = false }: { game: Game; inlin
   const text = won
     ? `Ya tienes la insignia de ${monthNames[season.month - 1]}. ✓`
     : short
-      ? `insignia: ${dailies}/5 retos${played ? " + reto ✓" : " + este reto"}`
+      ? `insignia del mes: ${dailies} de 5 retos del día${played ? " · temporada ✓" : " y este reto"}`
       : `Insignia del mes: ${dailies}/5 retos del día${played ? " y reto de temporada ✓" : " y el reto de temporada"}.`;
   return inline ? <>{text}</> : <p className="small">{text}</p>;
 }
@@ -634,7 +635,14 @@ export function MeScreen({ game, marks, titleRef }: { game: Game; marks: Marks; 
       <h1 ref={titleRef} tabIndex={-1}>
         Nivel {level.number}: {level.name}
       </h1>
-      <div className="levelbar" aria-label={`${state.xp} puntos`}>
+      <div
+        className="levelbar"
+        role="progressbar"
+        aria-label={level.next ? `Avance hacia ${level.next}` : "Nivel máximo"}
+        aria-valuemin={0}
+        aria-valuemax={100}
+        aria-valuenow={Math.round(level.progress * 100)}
+      >
         <span style={{ width: `${level.progress * 100}%` }} />
       </div>
       <p className="today-meta">
@@ -646,7 +654,7 @@ export function MeScreen({ game, marks, titleRef }: { game: Game; marks: Marks; 
         <div className="stat">
           <span aria-hidden="true">🔥</span>
           <strong>{streak}</strong>
-          <small>días de racha</small>
+          <small>{streak === 1 ? "día de racha" : "días de racha"}</small>
         </div>
         <div className="stat">
           <span aria-hidden="true">🏆</span>
@@ -708,10 +716,21 @@ export function MeScreen({ game, marks, titleRef }: { game: Game; marks: Marks; 
           ¿Viaje, exámenes o una semana pesada? Pausa tu racha sin culpa. Te quedan {restLeft} de {restDaysPerYear}{" "}
           días este año.
         </p>
-        {resting(state, day) ? (
-          <button className="ghost" onClick={() => game.update((s) => stopRest(s, day))}>
-            Terminar el descanso
-          </button>
+        {resting(state, day) || state.restDays.some((d) => d > day) ? (
+          <>
+            <p role="status">
+              🌙 Descansas hasta el{" "}
+              {new Date(`${state.restDays[state.restDays.length - 1]}T12:00:00`).toLocaleDateString("es", {
+                weekday: "long",
+                day: "numeric",
+                month: "long",
+              })}
+              : tu racha te espera.
+            </p>
+            <button className="ghost" onClick={() => game.update((s) => stopRest(s, day))}>
+              Terminar el descanso
+            </button>
+          </>
         ) : (
           <div className="pills">
             {[1, 3, 7].map((n) => (
@@ -1145,6 +1164,49 @@ function practiceFormats(day: string) {
   return list;
 }
 
+/** Segunda oportunidad: con el paso 1 vuelve otra tarjeta del mismo módulo (o cifras nuevas), no la que acabas de ver. */
+function retryCards(cards: Card[], results: boolean[], day: string, round: number) {
+  return cards.filter((_, i) => !results[i]).map((c) => cardFromId(c.id, `${day}:otra:${round}`, 1) ?? c);
+}
+
+type SavedRound = { key: string; index: number; results: boolean[]; fixedIds: string[]; fixed: number; answered: boolean | null };
+const roundKeyStore = "rubicon:ronda:v1";
+
+function readRound(key: string): SavedRound | null {
+  try {
+    const raw = JSON.parse(localStorage.getItem(roundKeyStore) ?? "null") as Partial<SavedRound> | null;
+    if (!raw || raw.key !== key) return null;
+    const results = Array.isArray(raw.results) ? raw.results.filter((r): r is boolean => typeof r === "boolean") : [];
+    const index = Number.isInteger(raw.index) && raw.index! >= 0 && raw.index! < 40 ? raw.index! : results.length;
+    return {
+      key,
+      index,
+      results,
+      fixedIds: Array.isArray(raw.fixedIds) ? raw.fixedIds.filter((id): id is string => typeof id === "string") : [],
+      fixed: Number.isInteger(raw.fixed) && raw.fixed! >= 0 ? raw.fixed! : 0,
+      answered: typeof raw.answered === "boolean" ? raw.answered : null,
+    };
+  } catch {
+    return null;
+  }
+}
+
+function saveRound(saved: SavedRound) {
+  try {
+    localStorage.setItem(roundKeyStore, JSON.stringify(saved));
+  } catch {
+    // Sin guardado la ronda sigue igual; solo se pierde al salir.
+  }
+}
+
+function clearRound() {
+  try {
+    localStorage.removeItem(roundKeyStore);
+  } catch {
+    // Nada que limpiar.
+  }
+}
+
 export function RoundScreen({ game, mode, titleRef, marks }: { game: Game; mode: Mode; titleRef: TitleRef; marks: Marks }) {
   const day = today();
   const pack = packById(game.state.country);
@@ -1178,13 +1240,26 @@ export function RoundScreen({ game, mode, titleRef, marks }: { game: Game; mode:
     return dailyRound(roundKey, format, reach);
     // La ronda se arma una vez por formato y número de ronda.
   }, [mode, format, round, duel]); // eslint-disable-line react-hooks/exhaustive-deps
+  // El reto del día y el de la clase guardan cada respuesta: salir a mitad de ronda no borra el primer intento.
+  const keeps = (mode === "daily" && !duel) || mode === "class";
+  const resumeKey = keeps
+    ? `${mode}:${mode === "class" && klass ? classRoundKey(klass.code, classWeek) : day}#${round}:${format}:${reach}`
+    : null;
+  const [resumed] = useState(() => (resumeKey ? readRound(resumeKey) : null));
   const [setupAt, setSetupAt] = useState<number | null>(null);
-  const [fixedIds, setFixedIds] = useState<string[]>([]);
-  const [retries, setRetries] = useState<Card[]>([]);
-  const [index, setIndex] = useState(0);
-  const [results, setResults] = useState<boolean[]>([]);
-  const [fixed, setFixed] = useState(0);
-  const [answered, setAnswered] = useState<boolean | null>(null);
+  const [fixedIds, setFixedIds] = useState<string[]>(resumed?.fixedIds ?? []);
+  const [retries, setRetries] = useState<Card[]>(() =>
+    resumed && resumed.index >= cards.length ? retryCards(cards, resumed.results, day, round) : [],
+  );
+  const [index, setIndex] = useState(resumed?.index ?? 0);
+  const [results, setResults] = useState<boolean[]>(resumed?.results ?? []);
+  const [fixed, setFixed] = useState(resumed?.fixed ?? 0);
+  const [answered, setAnswered] = useState<boolean | null>(resumed?.answered ?? null);
+  useEffect(() => {
+    if (!resumeKey) return;
+    if (!results.length && answered === null) return;
+    saveRound({ key: resumeKey, index, results, fixedIds, fixed, answered });
+  }, [resumeKey, index, results, fixedIds, fixed, answered]);
   const [summary, setSummary] = useState<Summary | null>(null);
   const deck = [...cards, ...retries];
   const card = deck[index];
@@ -1204,6 +1279,13 @@ export function RoundScreen({ game, mode, titleRef, marks }: { game: Game; mode:
               ? `Reto de la clase: ${klass.name}`
               : formats[format].name;
 
+  // Al responder, la corrección sube a la vista (el botón fijo «Siguiente» la tapaba).
+  useEffect(() => {
+    if (answered === null) return;
+    const reduce = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+    document.querySelector(".round .feedback")?.scrollIntoView({ block: "end", behavior: reduce ? "auto" : "smooth" });
+  }, [answered, index]);
+
   function answer(correct: boolean) {
     if (answered !== null) return;
     setAnswered(correct);
@@ -1216,6 +1298,7 @@ export function RoundScreen({ game, mode, titleRef, marks }: { game: Game; mode:
   }
 
   function finish(all: boolean[]) {
+    clearRound();
     const right = all.filter(Boolean).length;
     const total = cards.length;
     const wrongIds = cards.filter((_, i) => !all[i]).map((c) => c.id);
@@ -1353,10 +1436,7 @@ export function RoundScreen({ game, mode, titleRef, marks }: { game: Game; mode:
     // Segunda oportunidad: los que fallaste vuelven una vez, con otras cifras si hay números.
     const wrong = cards.filter((_, i) => !results[i]);
     if (!retrying && wrong.length && mode !== "review") {
-      setRetries(
-        // Con el paso 1 vuelve otra tarjeta del mismo módulo (o cifras nuevas), no la que acabas de ver.
-        wrong.map((c) => cardFromId(c.id, `${day}:otra:${round}`, 1) ?? c),
-      );
+      setRetries(retryCards(cards, results, day, round));
       setIndex(index + 1);
       return;
     }
@@ -1466,10 +1546,10 @@ export function RoundScreen({ game, mode, titleRef, marks }: { game: Game; mode:
             ? "El imprevisto le costó caro a tu negocio"
             : reward?.questsComplete
               ? "¡3 de 3 misiones!"
-              : reward?.levelUp
-          ? `¡Subiste a ${reward.levelUp}!`
-          : chestFailed
-            ? "¡Casi! El cofre sigue cerrado"
+              : chestFailed
+          ? "¡Casi! El cofre sigue cerrado"
+          : reward?.levelUp
+            ? `¡Subiste a ${reward.levelUp}!`
             : summary.right === summary.total
               ? "¡Perfecto!"
               : summary.right === 0
@@ -1675,6 +1755,7 @@ export function RoundScreen({ game, mode, titleRef, marks }: { game: Game; mode:
         <p className="retry-banner">🔁 Segunda oportunidad con lo que fallaste. No cambia tu puntaje, pero sí lo que aprendes.</p>
       )}
       <CardView key={card.id + index + round} card={card} pack={pack} answered={answered} onAnswer={answer} />
+      <LiveFeedback watch={answered === null ? null : `${index}:${answered}`} />
       {answered !== null && (
         <button className="primary next" onClick={next} autoFocus>
           {index + 1 >= deck.length && (retrying || mode === "review" || results.every(Boolean)) ? "Ver resultado" : "Siguiente"}{" "}
@@ -1685,9 +1766,30 @@ export function RoundScreen({ game, mode, titleRef, marks }: { game: Game; mode:
   );
 }
 
+/**
+ * Región de anuncio fija de la ronda: existe desde el principio, así el lector de pantalla
+ * dice «¡Bien!» o «Esta vez no» con la explicación aunque el foco salte a «Siguiente».
+ */
+export function LiveFeedback({ watch }: { watch: unknown }) {
+  const [said, setSaid] = useState("");
+  useEffect(() => {
+    const timer = window.setTimeout(() => {
+      const boxes = document.querySelectorAll(".round .feedback");
+      const text = boxes[boxes.length - 1]?.textContent ?? "";
+      setSaid(text.replace(/[✓✗]/g, "").replace(/\s+/g, " ").trim());
+    }, 120);
+    return () => window.clearTimeout(timer);
+  }, [watch]);
+  return (
+    <p className="sr-only" role="status" aria-live="polite">
+      {said}
+    </p>
+  );
+}
+
 export function Feedback({ correct, title, text, extra }: { correct: boolean; title?: string; text: string; extra?: string }) {
   return (
-    <div className={correct ? "feedback right" : "feedback wrong"} role="status">
+    <div className={correct ? "feedback right" : "feedback wrong"}>
       <strong>{correct ? "✓ ¡Bien!" : "✗ Esta vez no"}</strong>
       {extra && <span className="why">{extra}</span>}
       {title && <span className="clue">{title}</span>}

@@ -51,7 +51,7 @@ export const achievements: Achievement[] = [
   { id: "nunca-solo", family: "Hábito", icon: "🤝", title: "Nunca solo", how: "Mantén 14 días una racha con un amigo.", cheer: "Las finanzas también se entrenan en equipo.", soon: true },
   // Dominio
   { id: "primer-dominio", family: "Dominio", icon: "🎯", title: "Lo lograste", how: "Supera el caso de cualquier módulo.", cheer: "Decidiste, mostraste el dato y dijiste qué te haría cambiar. Eso es saber." },
-  { id: "ordenado", family: "Dominio", icon: "🗂️", title: "Ordenado", how: "Supera los 6 casos de Organiza.", cheer: "Sabes dónde está cada dólar y a qué está comprometido." },
+  { id: "ordenado", family: "Dominio", icon: "🗂️", title: "Todo en su lugar", how: "Supera los 6 casos de Organiza.", cheer: "Sabes dónde está cada dólar y a qué está comprometido." },
   { id: "colchon-listo", family: "Dominio", icon: "🛏️", title: "Colchón listo", how: "Supera los 6 casos de Ahorra.", cheer: "Los imprevistos ya no te toman por sorpresa." },
   { id: "letra-chica", family: "Dominio", icon: "🔍", title: "Lector de letra pequeña", how: "Supera los 6 casos de Aprende.", cheer: "Sabes qué compras, cuánto cuesta y cómo podrías perder." },
   { id: "mano-firme", family: "Dominio", icon: "🧭", title: "Mano firme", how: "Supera los 6 casos de Practica.", cheer: "Decides con datos, no con corazonadas." },

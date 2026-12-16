@@ -106,6 +106,19 @@ test("el modo descanso mantiene la racha y tiene un límite anual", () => {
   assert.equal(capped.restDays.length, 7);
 });
 
+test("si hoy ya jugaste, descansar N días cubre los N días siguientes y la racha sigue", () => {
+  let state = playDays([day0, addDays(day0, 1)]);
+  state = { ...state, freezes: 0 };
+  const today = addDays(day0, 1);
+  const one = startRest(state, today, 1);
+  assert.deepEqual(one.restDays, [addDays(day0, 2)], "«Descansar 1 día» después de jugar cubre mañana");
+  const three = startRest(state, today, 3);
+  assert.deepEqual(three.restDays, [2, 3, 4].map((n) => addDays(day0, n)));
+  const back = record(three, "lesson", addDays(day0, 5));
+  assert.equal(back.reward.lostStreak ?? 0, 0);
+  assert.equal(currentStreak(back.state, addDays(day0, 5)), 3);
+});
+
 test("syncDay no consume protectores si no había racha", () => {
   const result = syncDay(newGame(), day0);
   assert.equal(result.usedFreezes, 0);

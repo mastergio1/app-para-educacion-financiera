@@ -23,12 +23,29 @@ export class Fallo extends Component<{ children: ReactNode }, { error: string | 
   }
 }
 
+const gameKey = "rubicon:juego:v1";
+const backupKey = "rubicon:juego:v1:respaldo";
+
 function Rescue({ error }: { error: string }) {
   const [note, setNote] = useState("");
+  const atHome = !location.hash || location.hash === "#";
+  /** Si falla el propio inicio, se guarda una copia del juego en el teléfono y se empieza de cero. */
+  function restart() {
+    try {
+      const raw = localStorage.getItem(gameKey);
+      if (raw !== null) localStorage.setItem(backupKey, raw);
+      localStorage.removeItem(gameKey);
+    } catch {
+      /* Sin almacenamiento no hay nada que reparar. */
+    }
+    location.replace(location.pathname);
+  }
   return (
-    <main className="fallo" role="alert">
-      <h1>Algo falló en esta pantalla</h1>
-      <p>Tu progreso está guardado en este teléfono. Vuelve al inicio para seguir.</p>
+    <main className="fallo">
+      <div role="alert">
+        <h1>Algo falló en esta pantalla</h1>
+        <p>Tu progreso está guardado en este teléfono. Vuelve al inicio para seguir.</p>
+      </div>
       <p>
         <a
           className="primary"
@@ -41,6 +58,15 @@ function Rescue({ error }: { error: string }) {
           Volver al inicio
         </a>
       </p>
+      {atHome && (
+        <p>
+          <button type="button" className="ghost" onClick={restart}>
+            Guardar una copia y empezar de nuevo
+          </button>
+          <br />
+          <small>Tu avance queda copiado en este teléfono para recuperarlo después; no se borra.</small>
+        </p>
+      )}
       <p>
         <button type="button" className="ghost" onClick={async () => setNote(await sendReport(error))}>
           Reportar el error

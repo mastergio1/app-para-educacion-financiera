@@ -245,20 +245,103 @@ export function newGame(): GameState {
   };
 }
 
-/** Lee el estado guardado; si está dañado o es de otra versión, empieza de cero. */
+const plain = (v: unknown): v is Record<string, unknown> => typeof v === "object" && v !== null && !Array.isArray(v);
+const dayLike = (v: unknown): v is string => typeof v === "string" && /^\d{4}-\d{2}-\d{2}$/.test(v);
+const count = (v: unknown): v is number => typeof v === "number" && Number.isFinite(v) && v >= 0;
+const days = (v: unknown) => (Array.isArray(v) ? v.filter(dayLike) : []);
+const numbers = (v: unknown) =>
+  Object.fromEntries(Object.entries(plain(v) ? v : {}).filter(([, n]) => count(n))) as Record<string, number>;
+const dayOrNull = (v: unknown) => (dayLike(v) ? v : null);
+const textOrNull = (v: unknown) => (typeof v === "string" ? v : null);
+
+/**
+ * Lee el estado guardado campo por campo: un campo dañado (null, otro tipo, fechas basura) vuelve
+ * a su valor inicial y el resto se conserva. Así un guardado a medias nunca deja la app en blanco.
+ */
 export function parseGame(raw: string | null): GameState {
-  if (!raw) return newGame();
+  const base = newGame();
+  if (!raw) return base;
+  let v: Record<string, unknown>;
   try {
-    const value = JSON.parse(raw) as Partial<GameState>;
-    if (value.version !== 1) return newGame();
-    const base = newGame();
-    return {
-      ...base,
-      ...value,
-      counters: { ...base.counters, ...(value.counters ?? {}) },
-    } as GameState;
+    const parsed: unknown = JSON.parse(raw);
+    if (!plain(parsed)) return base;
+    v = parsed;
   } catch {
-    return newGame();
+    return base;
+  }
+  // Una versión que esta app no conoce (más nueva) no se interpreta: ver storedFromNewerVersion.
+  if (Number(v.version) !== 1) return base;
+  const counters = plain(v.counters) ? v.counters : {};
+  const room = (r: unknown) => (plain(r) && typeof r.code === "string" && typeof r.name === "string" ? r : null);
+  const week = v.classWeek;
+  return {
+    ...base,
+    xp: count(v.xp) ? v.xp : 0,
+    goal: v.goal === 1 || v.goal === 2 || v.goal === 3 ? v.goal : base.goal,
+    activeDays: days(v.activeDays),
+    frozenDays: days(v.frozenDays),
+    restDays: days(v.restDays),
+    perDay: numbers(v.perDay),
+    xpDay: numbers(v.xpDay),
+    freezes: count(v.freezes) ? Math.min(v.freezes, 2) : base.freezes,
+    bestStreak: count(v.bestStreak) ? v.bestStreak : 0,
+    celebrated: Array.isArray(v.celebrated) ? v.celebrated.filter(count) : [],
+    achievements: Object.fromEntries(
+      Object.entries(plain(v.achievements) ? v.achievements : {}).filter(([, d]) => dayLike(d)),
+    ) as Record<string, string>,
+    unseen: Array.isArray(v.unseen) ? v.unseen.filter((x): x is string => typeof x === "string") : [],
+    counters: {
+      ...base.counters,
+      ...(Object.fromEntries(
+        Object.entries(counters).filter(([k, n]) => k in base.counters && count(n)),
+      ) as Partial<Counters>),
+    },
+    chestWeek: dayOrNull(v.chestWeek),
+    chestSundays: days(v.chestSundays),
+    monthly: numbers(v.monthly),
+    dailyDone: dayOrNull(v.dailyDone),
+    review: Array.isArray(v.review)
+      ? v.review.filter(
+          (c): c is ReviewCard => plain(c) && typeof c.id === "string" && dayLike(c.due) && count(c.step),
+        )
+      : [],
+    lostAfter: dayOrNull(v.lostAfter),
+    reminder: typeof v.reminder === "string" && /^\d{2}:\d{2}$/.test(v.reminder) ? v.reminder : null,
+    country: typeof v.country === "string" ? v.country : base.country,
+    venture: typeof v.venture === "string" ? v.venture : base.venture,
+    onboarded: v.onboarded === true,
+    dayStats: Object.fromEntries(
+      Object.entries(plain(v.dayStats) ? v.dayStats : {}).flatMap(([d, st]) =>
+        dayLike(d) && plain(st)
+          ? [[d, { kinds: numbers(st.kinds), correct: count(st.correct) ? st.correct : 0, perfect: count(st.perfect) ? st.perfect : 0 }]]
+          : [],
+      ),
+    ) as Record<string, DayStats>,
+    questsDone: dayOrNull(v.questsDone),
+    eventWeek: dayOrNull(v.eventWeek),
+    seasonDay: dayOrNull(v.seasonDay),
+    introDone: dayOrNull(v.introDone),
+    installNo: days(v.installNo),
+    pilotCode: textOrNull(v.pilotCode),
+    classroom: room(v.classroom) && dayLike((v.classroom as Record<string, unknown>).joined)
+      ? (v.classroom as GameState["classroom"])
+      : null,
+    teacher: room(v.teacher) as GameState["teacher"],
+    classWeek:
+      plain(week) && typeof week.code === "string" && dayLike(week.week) && count(week.right) && count(week.total)
+        ? (week as GameState["classWeek"])
+        : null,
+  };
+}
+
+/** El dato guardado es de una versión más nueva de la app (una pestaña vieja no debe pisarlo). */
+export function storedFromNewerVersion(raw: string | null): boolean {
+  if (!raw) return false;
+  try {
+    const v: unknown = JSON.parse(raw);
+    return plain(v) && Number(v.version) > 1;
+  } catch {
+    return false;
   }
 }
 
@@ -378,9 +461,10 @@ export function startRest(state: GameState, today: string, days: number) {
   const n = Math.max(0, Math.min(days, available));
   const existing = new Set(state.restDays);
   const added: string[] = [];
-  for (let i = 0; i < n; i++) {
-    const day = addDays(today, i);
-    if (!existing.has(day) && !state.activeDays.includes(day)) added.push(day);
+  // Si hoy ya jugaste, el descanso empieza mañana: «Descansar 3 días» cubre 3 días sin jugar.
+  let day = state.activeDays.includes(today) ? addDays(today, 1) : today;
+  for (let guard = 0; added.length < n && guard < 60; guard++, day = addDays(day, 1)) {
+    if (!existing.has(day)) added.push(day);
   }
   return {
     ...state,

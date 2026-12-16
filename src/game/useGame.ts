@@ -6,9 +6,11 @@ import {
   gameKey,
   parseGame,
   record,
+  storedFromNewerVersion,
   syncDay,
 } from "./engine.ts";
 import type { ActivityDetail, ActivityKind, GameState, Reward } from "./engine.ts";
+import { deviceCountry } from "./firstRun.ts";
 
 export interface Toast {
   id: number;
@@ -18,7 +20,9 @@ export interface Toast {
 
 function load() {
   try {
-    return parseGame(localStorage.getItem(gameKey));
+    const raw = localStorage.getItem(gameKey);
+    // En un teléfono nuevo el país sale de la zona horaria, entre por donde entre (amigo, clase o explorar).
+    return raw === null ? { ...parseGame(null), country: deviceCountry() } : parseGame(raw);
   } catch {
     return parseGame(null);
   }
@@ -41,13 +45,19 @@ export function useGame(marks: Marks) {
   const stateRef = useRef(state);
   const nextId = useRef(1);
 
+  // Si el navegador no deja guardar (modo privado, almacenamiento lleno), se avisa en pantalla.
+  const [saveFailed, setSaveFailed] = useState(false);
   const commit = useCallback((next: GameState) => {
     stateRef.current = next;
     setState(next);
     try {
+      // Una versión más nueva de la app guardó otro formato: esta pestaña vieja no lo pisa.
+      if (storedFromNewerVersion(localStorage.getItem(gameKey))) throw new Error("versión más nueva");
       localStorage.setItem(gameKey, JSON.stringify(next));
+      setSaveFailed(false);
     } catch {
       /* El juego sigue en memoria durante la sesión. */
+      setSaveFailed(true);
     }
   }, []);
 
@@ -101,7 +111,7 @@ export function useGame(marks: Marks) {
       if (silent) return reward;
       const id = nextId.current++;
       setToasts((list) => [...list.slice(-2), { id, reward, label }]);
-      window.setTimeout(() => setToasts((list) => list.filter((t) => t.id !== id)), 3200);
+      window.setTimeout(() => setToasts((list) => list.filter((t) => t.id !== id)), 5000);
       return reward;
     },
     [commit],
@@ -114,6 +124,6 @@ export function useGame(marks: Marks) {
 
   const dismiss = useCallback((id: number) => setToasts((list) => list.filter((t) => t.id !== id)), []);
 
-  return { state, award, update, toasts, dismiss };
+  return { state, award, update, toasts, dismiss, saveFailed };
 }
 export type Game = ReturnType<typeof useGame>;

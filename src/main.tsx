@@ -291,6 +291,27 @@ function Banknote() {
     </div>
   );
 }
+const updateEvent = "rubicon:version-nueva";
+
+/** Aviso de versión nueva: el avance está guardado, así que recargar no pierde nada. */
+function UpdateBanner() {
+  const [ready, setReady] = useState(false);
+  useEffect(() => {
+    const show = () => setReady(true);
+    window.addEventListener(updateEvent, show);
+    return () => window.removeEventListener(updateEvent, show);
+  }, []);
+  if (!ready) return null;
+  return (
+    <p className="update-banner" role="status">
+      Hay una versión nueva de Rubicon.{" "}
+      <button type="button" className="ghost" onClick={() => location.reload()}>
+        Actualizar
+      </button>
+    </p>
+  );
+}
+
 function App() {
   const [screen, setScreen] = useState<Screen>(hashScreen);
   useEffect(() => {
@@ -298,6 +319,14 @@ function App() {
     window.addEventListener("hashchange", route);
     return () => window.removeEventListener("hashchange", route);
   }, []);
+  // La pestaña lleva el título de la pantalla (ayuda al lector de pantalla y al historial).
+  useEffect(() => {
+    const timer = window.setTimeout(() => {
+      const heading = document.querySelector("main h1")?.textContent?.replace(/\s+/g, " ").trim();
+      document.title = screen === "home" || !heading ? "Rubicon Educación" : `${heading} · Rubicon Educación`;
+    }, 60);
+    return () => window.clearTimeout(timer);
+  });
   function navigate(
     next: "home" | "progress" | "challenge" | "lesson" | "diagnostic",
   ) {
@@ -473,7 +502,8 @@ function App() {
         </div>
       </header>
       <main className="shell">
-        {!canSave && (
+        <UpdateBanner />
+        {(!canSave || game.saveFailed) && (
           <p role="status">
             Tu navegador bloqueó el guardado. Tu avance está disponible durante
             esta sesión.
@@ -1269,7 +1299,20 @@ createRoot(document.getElementById("root")!).render(
   </Fallo>,
 );
 if (import.meta.env.PROD && "serviceWorker" in navigator) {
-  navigator.serviceWorker.register("./sw.js").catch(() => {
-    /* The online lesson remains available. */
+  // Si ya había una versión guardada y llega otra, se avisa en lugar de esperar a la tercera apertura.
+  const hadController = Boolean(navigator.serviceWorker.controller);
+  navigator.serviceWorker.addEventListener("controllerchange", () => {
+    if (hadController) window.dispatchEvent(new Event(updateEvent));
   });
+  navigator.serviceWorker
+    .register("./sw.js")
+    .then((registration) => {
+      // Al volver a la app después de un rato, se revisa si hay versión nueva.
+      document.addEventListener("visibilitychange", () => {
+        if (document.visibilityState === "visible") registration.update().catch(() => {});
+      });
+    })
+    .catch(() => {
+      /* The online lesson remains available. */
+    });
 }

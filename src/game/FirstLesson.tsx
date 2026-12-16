@@ -17,7 +17,7 @@ import {
   places,
 } from "./firstRun.ts";
 import type { Place } from "./firstRun.ts";
-import { CountryPicker, Feedback, GoalPicker, InstallInvite, Reminder, gameRoutes } from "./GameUI.tsx";
+import { CountryPicker, Feedback, GoalPicker, InstallInvite, LiveFeedback, Reminder, gameRoutes } from "./GameUI.tsx";
 import { formatFor, formats } from "./daily.ts";
 import { addDays, todayProgress } from "./engine.ts";
 import { today } from "./useGame.ts";
@@ -37,6 +37,11 @@ interface Saved {
   step: number;
   right: number;
   guess: Place | null;
+  /** La tarjeta en curso ya respondida: al recargar se muestra respondida, sin sumar otra vez. */
+  answered?: boolean | null;
+  choice?: string | null;
+  tapped?: Place[];
+  tries?: number;
 }
 function readSaved(day: string): Saved | null {
   try {
@@ -81,17 +86,17 @@ export function FirstLesson({ game, titleRef }: { game: Game; titleRef: RefObjec
   const pack = packById(game.state.country);
   const [saved] = useState(() => (game.state.introDone ? null : readSaved(day)));
   const [step, setStep] = useState(saved?.step ?? 0);
-  const [answered, setAnswered] = useState<boolean | null>(null);
-  const [choice, setChoice] = useState<string | null>(null);
+  const [answered, setAnswered] = useState<boolean | null>(saved?.answered ?? null);
+  const [choice, setChoice] = useState<string | null>(saved?.choice ?? null);
   const [guess, setGuess] = useState<Place | null>(saved?.guess ?? null);
-  const [tapped, setTapped] = useState<Place[]>([]);
+  const [tapped, setTapped] = useState<Place[]>(saved?.tapped ?? []);
   const [right, setRight] = useState(saved?.right ?? 0);
   const [reward, setReward] = useState<Reward | null>(null);
   // Caso final: la cifra se escribe, no se elige.
   const [typed, setTyped] = useState("");
   const [typedNote, setTypedNote] = useState("");
   // Como Brilliant: un primer error da una pista y otro intento antes de la solución.
-  const [tries, setTries] = useState(0);
+  const [tries, setTries] = useState(saved?.tries ?? 0);
   // El cierre va en dos pantallas: lo que ganaste y lo que sigue mañana.
   const [closing, setClosing] = useState(0);
   const suggested = useRef(deviceCountry());
@@ -106,12 +111,13 @@ export function FirstLesson({ game, titleRef }: { game: Game; titleRef: RefObjec
 
   useEffect(() => {
     try {
-      if (step > 0 && step < lastCard) sessionStorage.setItem(savedKey, JSON.stringify({ day, step, right, guess }));
+      if (step > 0 && step < lastCard)
+        sessionStorage.setItem(savedKey, JSON.stringify({ day, step, right, guess, answered, choice, tapped, tries }));
       else if (step === lastCard) sessionStorage.removeItem(savedKey);
     } catch {
       /* Sin almacenamiento de sesión, la lección empieza de nuevo al volver. */
     }
-  }, [day, step, right, guess]);
+  }, [day, step, right, guess, answered, choice, tapped, tries]);
 
   useEffect(() => {
     if (step > 0) titleRef.current?.focus();
@@ -365,7 +371,7 @@ export function FirstLesson({ game, titleRef }: { game: Game; titleRef: RefObjec
             ))}
           </div>
           {answered !== null && (
-            <div className="feedback guess" role="status">
+            <div className="feedback guess">
               <strong>Anotado</strong>
               <span>Lo comprobamos en la siguiente tarjeta.</span>
             </div>
@@ -579,6 +585,7 @@ export function FirstLesson({ game, titleRef }: { game: Game; titleRef: RefObjec
         </>
       )}
 
+      <LiveFeedback watch={`${step}:${answered}:${guess}:${tries}:${typedNote}`} />
       {step === 0 || step === 5 || answered !== null ? (
         <button className="primary next" autoFocus={step > 0} onClick={next}>
           {step === 0 ? "Empezar" : step === 5 ? "Entendido" : step === 7 ? "Ver resultado" : "Siguiente"}{" "}

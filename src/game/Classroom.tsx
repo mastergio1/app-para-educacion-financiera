@@ -42,8 +42,8 @@ export function sendToTeacherLink(game: Game) {
   const result = classResult(game.state, day);
   const intro = klass
     ? result
-      ? `Mi resultado del reto de «${klass.name}»: ${result.right}/${result.total}.`
-      : `Mis datos de Rubicon para «${klass.name}».`
+      ? `Mi resultado del reto de «${klass.name}» (${klass.code}): ${result.right}/${result.total}.`
+      : `Mis datos de Rubicon para «${klass.name}» (${klass.code}).`
     : "Mis datos de Rubicon.";
   return whatsappLink(`${intro} Datos para el resumen:\n${exportCsv(game.state, day)}`);
 }
@@ -73,7 +73,7 @@ export function JoinScreen({ game, titleRef }: { game: Game; titleRef: TitleRef 
   const own = Boolean(offer && game.state.teacher?.code === offer.code);
 
   function join(info: ClassInfo) {
-    game.update((s) => ({ ...s, classroom: { code: info.code, name: info.name || info.code, joined: today() } }));
+    game.update((s) => ({ ...s, classroom: { code: info.code, name: info.name || "Mi clase", joined: today() } }));
     // El enlace ya cumplió: se quita el código de la dirección (se conservan los demás datos, como ?hoy=).
     const params = new URLSearchParams(location.search);
     params.delete("aula");

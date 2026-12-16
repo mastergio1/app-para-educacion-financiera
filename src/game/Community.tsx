@@ -106,7 +106,7 @@ export function CommunityCard() {
     title = `Liga ${snap.league.name}`;
     detail = `Vas ${me.rank}.º de ${snap.league.members.length} · ${
       gap === 0 ? "en zona de ascenso" : gap ? `te faltan ${gap} XP para subir` : `${me.xp} XP`
-    } · ${snap.daysLeft === 0 ? "cierra hoy" : `quedan ${plural(snap.daysLeft, "día", "días")}`}`;
+    } · ${snap.daysLeft === 0 ? "cierra hoy" : `${snap.daysLeft === 1 ? "queda" : "quedan"} ${plural(snap.daysLeft, "día", "días")}`}`;
   } else if (session) {
     icon = upcoming !== null ? tiers[upcoming].icon : "🏆";
     title = promoted ? `¡Subiste a ${tiers[upcoming!].name}! 🎉` : upcoming !== null ? `Liga ${tiers[upcoming].name}` : "Liga de la semana";
@@ -264,7 +264,7 @@ function League({ snap }: { snap: Snapshot }) {
         </h2>
         <p>
           Suma XP esta semana para entrar a tu grupo: con un reto del día basta. La semana cierra el domingo a medianoche;
-          {snap.daysLeft === 0 ? " hoy es el último día." : ` quedan ${plural(snap.daysLeft, "día", "días")} después de hoy.`}
+          {snap.daysLeft === 0 ? " hoy es el último día." : ` ${snap.daysLeft === 1 ? "queda" : "quedan"} ${plural(snap.daysLeft, "día", "días")} después de hoy.`}
         </p>
         <a className="primary" href="#reto">
           Jugar el reto del día
@@ -281,7 +281,7 @@ function League({ snap }: { snap: Snapshot }) {
       <p className="small">
         {snap.daysLeft === 0
           ? "Hoy a medianoche cierra la semana"
-          : `Cierra el domingo a medianoche · quedan ${plural(snap.daysLeft, "día", "días")}`}
+          : `Cierra el domingo a medianoche · ${snap.daysLeft === 1 ? "queda" : "quedan"} ${plural(snap.daysLeft, "día", "días")}`}
         {league.tier === tiers.length - 1
           ? " · es la liga más alta"
           : league.promote

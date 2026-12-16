@@ -120,7 +120,13 @@ class ApiError extends Error {
   }
 }
 
+/** Rutas que no piden perfil: entrar y la clave pública de los avisos. */
+const isOpenRoute = (method: string, path: string) =>
+  (method === "POST" && path === "/jugadores") || (method === "GET" && path === "/avisos/clave");
+
 async function call<T>(method: string, path: string, body?: unknown): Promise<T> {
+  // Sin perfil (por ejemplo, justo después de salir) no se pregunta al servidor: respondería 401.
+  if (!current.session && !isOpenRoute(method, path)) throw new ApiError(401, "Entra a la comunidad para ver esto.", "sin_perfil");
   let res: Response;
   try {
     res = await fetch(apiBase + path, {
@@ -159,6 +165,10 @@ async function run<T>(action: () => Promise<T>, pick: (value: T) => Snapshot | n
     return value;
   } catch (error) {
     const e = error as ApiError;
+    if (e.code === "sin_perfil") {
+      if (mine === sequence) set({ status: "idle" });
+      return null;
+    }
     // Solo un «sesión no válida» del propio servidor borra el perfil local; un 401 de una red escolar, no.
     if (e.status === 401 && e.code === "sesion_invalida") {
       set({ session: null, status: "error", error: "Tu perfil de la comunidad ya no existe en el servidor. Puedes entrar de nuevo." });

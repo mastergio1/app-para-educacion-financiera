@@ -664,11 +664,15 @@
   padding: 4px 0;
   border-radius: 10px;
   font-size: 1.05rem;
+}
+/* Los otros días se atenúan solo en el emoji: el nombre del día conserva contraste 4,5:1. */
+.weekplan li:not(.is-today) > span {
   opacity: 0.55;
 }
 .weekplan li small {
   font-size: 0.7rem;
   font-weight: 600;
+  color: #56635f;
 }
 .weekplan li.is-today {
   opacity: 1;
@@ -871,6 +875,8 @@
   gap: 4px;
 }
 .sortlist .sides button {
+  min-height: 44px;
+  min-width: 44px;
   padding: 8px 10px;
   border-radius: 10px;
   border: 1px solid var(--line);
@@ -1645,4 +1651,30 @@ a.today-class {
 .fallo .primary {
   display: inline-block;
   text-decoration: none;
+}
+
+/* Objetivos táctiles de al menos 44 px en la cabecera (pruebas internas). */
+nav button,
+.brand,
+.gamebar {
+  min-height: 44px;
+}
+nav button {
+  min-width: 44px;
+}
+
+.update-banner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  margin: 12px 0;
+  padding: 10px 14px;
+  border-radius: 14px;
+  background: #f7fbe9;
+  border: 1px solid #b9d76b;
+  font-weight: 600;
+}
+.update-banner button {
+  min-height: 44px;
 }

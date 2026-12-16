@@ -21,7 +21,7 @@ function BalanceSheet({
     ["Efectivo", bank.cash],
     ["Créditos por cobrar", bank.loans],
     ["Depósitos por devolver", bank.deposits],
-    ["Deuda por financiación", bank.debt],
+    ["Deuda por financiamiento", bank.debt],
     [closing ? "Patrimonio final" : "Patrimonio inicial", bank.equity],
   ] as const;
   return (
@@ -108,7 +108,7 @@ function BankChallenge({ onMastered }: { onMastered: () => void }) {
                   : "Revisa tu diagnóstico"}
               </h3>
               <p>
-                Con efectivo y financiación reúne{" "}
+                Con efectivo y financiamiento reúne{" "}
                 {dollars(current.bank.cash + current.shock.borrowing)}. Paga{" "}
                 {dollars(closing.paid)} y quedan {dollars(closing.pending)}{" "}
                 pendientes. El patrimonio pasa de {dollars(current.bank.equity)}{" "}
@@ -305,7 +305,7 @@ export function BankLab({
           </table>
           <p className="meta">
             El caso base conserva los créditos a su valor inicial y prescinde de
-            financiación nueva.
+            financiamiento nuevo.
           </p>
         </section>
       </div>

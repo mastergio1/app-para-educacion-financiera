@@ -226,7 +226,7 @@ export const aprende: CourseUnit[] = [
           ],
           "Revisa si cambió la fecha del instrumento.",
         ),
-        "Si cumple, el papel devuelve US$100 y US$6 adicionales al día 90. El bono vence tarde y la acción carece de pago fijo. Para el día 60 haría falta replantear el gasto o su financiación.",
+        "Si cumple, el papel devuelve US$100 y US$6 adicionales al día 90. El bono vence tarde y la acción carece de pago fijo. Para el día 60 haría falta replantear el gasto o su financiamiento.",
         amount(
           "Cobro pactado del papel en US$",
           106,

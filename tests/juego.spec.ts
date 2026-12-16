@@ -235,7 +235,7 @@ test("la temporada del mes tiene su reto semanal y cuenta para la insignia", asy
   await page.goto("/?hoy=2026-12-14");
   const strip = page.getByRole("link", { name: /Temporada de diciembre: Pago extra con cabeza/ });
   await expect(strip).toContainText("Reto de la semana");
-  await expect(strip).toContainText("insignia: 1/5 retos");
+  await expect(strip).toContainText("insignia del mes: 1 de 5 retos del día");
   await strip.click();
   await expect(page.getByRole("heading", { level: 1 })).toContainText("Pago extra con cabeza");
   await expect(page.locator(".eyebrow").first()).toContainText("TEMPORADA DE DICIEMBRE");
@@ -293,6 +293,10 @@ test.describe("primera lección desde un teléfono en Colombia", () => {
 
     // 3: qué saldo cambia al pagar en efectivo.
     await page.getByRole("button", { name: /^💵 Efectivo/ }).click();
+    // Recargar con la tarjeta ya respondida no suma el acierto otra vez: sigue respondida.
+    await page.reload();
+    await expect(page.locator(".feedback")).toBeVisible();
+    await expect(page.getByRole("button", { name: /^💵 Efectivo/ })).toBeDisabled();
     await page.getByRole("button", { name: /Siguiente/ }).click();
 
     // Salir a mitad y volver retoma la lección donde iba.
@@ -417,4 +421,18 @@ test.describe("invitación a instalar en iPhone", () => {
     await page.goto("/?hoy=2026-12-17");
     await expect(page.locator(".install-invite")).toBeVisible();
   });
+});
+
+test("salir del reto del día a mitad de ronda no borra la respuesta ya dada", async ({ page }) => {
+  await page.goto("/?hoy=2026-12-17#reto");
+  await page.locator(".choices button").first().click();
+  const verdict = await page.locator(".round .feedback").getAttribute("class");
+  // Se va al inicio y vuelve: la tarjeta sigue respondida, con la misma corrección.
+  await page.goto("/?hoy=2026-12-17");
+  await page.goto("/?hoy=2026-12-17#reto");
+  await expect(page.locator(".round .feedback")).toHaveAttribute("class", verdict!);
+  await expect(page.locator(".choices button:not([disabled])")).toHaveCount(0);
+  await expect(page.getByRole("button", { name: /Siguiente|Ver resultado/ })).toBeVisible();
+  // El lector de pantalla oye la corrección en la región fija de la ronda.
+  await expect(page.locator(".round [role=status]").first()).toContainText(/¡Bien!|Esta vez no/);
 });

@@ -5,7 +5,9 @@
 import type { IncomingMessage, ServerResponse } from "node:http";
 import { timingSafeEqual } from "node:crypto";
 import { createReadStream } from "node:fs";
-import { stat } from "node:fs/promises";
+import { readFile, stat } from "node:fs/promises";
+import { promisify } from "node:util";
+import { brotliCompress, constants as zlibConstants, gzip } from "node:zlib";
 import { extname, join, normalize, sep } from "node:path";
 import { addDays, dayOf, weekOf } from "../src/game/engine.ts";
 import { packs } from "../src/game/locale.ts";
@@ -91,6 +93,9 @@ const types: Record<string, string> = {
   ".txt": "text/plain; charset=utf-8",
   ".ico": "image/x-icon",
 };
+const compressible = new Set([".html", ".js", ".css", ".json", ".webmanifest", ".svg", ".txt", ".ico"]);
+const brotliAsync = promisify(brotliCompress);
+const gzipAsync = promisify(gzip);
 
 /** Política de contenido para la app servida aquí: solo recursos propios, sin marcos ajenos. */
 const csp = [
@@ -186,9 +191,22 @@ export function createApp(options: Options) {
     return p.streak_day && (p.streak_day === day || p.streak_day === addDays(day, -1)) ? p.streak : 0;
   }
 
+  /**
+   * La liga de una semana cierra en el mismo instante para todos: el lunes a las 06:00 UTC, que es
+   * la medianoche del domingo en México (en Caracas o Bogotá, un poco después). Así nadie pierde su
+   * domingo porque alguien de otra zona horaria ya está en lunes. Con ANY_DAY (pruebas), cierra
+   * cuando la fecha que manda la app ya es de la semana siguiente.
+   */
+  function closedFor(day: string) {
+    return (week: string) =>
+      options.anyDay ? day >= addDays(week, 7) : now().getTime() >= Date.parse(`${addDays(week, 7)}T06:00:00Z`);
+  }
+
   function snapshot(me: Player, day: string) {
     const week = weekOf(day);
-    const placed = store.league(me.id, week);
+    const closed = closedFor(day);
+    const placed =
+      store.league(me.id, week) ?? (store.weekXp(me.id, week) > 0 ? store.place(me.id, week, closed) : null);
     let league = null;
     if (placed) {
       const list = store.ranking(week, placed.grp);
@@ -202,7 +220,7 @@ export function createApp(options: Options) {
         members: list.map((m) => ({ nick: m.nick, country: m.country, xp: m.xp, rank: m.rank, me: m.id === me.id })),
       };
     }
-    const previous = store.outcome(me.id, addDays(week, -7));
+    const previous = store.outcome(me.id, addDays(week, -7), closed(addDays(week, -7)));
     const oldest = addDays(day, -400);
     const friendRows = store.friends(me.id);
     const mine = friendRows.length ? store.days(me.id, oldest) : [];
@@ -379,7 +397,7 @@ export function createApp(options: Options) {
       if (typeof input.country === "string" && countries.has(input.country)) fields.country = input.country;
       store.update(me.id, fields);
       // Se entra a la liga de la semana al sumar la primera XP de la semana.
-      if (store.weekXp(me.id, weekOf(day)) > 0) store.place(me.id, weekOf(day));
+      if (store.weekXp(me.id, weekOf(day)) > 0) store.place(me.id, weekOf(day), closedFor(day));
       return [200, snapshot(store.player(me.id)!, day)];
     }
 
@@ -471,6 +489,23 @@ export function createApp(options: Options) {
     throw new HttpError(404, "No existe esa dirección.");
   }
 
+  const packed = new Map<string, Promise<Buffer>>();
+  function compressed(path: string, mtime: number, encoding: "br" | "gzip") {
+    const key = `${encoding}:${mtime}:${path}`;
+    let body = packed.get(key);
+    if (!body) {
+      body = readFile(path).then((raw) =>
+        encoding === "br"
+          ? brotliAsync(raw, { params: { [zlibConstants.BROTLI_PARAM_QUALITY]: 10, [zlibConstants.BROTLI_PARAM_SIZE_HINT]: raw.length } })
+          : gzipAsync(raw, { level: 9 }),
+      );
+      body.catch(() => packed.delete(key));
+      if (packed.size > 400) packed.clear();
+      packed.set(key, body);
+    }
+    return body;
+  }
+
   async function serveStatic(req: IncomingMessage, res: ServerResponse, url: URL) {
     const root = normalize(options.staticDir!);
     let path: string;
@@ -495,12 +530,26 @@ export function createApp(options: Options) {
     }
     const ext = extname(path);
     const hashed = /[\\/]assets[\\/]/.test(path);
-    res.writeHead(200, {
+    const headers = {
       "content-type": types[ext] ?? "application/octet-stream",
-      "content-length": info.size,
       "cache-control": hashed ? "public, max-age=31536000, immutable" : "no-cache",
       ...(ext === ".html" ? { "content-security-policy": csp, "x-frame-options": "DENY" } : {}),
-    });
+    };
+    // Los textos viajan comprimidos: en datos móviles lentos la primera carga baja a un tercio.
+    if (compressible.has(ext) && info.size >= 1024 && info.size <= 4_000_000) {
+      const accepts = String(req.headers["accept-encoding"] ?? "");
+      const encoding = /\bbr\b/.test(accepts) ? "br" : /\bgzip\b/.test(accepts) ? "gzip" : null;
+      res.setHeader("vary", "Accept-Encoding");
+      if (encoding) {
+        const body = await compressed(path, info.mtimeMs, encoding).catch(() => null);
+        if (body) {
+          res.writeHead(200, { ...headers, "content-encoding": encoding, "content-length": body.length });
+          res.end(req.method === "HEAD" ? undefined : body);
+          return;
+        }
+      }
+    }
+    res.writeHead(200, { ...headers, "content-length": info.size });
     if (req.method === "HEAD") {
       res.end();
       return;

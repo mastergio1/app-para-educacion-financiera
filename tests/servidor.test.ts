@@ -487,3 +487,84 @@ test("la tarea programada manda los avisos y guarda una copia por día, solo con
     store.close();
   }
 });
+
+test("la semana cierra a la misma hora para todos: el domingo de Caracas cuenta aunque en Madrid ya sea lunes", async () => {
+  let clock = new Date("2026-12-13T20:00:00Z"); // domingo 16:00 en Caracas, 21:00 en Madrid
+  const s = await start({ anyDay: false, now: () => clock });
+  try {
+    const caracas = await s.join("Colibrí Constante", "2026-12-13");
+    const madrid = await s.join("Jaguar Valiente", "2026-12-13");
+    await s.call("POST", "/api/actividad", { hoy: "2026-12-13", days: [{ day: "2026-12-13", xp: 20 }] }, caracas.auth);
+    await s.call("POST", "/api/actividad", { hoy: "2026-12-13", days: [{ day: "2026-12-13", xp: 30 }] }, madrid.auth);
+    // 01:00 UTC: en Madrid ya es lunes y juega; en Caracas todavía es domingo.
+    clock = new Date("2026-12-14T01:00:00Z");
+    const early = await s.call("POST", "/api/actividad", { hoy: "2026-12-14", days: [{ day: "2026-12-14", xp: 10 }] }, madrid.auth);
+    assert.equal(early.data.lastWeek, null, "la semana pasada todavía no cerró para todos");
+    assert.equal(early.data.league, null, "el grupo nuevo espera al cierre");
+    // Caracas sigue jugando su domingo y pasa al primer puesto.
+    const sunday = await s.call("POST", "/api/actividad", { hoy: "2026-12-13", days: [{ day: "2026-12-13", xp: 60 }] }, caracas.auth);
+    assert.deepEqual(
+      sunday.data.league.members.map((m: { nick: string; xp: number }) => [m.nick, m.xp]),
+      [["Colibrí Constante", 60], ["Jaguar Valiente", 30]],
+    );
+    // Lunes 06:30 UTC: la semana ya cerró y cuenta el domingo completo de Caracas.
+    clock = new Date("2026-12-14T06:30:00Z");
+    const after = await s.call("GET", "/api/comunidad?hoy=2026-12-14", undefined, madrid.auth);
+    assert.equal(after.data.lastWeek.rank, 2);
+    assert.ok(after.data.league, "con XP del lunes ya entra en su grupo nuevo");
+    const first = await s.call("GET", "/api/comunidad?hoy=2026-12-14", undefined, caracas.auth);
+    assert.equal(first.data.lastWeek.rank, 1);
+  } finally {
+    await s.close();
+  }
+});
+
+test("los archivos de texto viajan comprimidos y las rutas de la app caen en index.html", async () => {
+  const { mkdtempSync, writeFileSync, mkdirSync } = await import("node:fs");
+  const { tmpdir } = await import("node:os");
+  const { join } = await import("node:path");
+  const { brotliDecompressSync, gunzipSync } = await import("node:zlib");
+  const dir = mkdtempSync(join(tmpdir(), "rubicon-static-"));
+  mkdirSync(join(dir, "assets"));
+  const js = "console.log('rubicon');\n".repeat(400);
+  writeFileSync(join(dir, "assets", "app-abc.js"), js);
+  writeFileSync(join(dir, "index.html"), "<!doctype html><title>Rubicon</title>" + " ".repeat(2000));
+  const app = createApp({ store: openStore(":memory:"), send: async () => "ok", staticDir: dir, vapidPublic: null });
+  const server = createServer((req, res) => void app.handle(req, res));
+  await new Promise<void>((r) => server.listen(0, "127.0.0.1", r));
+  const base = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
+  const { request } = await import("node:http");
+  const get = (path: string, encoding?: string) =>
+    new Promise<{ headers: Record<string, unknown>; body: Buffer }>((resolve, reject) => {
+      request(base + path, { headers: encoding ? { "accept-encoding": encoding } : {} }, (res) => {
+        const parts: Buffer[] = [];
+        res.on("data", (c) => parts.push(c));
+        res.on("end", () => resolve({ headers: res.headers, body: Buffer.concat(parts) }));
+      })
+        .on("error", reject)
+        .end();
+    });
+  try {
+    const br = await get("/assets/app-abc.js", "gzip, deflate, br");
+    assert.equal(br.headers["content-encoding"], "br");
+    assert.equal(br.headers["vary"], "Accept-Encoding");
+    assert.ok(br.body.length < js.length / 5);
+    assert.equal(brotliDecompressSync(br.body).toString(), js);
+    assert.match(String(br.headers["cache-control"]), /immutable/);
+
+    const gz = await get("/assets/app-abc.js", "gzip");
+    assert.equal(gz.headers["content-encoding"], "gzip");
+    assert.equal(gunzipSync(gz.body).toString(), js);
+
+    const plain = await get("/assets/app-abc.js");
+    assert.equal(plain.headers["content-encoding"], undefined);
+    assert.equal(plain.body.toString(), js);
+
+    const route = await get("/aprende", "br");
+    assert.equal(route.headers["content-encoding"], "br");
+    assert.match(String(route.headers["content-security-policy"]), /script-src 'self'/);
+    assert.match(brotliDecompressSync(route.body).toString(), /<title>Rubicon/);
+  } finally {
+    await new Promise<void>((r) => server.close(() => r()));
+  }
+});

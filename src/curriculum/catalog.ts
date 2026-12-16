@@ -43,7 +43,7 @@ export const catalog: Entry[] = [
   entry(
     8,
     "imprevistos",
-    "Imprevistos, inflación y acceso al dinero",
+    "Imprevistos, inflación y acceso a mi dinero",
     "#ahorra-imprevistos",
   ),
   entry(9, "tiempo-dinero", "El tiempo y el dinero"),
