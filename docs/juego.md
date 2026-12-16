@@ -219,3 +219,42 @@ Dos agentes revisores recorrieron la app en un teléfono simulado de 390 × 844 
 | Queda pendiente: cargar la comunidad solo cuando se abre, cola de acciones sin conexión, distinguir apodos repetidos en un grupo, cuenta regresiva en horas el domingo, y el QR y la vista en tarjetas del aula (fase 9) | Duolingo | El nombre de quien invita no se muestra a propósito: sería una forma de averiguar el apodo de cualquier código sin entrar |
 
 <!-- RESULTADOS -->
+
+## Pruebas internas (diciembre de 2026)
+
+Hubo tres probadores automáticos:
+- una estudiante de 14 años con un emprendedor colombiano (recorrido completo en 320, 360 y 390 px y en horizontal, con días simulados);
+- una auditoría técnica y de accesibilidad (axe, teclado, estado dañado y red lenta);
+- pruebas de carga y abuso del servidor.
+
+| Hallazgo | Gravedad | Qué se hizo | Prueba que lo cuida |
+| --- | --- | --- | --- |
+| La liga se congelaba cuando alguien del grupo ya estaba en lunes; la XP del domingo de Venezuela no contaba | Alta | La semana cierra a la misma hora para todos: lunes 06:00 UTC (domingo 02:00 en Caracas) | `servidor.test.ts`: «la semana cierra a la misma hora para todos» |
+| «Descansar N días» después de jugar hoy cubría un día menos y la racha se rompía | Alta | El descanso empieza mañana si hoy ya jugaste y se muestra «Descansas hasta el…» | `juego.test.ts` |
+| Recargar la primera lección volvía a sumar el acierto («7/5 correctas») | Alta | La tarjeta respondida se guarda y se restaura respondida | `juego.spec.ts` |
+| Un estado guardado dañado dejaba la pantalla en blanco | Alta | Validación campo por campo, más una pantalla de rescate con «Guardar una copia y empezar de nuevo» | `estado.test.ts` |
+| Una versión futura del guardado se sobrescribía | Alta | No se sobrescribe y se avisa que el guardado falló | `estado.test.ts` |
+| El guardado podía fallar sin aviso | Alta | Aviso «Tu navegador bloqueó el guardado» | `validacion-beta.spec.ts` |
+| El servidor no comprimía (16 s de carga con red mala) | Alta | brotli o gzip con caché en memoria y `Vary: Accept-Encoding` | `servidor.test.ts` |
+| La corrección de las rondas quedaba bajo el botón fijo «Siguiente» | Media | Se desplaza a la vista y se anuncia en una región fija para lectores de pantalla | `juego.spec.ts` |
+| El botón «Volver a cargar» lo bloqueaba la CSP | Media | `recargar.js` externo | `validacion-beta.spec.ts` |
+| El primer intento del reto de clase o del día se podía rehacer saliendo a mitad | Media | Cada respuesta se guarda hasta terminar la ronda | `juego.spec.ts`: «salir del reto del día…» |
+| Botones de la cabecera de 20 px de alto | Media | Mínimo 44 px en la cabecera y en «Tengo»/«Debo» | revisión visual |
+| El país solo se sugería en «Empieza aquí» | Media | Un teléfono nuevo toma el país de su zona horaria, entre por donde entre | revisión manual |
+| La actualización llegaba recién en la tercera apertura | Media | Aviso «Hay una versión nueva · Actualizar» | revisión manual |
+| Contraste 3,4:1 en los días de la semana | Media | Texto en `#56635f` (más de 4,5:1) | axe |
+| Textos: «1 días», «quedan 1 día», «financiación», clase «AULA-X · AULA-X», título del módulo 08, «Ordenado» repetido, insignia del mes, cofre fallido que celebraba | Baja | Corregidos | `juego.spec.ts` |
+| Barra de nivel sin rol, aviso de recompensa que ocultaba su contenido y duraba 3,2 s, mismo título en todas las pantallas, 401 al salir de la comunidad | Baja | `role="progressbar"`, el aviso dura 5 s y se lee completo, título por pantalla, sin pedidos sin perfil | revisión manual |
+
+**Pendientes (decisiones de diseño o trabajo mayor):**
+- Monedas mezcladas según el país (módulos 02, 07, 13 y 20 solo en US$) y tasas distintas entre el laboratorio y el resto.
+- Un emprendimiento de comida o puesto callejero.
+- Unificar los dos recordatorios (calendario y aviso push).
+- Que los aciertos de la primera lección cuenten para la misión del día.
+- Contar la primera lección en «Mi progreso».
+- Si «Planes» debe verse en la versión para estudiantes.
+- Elementos fijos que tapan contenido en horizontal.
+- Dividir el paquete de JavaScript (639 KB, ~326 KB se pueden cargar después).
+- Emojis dentro de las etiquetas de botones.
+- Que `TRUST_PROXY` lea la IP real del proxy de Ample en vez de la primera de `x-forwarded-for`.
+- Copias de seguridad fuera del mismo disco.
