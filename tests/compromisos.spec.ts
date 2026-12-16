@@ -5,7 +5,7 @@ test("organiza la semana, reintenta con otro caso y conserva la competencia sin 
   context,
 }) => {
   await page.goto("/");
-  await page.getByRole("link", { name: "Abrir módulo de compromisos" }).click();
+  await page.evaluate(() => { location.hash = "#organiza-compromisos"; });
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(
     "¿Qué dinero no debo comprometer?",
   );
@@ -50,7 +50,7 @@ test("organiza la semana, reintenta con otro caso y conserva la competencia sin 
     .toBe(true);
   await context.setOffline(true);
   await page.reload();
-  await page.getByRole("button", { name: "Progreso", exact: true }).click();
+  await page.evaluate(() => { location.hash = "#progreso"; });
   await expect(page.getByText("Priorización de pagos lograda")).toBeVisible();
   await expect(
     page.getByText("Reconstrucción de saldos pendiente"),
@@ -78,7 +78,7 @@ test("diagnóstico y lectura no acreditan; se conserva el progreso previo", asyn
       () => document.documentElement.scrollWidth <= innerWidth,
     ),
   ).toBe(true);
-  await page.getByRole("button", { name: "Progreso", exact: true }).click();
+  await page.evaluate(() => { location.hash = "#progreso"; });
   await expect(
     page.getByText("Diagnóstico de pagos: ambos criterios correctos."),
   ).toBeVisible();

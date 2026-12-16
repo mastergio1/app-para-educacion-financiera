@@ -23,7 +23,7 @@ test.describe("Edición de revisión", () => {
     page,
   }) => {
     await page.goto("/");
-    await page.getByRole("link", { name: "Abrir El Pulso" }).click();
+    await page.evaluate(() => { location.hash = "#el-pulso"; });
     await expect(
       page.getByRole("link", { name: "Leer edición", exact: false }),
     ).toHaveCount(5);

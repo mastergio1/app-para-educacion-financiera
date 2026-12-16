@@ -1,0 +1,139 @@
+import type { RefObject } from "react";
+import { courseProgress } from "./catalog.ts";
+import type { Entry } from "./catalog.ts";
+import { canOpen, CourseSummary, reviewMode } from "./Curriculum.tsx";
+import { currentLevel, entryOf, levelDone, levels, openModules, recommended } from "./levels.ts";
+import { LevelSteps, placementRoute, usePlacement } from "./Placement.tsx";
+import { savePlacement } from "./placement.ts";
+import { pulseCatalog, pulseRoute } from "../pulseCatalog.ts";
+
+type Marks = ReadonlyMap<string, string>;
+
+export function RoutePage({
+  marks,
+  available,
+  titleRef,
+}: {
+  marks: Marks;
+  available: Entry[];
+  titleRef: RefObject<HTMLHeadingElement | null>;
+}) {
+  const placement = usePlacement();
+  const current = currentLevel(marks, available, placement?.level ?? null);
+  const next = recommended(marks, available, placement);
+  const skipped = new Set(placement?.skipped ?? []);
+  return (
+    <article className="curriculum route-page">
+      <p className="eyebrow">
+        <i /> TU RUTA · 5 NIVELES
+      </p>
+      <h1 ref={titleRef} tabIndex={-1}>
+        Mi ruta
+      </h1>
+      <p className="dek">
+        Tú estás aquí: <strong>Nivel {current.number} · {current.name}</strong>. {current.promise}
+      </p>
+      <LevelSteps current={current.number} />
+      {next && (
+        <a className="primary route-continue" href={next.route}>
+          Continuar: {next.title} <span aria-hidden="true">→</span>
+        </a>
+      )}
+      <CourseSummary marks={marks} />
+      {placement ? (
+        <p className="route-placement">
+          {placement.skipped.length > 0
+            ? `${placement.skipped.length === 1 ? "Nivel" : "Niveles"} ${placement.skipped.join(" y ")} ${placement.skipped.length === 1 ? "saltado" : "saltados"} por test. `
+            : `El test te ubicó en el Nivel ${placement.level}. `}
+          <a href={placementRoute}>Repetir el test</a>
+          {placement.level > 1 && (
+            <>
+              {" · "}
+              <button type="button" className="textbtn" onClick={() => savePlacement(null)}>
+                Empezar desde el nivel 1
+              </button>
+            </>
+          )}
+        </p>
+      ) : (
+        <p className="route-placement">
+          ¿Ya sabes algo de finanzas? <a href={placementRoute}>Haz el test de ubicación</a> y salta lo que ya dominas.
+        </p>
+      )}
+      <div className="level-list">
+        {levels.map((level) => {
+          const here = level.number === current.number;
+          const open = openModules(level, available);
+          const done = levelDone(level, marks, available);
+          const practice = level.practice.filter((p) => p.route !== pulseRoute || pulseCatalog.length > 0);
+          return (
+            <details key={level.number} className={here ? "level here" : "level"} open={here}>
+              <summary>
+                <span className="level-number">{level.number}</span>
+                <span>
+                  <strong>Nivel {level.number} · {level.name}</strong>
+                  <small>
+                    {here
+                      ? "Tú estás aquí"
+                      : done
+                        ? "¡Completado!"
+                        : skipped.has(level.number)
+                          ? "Saltado por test"
+                          : `${open.length} de ${level.modules.length} módulos disponibles`}
+                  </small>
+                </span>
+              </summary>
+              <p className="level-promise">{level.promise}</p>
+              <ol>
+                {level.modules.map((id, i) => {
+                  const entry = entryOf(id);
+                  const { read, mastered } = courseProgress(entry, marks);
+                  const can = canOpen(entry);
+                  const state = !can
+                    ? "Próximamente"
+                    : mastered
+                      ? "¡Lo lograste!"
+                      : skipped.has(level.number) && read === 0
+                        ? "Saltado por test"
+                        : `${read} de 3 lecciones`;
+                  const isNext = next?.id === id;
+                  return (
+                    <li key={id} className={isNext ? "is-next" : undefined}>
+                      <span className="level-index">
+                        {level.number}.{i + 1}
+                        {level.essential.includes(id) && <abbr title="Imprescindible para completar el nivel"> ★</abbr>}
+                      </span>
+                      <div>
+                        {can ? <a href={entry.route}>{entry.title}</a> : <strong>{entry.title}</strong>}
+                        <small>
+                          {reviewMode && entry.status === "review" && "En revisión · "}
+                          {isNext ? "Siguiente · " : ""}
+                          {state}
+                        </small>
+                      </div>
+                    </li>
+                  );
+                })}
+              </ol>
+              {practice.length > 0 && (
+                <div className="level-practice">
+                  <h3>Practica este nivel</h3>
+                  {practice.map((p) => (
+                    <a key={p.route} href={p.route}>
+                      {p.title}
+                      {p.key && marks.get(p.key) === "1" ? " ✓" : ""}
+                    </a>
+                  ))}
+                </div>
+              )}
+            </details>
+          );
+        })}
+      </div>
+      <p className="route-more">
+        <a href="#pensum">Ver los módulos por pilar</a> · <a href="#progreso">Detalle de mi progreso</a> ·{" "}
+        <a href="#planes">Comparar planes</a>
+      </p>
+    </article>
+  );
+}

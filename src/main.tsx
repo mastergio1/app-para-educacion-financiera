@@ -71,6 +71,8 @@ import { RadarLab } from "./RadarLab";
 import { BankLab } from "./BankLab";
 
 import { LegacyLesson } from "./curriculum/LegacyLesson";
+import { RoutePage } from "./curriculum/RoutePage";
+import { PlacementScreen, placementRoute, routeRoute } from "./curriculum/Placement";
 import {
   Curriculum,
   CourseRoute,
@@ -81,6 +83,9 @@ import {
 } from "./curriculum/Curriculum";
 
 type Screen =
+  | "route"
+  | "placement"
+  | "fees"
   | "plans"
   | "curriculum"
   | "curriculumModule"
@@ -158,6 +163,7 @@ const instrumentsRoute = "#aprende-instrumentos";
 const newsRoute = "#aprende-noticias";
 const decisionRoute = "#practica-decision";
 const radarRoute = "#radar-carteras";
+const feesRoute = "#aprende-comisiones";
 function RadarLink() {
   return (
     <a className="bank-link" href={radarRoute}>
@@ -203,6 +209,9 @@ function SavingsLink() {
 function hashScreen(): Screen {
   if (location.hash in gameScreens) return gameScreens[location.hash];
   if (location.hash === "#planes") return "plans";
+  if (location.hash === routeRoute) return "route";
+  if (location.hash === placementRoute) return "placement";
+  if (location.hash === feesRoute) return "fees";
   if (location.hash === "#pensum") return "curriculum";
   if (location.hash.startsWith("#curso/") || location.hash === "#el-enjambre")
     return "curriculumModule";
@@ -328,9 +337,17 @@ function App() {
     return () => window.clearTimeout(timer);
   });
   function navigate(
-    next: "home" | "progress" | "challenge" | "lesson" | "diagnostic",
+    next: "home" | "route" | "fees" | "progress" | "challenge" | "lesson" | "diagnostic",
   ) {
-    const hash = next === "progress" ? "#progreso" : "";
+    // Las pantallas del módulo 14 comparten su ruta: al recargar se vuelve a la portada del módulo.
+    const hash =
+      next === "progress"
+        ? "#progreso"
+        : next === "route"
+          ? routeRoute
+          : next === "home"
+            ? ""
+            : feesRoute;
     if (location.hash !== hash)
       history.pushState(null, "", location.pathname + location.search + hash);
     setScreen(next);
@@ -460,7 +477,6 @@ function App() {
     ? "¡Lo lograste!"
     : "Por practicar";
   const titleProps = { ref: titleRef, tabIndex: -1 };
-  const firstVisit = !game.state.introDone && game.state.activeDays.length === 0;
   const moduleTitle = "Lo que ganas y lo que te queda";
   return (
     <>
@@ -482,9 +498,7 @@ function App() {
           <nav aria-label="Navegación principal">
             <button
               aria-current={
-                screen !== "progress" &&
-                screen !== "plans" &&
-                !Object.values(gameScreens).includes(screen)
+                screen === "home"
                   ? "page"
                   : undefined
               }
@@ -493,10 +507,14 @@ function App() {
               Inicio
             </button>
             <button
-              aria-current={screen === "progress" ? "page" : undefined}
-              onClick={() => navigate("progress")}
+              aria-current={
+                screen === "route" || screen === "progress" || screen === "curriculum" || screen === "placement"
+                  ? "page"
+                  : undefined
+              }
+              onClick={() => navigate("route")}
             >
-              Progreso
+              Mi ruta
             </button>
           </nav>
         </div>
@@ -516,32 +534,25 @@ function App() {
               marks={milestones}
               available={availableModules}
             />
-            <div className="crumb">
-              Inicio <span>/</span>{" "}
-              <a href="#pensum" className="curriculum-jump">
-                Pensum completo
-              </a>
-              <a className="curriculum-jump" href="#planes">
-                Comparar planes
-              </a>
-            </div>
+            <p className="home-more">
+              <a href={routeRoute}>Mi ruta</a> · <a href="#pensum">Módulos por pilar</a> ·{" "}
+              <a href="#planes">Comparar planes</a>
+            </p>
+          </>
+        ) : screen === "fees" ? (
+          <>
+            <a className="back" href={routeRoute}>
+              ← Mi ruta
+            </a>
             <section className="hero">
               <div className="intro">
                 <p className="eyebrow">
-                  <i /> APRENDE · MÓDULO 14
+                  <i /> NIVEL 3 · LO QUE CUESTA EL DINERO
                 </p>
-                {/* En la primera visita el título de la página es «Tu día»; el módulo 14 queda como sección. */}
-                {firstVisit ? (
-                  <h2 className="hero-title" {...titleProps}>
-                    Lo que ganas
-                    <br />y lo que <em>te queda.</em>
-                  </h2>
-                ) : (
-                  <h1 {...titleProps}>
-                    Lo que ganas
-                    <br />y lo que <em>te queda.</em>
-                  </h1>
-                )}
+                <h1 {...titleProps}>
+                  Lo que ganas
+                  <br />y lo que <em>te queda.</em>
+                </h1>
                 <p className="dek">
                   Descubre cómo una comisión cambia tu resultado, incluso cuando
                   el rendimiento es positivo.
@@ -610,98 +621,6 @@ function App() {
                 </button>
               </aside>
             </div>
-            <section className="bank-invite">
-              <p className="eyebrow">ORGANIZA · MÓDULO 01</p>
-              <h2>¿Dónde está mi dinero?</h2>
-              <p>
-                Reconstruye tu saldo entre el banco, el efectivo y los dólares.
-              </p>
-              <LedgerLink />
-            </section>
-            <section className="bank-invite">
-              <p className="eyebrow">ORGANIZA · MÓDULO 02</p>
-              <h2>¿Qué dinero no debo comprometer?</h2>
-              <p>
-                Ordena los pagos de la semana y calcula cuánto queda libre
-                cuando cambia el ingreso.
-              </p>
-              <CommitmentsLink />
-            </section>
-            <section className="bank-invite">
-              <p className="eyebrow">AHORRA · MÓDULO 07</p>
-              <h2>Una meta que sí puedo sostener</h2>
-              <p>
-                Calcula tu aporte semanal y ajusta el plazo cuando cambia tu
-                margen.
-              </p>
-              <SavingsLink />
-            </section>
-            <section className="bank-invite">
-              <p className="eyebrow">AHORRA · MÓDULO 08</p>
-              <h2>Imprevistos, inflación y acceso a mi dinero</h2>
-              <p>
-                Revisa cuánto cuesta una reparación y qué parte de tu reserva
-                puedes usar a tiempo.
-              </p>
-              <ReserveLink />
-            </section>
-            <section className="bank-invite">
-              <p className="eyebrow">APRENDE · MÓDULO 13</p>
-              <h2>Qué estoy comprando y cómo podría perder</h2>
-              <p>
-                Compara qué recibes al comprar un bono, una acción y un ETF, y
-                cómo podrías perder dinero en cada caso.
-              </p>
-              <InstrumentsLink />
-            </section>
-            <section className="bank-invite">
-              <p className="eyebrow">PRACTICA · MÓDULO 19</p>
-              <h2>Una noticia no es una orden de compra</h2>
-              <p>
-                Contrasta las fuentes de un titular e identifica la pregunta que
-                aún queda por responder.
-              </p>
-              <NewsLink />
-            </section>
-            <section className="bank-invite">
-              <p className="eyebrow">PRACTICA · MÓDULO 20</p>
-              <h2>Mi primera decisión informada</h2>
-              <p>
-                Revisa una oferta, pregunta por sus condiciones y decide si
-                tiene sentido para el objetivo del caso.
-              </p>
-              <DecisionLink />
-            </section>
-            <section className="bank-invite">
-              <p className="eyebrow">PRACTICA</p>
-              <h2>Laboratorio bancario</h2>
-              <p>
-                Explora cómo los retiros afectan la caja del banco, las tasas
-                cambian el precio de un bono y la devaluación cambia el valor en
-                dólares de un activo.
-              </p>
-              <BankLink />
-            </section>
-            <section className="bank-invite">
-              <p className="eyebrow">PRACTICA</p>
-              <h2>Radar de Carteras</h2>
-              <p>
-                Reparte US$100 ficticios entre cuatro activos y mide la pérdida
-                cuando uno de ellos cae.
-              </p>
-              <RadarLink />
-            </section>
-            <section className="bank-invite">
-              <p className="eyebrow">LEE</p>
-              <h2>El Pulso · Radar Diario</h2>
-              <p>
-                Contrasta una noticia con su fuente y practica cómo interpretar
-                la cifra.
-              </p>
-              <a className="bank-link" href={pulseRoute}>
-                Abrir El Pulso
-              </a>
-            </section>
           </>
         ) : (
           <div
@@ -725,9 +644,21 @@ function App() {
                 : "reader"
             }
           >
-            <button className="back" onClick={() => navigate("home")}>
-              ← Volver al inicio
-            </button>
+            {screen === "lesson" || screen === "challenge" || screen === "diagnostic" ? (
+              <button className="back" onClick={() => navigate("fees")}>
+                ← Volver al módulo
+              </button>
+            ) : (
+              <button className="back" onClick={() => navigate("home")}>
+                ← Volver al inicio
+              </button>
+            )}
+            {screen === "route" && (
+              <RoutePage marks={milestones} available={availableModules} titleRef={titleRef} />
+            )}
+            {screen === "placement" && (
+              <PlacementScreen game={game} marks={milestones} available={availableModules} titleRef={titleRef} />
+            )}
             {screen === "intro" && (
               <FirstLesson game={game} titleRef={titleRef} />
             )}

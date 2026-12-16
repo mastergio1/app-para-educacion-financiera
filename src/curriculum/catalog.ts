@@ -56,7 +56,7 @@ export const catalog: Entry[] = [
     "Qué estoy comprando y cómo podría perder",
     "#aprende-instrumentos",
   ),
-  entry(14, "comisiones", "Lo que ganas no siempre es lo que te queda", "#"),
+  entry(14, "comisiones", "Lo que ganas no siempre es lo que te queda", "#aprende-comisiones"),
   entry(15, "bolsa", "Cómo funciona una bolsa de valores"),
   entry(16, "renta", "Renta fija y renta variable"),
   entry(17, "fondos", "Fondos, ETF y diversificación"),

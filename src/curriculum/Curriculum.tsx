@@ -20,7 +20,7 @@ function subscribe(update: () => void) {
   window.addEventListener("hashchange", update);
   return () => window.removeEventListener("hashchange", update);
 }
-function canOpen(item: Entry) {
+export function canOpen(item: Entry) {
   return item.status === "beta" || reviewMode;
 }
 

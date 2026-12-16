@@ -11,7 +11,7 @@ test("contrasta los dos documentos históricos y clasifica un hecho, un juicio y
   page,
 }) => {
   await page.goto("/");
-  await page.getByRole("link", { name: "Abrir módulo de noticias" }).click();
+  await page.evaluate(() => { location.hash = "#aprende-noticias"; });
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(
     "Una noticia no es una orden de compra",
   );
@@ -42,7 +42,7 @@ test("contrasta los dos documentos históricos y clasifica un hecho, un juicio y
   await page.getByRole("button", { name: "Siguiente frase" }).click();
   await page.getByRole("button", { name: "Conclusión sin demostrar" }).click();
   await expect(page.getByRole("status")).toContainText("agosto");
-  await page.getByRole("button", { name: "Progreso", exact: true }).click();
+  await page.evaluate(() => { location.hash = "#progreso"; });
   await expect(
     page.getByText("3 de 3 lecciones de noticias completadas"),
   ).toBeVisible();
@@ -76,7 +76,7 @@ test("solo un caso nuevo completo acredita; las fuentes y el progreso siguen dis
     page.getByRole("heading", { name: "Lectura crítica lograda" }),
   ).toBeVisible();
   await page.reload();
-  await page.getByRole("button", { name: "Progreso", exact: true }).click();
+  await page.evaluate(() => { location.hash = "#progreso"; });
   await expect(page.getByText("Lectura crítica lograda")).toBeVisible();
   await expect(
     page.getByText("0 de 3 lecciones de noticias completadas"),
@@ -99,7 +99,7 @@ test("el diagnóstico se conserva sin acreditar el reto ni alterar los módulos 
   await expect(
     page.getByRole("button", { name: "Hacer diagnóstico inicial" }),
   ).toHaveCount(0);
-  await page.getByRole("button", { name: "Progreso", exact: true }).click();
+  await page.evaluate(() => { location.hash = "#progreso"; });
   await expect(
     page.getByText("Diagnóstico de noticias con los tres criterios correctos."),
   ).toBeVisible();
@@ -107,7 +107,7 @@ test("el diagnóstico se conserva sin acreditar el reto ni alterar los módulos 
   await expect(
     page.getByText("Comparación de instrumentos lograda"),
   ).toBeVisible();
-  await page.getByRole("link", { name: "Abrir módulo de noticias" }).click();
+  await page.evaluate(() => { location.hash = "#aprende-noticias"; });
   await page.getByRole("button", { name: "Ir al reto" }).click();
   await answer(page, [1, 0, 1]);
   await page.getByRole("button", { name: "Intentar otro caso" }).click();

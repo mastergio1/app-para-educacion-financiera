@@ -15,7 +15,7 @@ test("revisa las condiciones y compara dos plazos sin acreditar por lectura", as
   page,
 }) => {
   await page.goto("/");
-  await page.getByRole("link", { name: "Abrir módulo de decisión" }).click();
+  await page.evaluate(() => { location.hash = "#practica-decision"; });
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(
     "Mi primera decisión informada",
   );
@@ -34,7 +34,7 @@ test("revisa las condiciones y compara dos plazos sin acreditar por lectura", as
   await page.getByRole("radio", { name: "En 120 días" }).check();
   await expect(page.getByRole("status")).toContainText("30 días antes");
   await expect(page.getByRole("status")).toContainText("pérdida");
-  await page.getByRole("button", { name: "Progreso", exact: true }).click();
+  await page.evaluate(() => { location.hash = "#progreso"; });
   await expect(
     page.getByText("3 de 3 lecciones de decisión completadas"),
   ).toBeVisible();
@@ -65,7 +65,7 @@ test("el reto exige evidencia y conserva una renuncia justificada sin conexión"
     page.getByRole("heading", { name: "Decisión justificada" }),
   ).toBeVisible();
   await page.reload();
-  await page.getByRole("button", { name: "Progreso", exact: true }).click();
+  await page.evaluate(() => { location.hash = "#progreso"; });
   await expect(page.getByText("Decisión informada lograda")).toBeVisible();
   await expect(
     page.getByText("0 de 3 lecciones de decisión completadas"),
@@ -88,13 +88,13 @@ test("diagnóstico separado, conservación de logros previos y dos desenlaces ra
   await expect(
     page.getByRole("button", { name: "Hacer diagnóstico inicial" }),
   ).toHaveCount(0);
-  await page.getByRole("button", { name: "Progreso", exact: true }).click();
+  await page.evaluate(() => { location.hash = "#progreso"; });
   await expect(
     page.getByText("Diagnóstico de decisión con los tres criterios correctos."),
   ).toBeVisible();
   await expect(page.getByText("Lectura crítica lograda")).toBeVisible();
   await expect(page.getByText("Decisión informada pendiente")).toBeVisible();
-  await page.getByRole("link", { name: "Abrir módulo de decisión" }).click();
+  await page.evaluate(() => { location.hash = "#practica-decision"; });
   for (const [action, reason] of [
     ["compare", "fits"],
     ["decline", "preferCash"],

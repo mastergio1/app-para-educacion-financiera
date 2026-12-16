@@ -12,7 +12,7 @@ async function amount(page: Page, value: string) {
 test("comisiones distingue una predicción acertada por una regla equivocada", async ({
   page,
 }) => {
-  await page.goto("/");
+  await page.goto("/#aprende-comisiones");
   await page.getByRole("link", { name: "Practicar con repreguntas" }).click();
   await choose(page, "Intentarlo por mi cuenta");
   await expect(page.getByText(/US\$14,50/)).toHaveCount(0);
@@ -175,7 +175,7 @@ test("la ruta directa de noticias permite citar el dato verificado y exige recon
     page.getByRole("heading", { name: "Caso justificado" }),
   ).toBeVisible();
   await page.reload();
-  await page.getByRole("button", { name: "Progreso", exact: true }).click();
+  await page.evaluate(() => { location.hash = "#progreso"; });
   await expect(
     page.getByText("Lectura crítica lograda", { exact: true }),
   ).toBeVisible();

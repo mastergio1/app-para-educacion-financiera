@@ -1678,3 +1678,36 @@ nav button {
 .update-banner button {
   min-height: 44px;
 }
+
+/* «Tú estás aquí» en el inicio */
+.level-here {
+  margin: 14px 0;
+  padding: 14px 16px;
+  border-radius: 16px;
+  background: #f6fbe6;
+  border: 2px solid #17332b;
+  display: grid;
+  gap: 8px;
+}
+.level-here .eyebrow {
+  margin: 0;
+}
+.level-here-name {
+  margin: 0;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 4px 12px;
+}
+.level-here-name small {
+  color: #4b6259;
+}
+.level-links {
+  margin: 0;
+}
+.level-links a {
+  color: var(--ink);
+}
+.today-more > .today-actions {
+  margin-top: 10px;
+}

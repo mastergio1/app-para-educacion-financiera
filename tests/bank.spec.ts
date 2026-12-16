@@ -5,7 +5,7 @@ test("compara retiros y patrimonio, resuelve otra variante y conserva la compete
   context,
 }) => {
   await page.goto("/");
-  await page.getByRole("link", { name: "Abrir laboratorio bancario" }).click();
+  await page.evaluate(() => { location.hash = "#laboratorio-bancario"; });
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(
     "¿Alcanza el efectivo?",
   );
@@ -42,7 +42,7 @@ test("compara retiros y patrimonio, resuelve otra variante y conserva la compete
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(
     "¿Alcanza el efectivo?",
   );
-  await page.getByRole("button", { name: "Progreso", exact: true }).click();
+  await page.evaluate(() => { location.hash = "#progreso"; });
   await expect(page.getByText("Diagnóstico bancario logrado")).toBeVisible();
   await expect(
     page.getByRole("heading", { name: "Por practicar" }),
@@ -53,15 +53,15 @@ test("al aprobar comisiones se puede abrir el laboratorio sin perder el logro an
   page,
 }) => {
   await page.goto("/");
-  await page.getByRole("button", { name: "Progreso", exact: true }).click();
+  await page.evaluate(() => { location.hash = "#progreso"; });
   await page.getByRole("button", { name: "Practicar el reto" }).click();
   await page.getByLabel("Resultado neto en US$").fill("-0,75");
   await page.getByRole("button", { name: "Comprobar respuesta" }).click();
-  await page.getByRole("link", { name: "Abrir laboratorio bancario" }).click();
+  await page.evaluate(() => { location.hash = "#laboratorio-bancario"; });
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(
     "¿Alcanza el efectivo?",
   );
-  await page.getByRole("button", { name: "Progreso", exact: true }).click();
+  await page.evaluate(() => { location.hash = "#progreso"; });
   await expect(page.getByText("Diagnóstico bancario pendiente")).toBeVisible();
   await expect(
     page.getByRole("heading", { name: "¡Lo lograste!" }),

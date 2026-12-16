@@ -76,7 +76,7 @@ test("se conserva el avance por clave y enlace, incluidos los ocho registros his
     ["ahorro", "#ahorra-meta"],
     ["imprevistos", "#ahorra-imprevistos"],
     ["instrumentos", "#aprende-instrumentos"],
-    ["comisiones", "#"],
+    ["comisiones", "#aprende-comisiones"],
     ["noticias", "#aprende-noticias"],
     ["decision", "#practica-decision"],
   ];

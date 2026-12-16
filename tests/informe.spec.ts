@@ -58,7 +58,7 @@ test.describe("muestra editorial", () => {
       .getByRole("link", { name: "Ver muestra del informe Plus" })
       .click();
     await expect(page).toHaveURL(/#el-pulso\/mercadolibre\/informe$/);
-    await page.getByRole("button", { name: "Progreso", exact: true }).click();
+    await page.evaluate(() => { location.hash = "#progreso"; });
     await expect(page.getByText("1 de 24 competencias logradas")).toBeVisible();
   });
   test("permite predecir, localizar la evidencia y corregir solo el error sin conexión", async ({

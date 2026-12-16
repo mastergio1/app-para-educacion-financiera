@@ -24,20 +24,44 @@ async function playRound(page: Page) {
   }
 }
 
-test("el inicio muestra la racha, la meta del día y el siguiente módulo de la ruta", async ({ page }) => {
+test("la primera visita ofrece dos caminos: desde cero o test de ubicación", async ({ page }) => {
   await page.goto("/?hoy=2026-12-14");
-  const today = page.getByRole("region", { name: "Empieza tu racha hoy" });
+  const today = page.getByRole("region", { name: "¿Por dónde empiezas?" });
   await expect(today).toBeVisible();
-  // En la primera visita solo se ve la primera lección; lo demás está a un toque.
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("¿Por dónde empiezas?");
   await expect(today.getByRole("link", { name: /Empieza aquí/ })).toBeVisible();
+  await expect(today.getByRole("link", { name: /test de ubicación/ })).toBeVisible();
+  // Lo demás está a un toque.
   await expect(today.getByRole("link", { name: /Cofre semanal/ })).toBeHidden();
-  // El título de la página es «Tu día», no el módulo destacado.
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Empieza tu racha hoy");
-  await today.getByText("Prefiero explorar: ver todo lo de hoy").click();
-  await expect(today.getByRole("link", { name: /Continuar mi ruta/ })).toContainText(
-    "Módulo 1: ¿Dónde está mi dinero?",
-  );
   await expect(page.getByRole("link", { name: /Mi juego: racha de 0 días/ })).toBeVisible();
+});
+
+test("el test de ubicación sugiere un nivel y el inicio muestra «Tú estás aquí»", async ({ page }) => {
+  await page.goto("/?hoy=2026-12-14#ubicacion");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("¿Por qué nivel empiezas?");
+  await page.getByRole("button", { name: "Empezar el test" }).click();
+  // Acierta el nivel 1 y no sabe el nivel 2.
+  for (const answer of ["US$22", "Nada: faltan US$10 para lo necesario", "Cancelar la plataforma que no usa: bajan a US$18"])
+    await page.getByRole("button", { name: answer }).click();
+  await expect(page.locator(".round .eyebrow")).toContainText("NIVEL 2 DE 5");
+  await page.getByRole("button", { name: "No lo sé" }).click();
+  await page.getByRole("button", { name: "No lo sé" }).click();
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Empiezas en el Nivel 2: Ahorro sin sustos");
+  await expect(page.locator("p", { hasText: "Ya dominas:" })).toContainText("Nivel 1 · Mi dinero hoy");
+  await expect(page.getByRole("link", { name: /Empezar: Una meta que sí puedo sostener/ })).toBeVisible();
+  // El test no regala logros de módulo.
+  expect(await page.evaluate(() => localStorage.getItem("rubicon:saldos:v1:mastered"))).toBeNull();
+  await page.goto("/?hoy=2026-12-14");
+  const here = page.locator(".level-here");
+  await expect(here).toContainText("Nivel 2 · Ahorro sin sustos");
+  await expect(here.getByRole("link", { name: /Continuar mi ruta/ })).toContainText(
+    "Nivel 2 · 1 de 5: Una meta que sí puedo sostener",
+  );
+  await page.getByRole("button", { name: "Mi ruta" }).click();
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Mi ruta");
+  await expect(page.getByText("Nivel 1 saltado por test.", { exact: false })).toBeVisible();
+  await page.getByRole("button", { name: "Empezar desde el nivel 1" }).click();
+  await expect(page.locator(".route-page .dek")).toContainText("Nivel 1 · Mi dinero hoy");
 });
 
 test("el reto del día suma puntos, enciende la racha y otorga el primer logro", async ({ page }) => {
@@ -62,7 +86,7 @@ test("el reto del día suma puntos, enciende la racha y otorga el primer logro",
   await page.goto("/?hoy=2026-12-14");
   await expect(page.getByRole("link", { name: /Practicar otra ronda/ })).toBeVisible();
   await page.goto("/?hoy=2026-12-14#yo");
-  await expect(page.getByRole("heading", { level: 1 })).toContainText("Nivel 1: Curioso");
+  await expect(page.getByRole("heading", { level: 1 })).toContainText("Rango 1: Curioso");
   await expect(page.locator(".badges .won")).toContainText(["Primer paso"]);
 });
 
@@ -79,7 +103,7 @@ test("la racha sobrevive un día perdido gracias a un protector", async ({ page 
 
 test("terminar una lección de un módulo cuenta para la racha", async ({ page }) => {
   await page.goto("/?hoy=2026-12-14");
-  await page.getByRole("link", { name: "Abrir módulo de saldos" }).click();
+  await page.evaluate(() => { location.hash = "#organiza-saldos"; });
   await page.getByRole("button", { name: "Empezar las lecciones" }).click();
   await page.getByRole("button", { name: "Siguiente lección" }).click();
   await expect(page.locator(".toasts")).toContainText("+10 XP");
@@ -167,6 +191,7 @@ test("las misiones del día se ven en el inicio y avanzan al jugar", async ({ pa
   await page.goto("/?hoy=2026-12-14#reto");
   await playRound(page);
   await page.goto("/?hoy=2026-12-14");
+  await page.getByText("Más de hoy: misiones, cofre y emprendimiento").click();
   await page.getByRole("button", { name: /Misiones de hoy/ }).click();
   await expect(page.locator(".quests li.done").first()).toContainText("Haz el reto del día");
   await expect(page.locator(".quests li.done").first()).toContainText("completada");
@@ -192,6 +217,7 @@ test("el evento de la semana pide 2 de 3 para el trofeo y se juega una vez", asy
   await page.goto("/?hoy=2026-12-14#reto");
   await playRound(page);
   await page.goto("/?hoy=2026-12-14");
+  await page.getByText("Más de hoy: misiones, cofre y emprendimiento").click();
   await page.getByRole("link", { name: /Evento de la semana/ }).click();
   await expect(page.getByRole("heading", { level: 1 })).toContainText("Evento de la semana");
   await expect(page.locator(".facts").first()).toContainText("negocio");
@@ -264,7 +290,7 @@ test.describe("primera lección desde un teléfono en Colombia", () => {
   test("sugiere el país, enseña en 7 tarjetas y enciende la racha", async ({ page }) => {
     const co = packById("co");
     await page.goto("/?hoy=2026-12-14");
-    const today = page.getByRole("region", { name: "Empieza tu racha hoy" });
+    const today = page.getByRole("region", { name: "¿Por dónde empiezas?" });
     await today.getByRole("link", { name: /Empieza aquí/ }).click();
     await expect(page.getByRole("heading", { level: 1 })).toHaveText("¿Dónde está mi dinero?");
     await expect(page.getByRole("radio", { name: /Colombia/ })).toHaveAttribute("aria-checked", "true");

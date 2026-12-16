@@ -5,7 +5,7 @@ test("adapta la meta de US$60, guarda una simulación y acredita un caso equival
   context,
 }) => {
   await page.goto("/");
-  await page.getByRole("link", { name: "Abrir módulo de metas" }).click();
+  await page.evaluate(() => { location.hash = "#ahorra-meta"; });
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(
     "Una meta que sí puedo sostener",
   );
@@ -57,7 +57,7 @@ test("adapta la meta de US$60, guarda una simulación y acredita un caso equival
     .toBe(true);
   await context.setOffline(true);
   await page.reload();
-  await page.getByRole("button", { name: "Progreso", exact: true }).click();
+  await page.evaluate(() => { location.hash = "#progreso"; });
   await expect(page.getByText("Plan de ahorro logrado")).toBeVisible();
   await expect(page.getByText("Priorización de pagos pendiente")).toBeVisible();
 });
@@ -82,7 +82,7 @@ test("el diagnóstico orienta sin acreditar y respeta el progreso anterior a 320
   expect(
     await page.evaluate(() => document.documentElement.scrollWidth),
   ).toBeLessThanOrEqual(320);
-  await page.getByRole("button", { name: "Progreso", exact: true }).click();
+  await page.evaluate(() => { location.hash = "#progreso"; });
   await expect(
     page.getByText("Diagnóstico de ahorro: ambos criterios correctos."),
   ).toBeVisible();
@@ -106,6 +106,6 @@ test("compara el aporte inicial con la revisión y permite pausar la meta", asyn
   await expect(numbers.getByRole("heading")).toHaveText("Pausar los aportes");
   await page.getByLabel("Aporte realizado la primera semana").fill("48");
   await expect(numbers.getByRole("heading")).toHaveText("Meta alcanzada");
-  await page.getByRole("button", { name: "Progreso", exact: true }).click();
+  await page.evaluate(() => { location.hash = "#progreso"; });
   await expect(page.getByText("Plan de ahorro pendiente")).toBeVisible();
 });

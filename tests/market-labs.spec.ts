@@ -36,7 +36,7 @@ test("desde el banco compara tasa y plazo, restablece y acredita un nuevo bono",
     page.getByRole("heading", { name: "Caso resuelto" }),
   ).toBeVisible();
   await page.reload();
-  await page.getByRole("button", { name: "Progreso", exact: true }).click();
+  await page.evaluate(() => { location.hash = "#progreso"; });
   await expect(page.getByText("Valoración de bonos lograda")).toBeVisible();
   await expect(page.getByText("Conversión cambiaria pendiente")).toBeVisible();
 });
@@ -69,7 +69,7 @@ test("contrasta apreciación y devaluación y resuelve la conversión sin red", 
   await expect(
     page.getByRole("heading", { name: "Caso resuelto" }),
   ).toBeVisible();
-  await page.getByRole("button", { name: "Progreso", exact: true }).click();
+  await page.evaluate(() => { location.hash = "#progreso"; });
   await expect(page.getByText("Conversión cambiaria lograda")).toBeVisible();
   await expect(page.getByText("Valoración de bonos pendiente")).toBeVisible();
 });
@@ -80,7 +80,7 @@ test("el acceso antiguo conserva su logro y los tres escenarios admiten navegaci
     localStorage.setItem("rubicon:banco:v1:mastered", "1"),
   );
   await page.goto("/");
-  await page.getByRole("link", { name: "Abrir laboratorio bancario" }).click();
+  await page.evaluate(() => { location.hash = "#laboratorio-bancario"; });
   await page.getByRole("link", { name: "Devaluación", exact: true }).click();
   await page
     .getByRole("link", { name: "Tasas de interés", exact: true })
@@ -95,7 +95,7 @@ test("el acceso antiguo conserva su logro y los tres escenarios admiten navegaci
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(
     "¿Alcanza el efectivo?",
   );
-  await page.getByRole("button", { name: "Progreso", exact: true }).click();
+  await page.evaluate(() => { location.hash = "#progreso"; });
   await expect(page.getByText("Diagnóstico bancario logrado")).toBeVisible();
   await expect(page.getByText("Conversión cambiaria pendiente")).toBeVisible();
 });

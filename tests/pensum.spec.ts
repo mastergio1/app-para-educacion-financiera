@@ -7,7 +7,7 @@ test("el catálogo distingue lo que se cursa de lo que espera revisión y respet
   );
   await page.goto("/");
   await page
-    .getByRole("link", { name: "Pensum completo", exact: true })
+    .getByRole("link", { name: "Módulos por pilar", exact: true })
     .first()
     .click();
   await expect(
@@ -250,7 +250,7 @@ test("las lecciones históricas de revisión muestran la explicación antes de r
   page,
 }) => {
   for (const [route, title, button] of [
-    ["#", "Comenzar módulo", "Siguiente lección"],
+    ["#aprende-comisiones", "Comenzar módulo", "Siguiente lección"],
     ["#organiza-saldos", "Empezar las lecciones", "Siguiente lección"],
   ]) {
     await page.goto("http://127.0.0.1:4174/" + route);

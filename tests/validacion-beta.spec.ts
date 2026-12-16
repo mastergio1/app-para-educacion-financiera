@@ -20,7 +20,7 @@ test("una carga inicial interrumpida permite reintentar en la misma ruta", async
 test("el diagnóstico de comisiones registra un intento válido sin conceder el logro", async ({
   page,
 }) => {
-  await page.goto("/");
+  await page.goto("/#aprende-comisiones");
   await page.getByRole("button", { name: "Hacer diagnóstico inicial" }).click();
   await page.getByRole("button", { name: "Comprobar respuesta" }).click();
   await expect(page.getByRole("alert")).toBeVisible();
@@ -33,7 +33,7 @@ test("el diagnóstico de comisiones registra un intento válido sin conceder el 
   await expect(
     page.getByRole("button", { name: "Hacer diagnóstico inicial" }),
   ).toHaveCount(0);
-  await page.getByRole("button", { name: "Progreso", exact: true }).click();
+  await page.evaluate(() => { location.hash = "#progreso"; });
   await expect(
     page.getByText(
       "El diagnóstico de comisiones indica que conviene practicar.",
@@ -52,6 +52,7 @@ test("la cifra resuelta en la lección no aprueba por sí sola el primer caso nu
   page,
 }) => {
   await page.goto("/");
+  await page.evaluate(() => { location.hash = "#aprende-comisiones"; });
   await page.getByRole("button", { name: "Comenzar módulo" }).click();
   await page.getByRole("button", { name: "Siguiente lección" }).click();
   await page.getByRole("button", { name: "Siguiente lección" }).click();
@@ -69,7 +70,7 @@ test("desde el aula resuelve la decisión final sin red y vuelve a Progreso desp
   context,
 }) => {
   await page.goto("/");
-  await page.getByRole("link", { name: "Abrir módulo de decisión" }).click();
+  await page.evaluate(() => { location.hash = "#practica-decision"; });
   await page.getByRole("button", { name: "Empezar las lecciones" }).click();
   await page.getByRole("button", { name: "Siguiente lección" }).click();
   await expect
@@ -91,7 +92,7 @@ test("desde el aula resuelve la decisión final sin red y vuelve a Progreso desp
   await expect(
     page.getByRole("heading", { name: "Decisión justificada" }),
   ).toBeVisible();
-  await page.getByRole("button", { name: "Progreso", exact: true }).click();
+  await page.evaluate(() => { location.hash = "#progreso"; });
   await expect(page).toHaveURL(/#progreso$/);
   await page.close();
   const reopened = await context.newPage();
@@ -103,9 +104,7 @@ test("desde el aula resuelve la decisión final sin red y vuelve a Progreso desp
   await expect(
     reopened.getByText("3 de 3 lecciones de decisión completadas"),
   ).toBeVisible();
-  await reopened
-    .getByRole("link", { name: "Abrir módulo de decisión" })
-    .click();
+  await reopened.evaluate(() => { location.hash = "#practica-decision"; });
   await reopened.goBack();
   await expect(
     reopened.getByRole("heading", { name: "Mi progreso" }),
@@ -127,13 +126,14 @@ test("un fallo temporal de guardado conserva la primera lección al reanudarse y
     };
   });
   await page.goto("/");
+  await page.evaluate(() => { location.hash = "#aprende-comisiones"; });
   await page.getByRole("button", { name: "Comenzar módulo" }).click();
   await page.getByRole("button", { name: "Siguiente lección" }).click();
   await expect(
     page.getByText(/Tu navegador bloqueó el guardado/),
   ).toBeVisible();
   await page.getByRole("button", { name: "Siguiente lección" }).click();
-  await page.getByRole("button", { name: "Progreso", exact: true }).click();
+  await page.evaluate(() => { location.hash = "#progreso"; });
   await page.reload();
   await expect(
     page.getByText("2 de 3 lecciones completadas"),
@@ -155,11 +155,11 @@ test("el diagnóstico guardado desde otra pestaña resuelve el aviso de guardado
       return write.call(this, key, value);
     };
   });
-  await page.goto("/");
+  await page.goto("/#aprende-comisiones");
   await page.getByRole("button", { name: "Hacer diagnóstico inicial" }).click();
   await page.getByLabel("Resultado neto en US$").fill("0,25");
   await page.getByRole("button", { name: "Comprobar respuesta" }).click();
-  await page.getByRole("button", { name: "Progreso", exact: true }).click();
+  await page.evaluate(() => { location.hash = "#progreso"; });
   await expect(
     page.getByText(/Tu navegador bloqueó el guardado/),
   ).toBeVisible();
@@ -168,7 +168,7 @@ test("el diagnóstico guardado desde otra pestaña resuelve el aviso de guardado
   ).toBeVisible();
 
   const other = await context.newPage();
-  await other.goto("/");
+  await other.goto("/#aprende-comisiones");
   await other
     .getByRole("button", { name: "Hacer diagnóstico inicial" })
     .click();

@@ -269,3 +269,20 @@ Hubo tres probadores automáticos:
 - Avisos con la zona IANA (hoy el cambio de hora corre el aviso una hora hasta que la persona abre la app).
 - Que un bloqueado no note el bloqueo (hoy su solicitud desaparece de «pendientes»).
 - Copias de seguridad fuera del mismo disco.
+
+## Niveles, test de ubicación y «Mi ruta» (diciembre de 2026)
+
+Motivo: en la prueba del dueño, la app no decía a nadie en qué nivel estaba y el inicio tenía unas 28 acciones (el módulo 14 hacía de portada). Tres agentes revisaron el recorrido de una persona nueva, la competencia (Duolingo, Khan Academy, Brilliant, Busuu, Zogo, Greenlight) y la arquitectura. Ninguna app de finanzas ubica por nivel: aquí es una diferencia.
+
+- **5 niveles** como capa nueva (`src/curriculum/levels.ts`), sin cambiar números, rutas ni claves de los 24 módulos:
+  1. Mi dinero hoy (1, 2, 3, 6) · 2. Ahorro sin sustos (7, 8, 10, 11, 12) · 3. Lo que cuesta el dinero (9, 4, 14, 5) · 4. Invertir con criterio (13, 15, 16, 17, 18, 19) · 5. Decido con datos (20 a 24).
+  El orden corrige dos saltos: el interés (9) va antes que las deudas (4) y el antifraude (6) sube al nivel 1. Cada nivel tiene al menos un módulo publicado.
+- **Test de ubicación** (`#ubicacion`, `src/curriculum/placement.ts`): 4 preguntas por nivel, de abajo hacia arriba; pasa con 3 aciertos (sin hacer la cuarta) y se corta con 2 fallos. «No lo sé» siempre al final y cuenta como fallo. Sin corrección pregunta a pregunta. Entre 2 y 15 preguntas.
+  Guarda solo `rubicon:ubicacion:v1` (`{version, date, level, skipped, byLevel, start}`). **Nunca** escribe marcas de lección, diagnóstico ni dominio, y no cuenta en las métricas del piloto; da una sola actividad (5 XP) para encender la racha.
+- **Inicio**: primera visita con dos caminos («Empieza aquí» desde cero o «Ya sé algo: test de ubicación»). Después, un bloque «Tú estás aquí» con el nivel, su barra y un solo «Continuar mi ruta»; el reto del día, el repaso, la clase y la comunidad debajo; misiones, semana, cofre y emprendimiento en «Más de hoy».
+- **Mi ruta** (`#ruta`) reemplaza a «Progreso» en el menú: los 5 niveles plegables, el actual abierto, estados por módulo («¡Lo lograste!», «N de 3 lecciones», «Saltado por test», «Próximamente»), prácticas por nivel y enlaces a «Módulos por pilar» (`#pensum`) y «Detalle de mi progreso» (`#progreso`), que siguen existiendo.
+- El **módulo 14** salió de la portada a `#aprende-comisiones` (misma clave `rubicon:comisiones:v1:`).
+- El nivel de puntos pasa a llamarse **rango** («Rango 1: Curioso»), para no confundirlo con el nivel del temario.
+- El reto del día alcanza hasta el nivel ubicado (`reachOf`), sin cambiar el formato de los duelos.
+
+Pendiente: prueba para saltar un nivel desde la Ruta, segundo juego de preguntas, columna `ubicacion_nivel` en el CSV del piloto, y que el docente elija si la clase empieza junta o por test.

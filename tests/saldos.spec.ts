@@ -5,7 +5,7 @@ test("completa las lecciones, practica un registro y acredita solo un caso nuevo
   context,
 }) => {
   await page.goto("/");
-  await page.getByRole("link", { name: "Abrir módulo de saldos" }).click();
+  await page.evaluate(() => { location.hash = "#organiza-saldos"; });
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(
     "¿Dónde está mi dinero?",
   );
@@ -47,7 +47,7 @@ test("completa las lecciones, practica un registro y acredita solo un caso nuevo
     .toBe(true);
   await context.setOffline(true);
   await page.reload();
-  await page.getByRole("button", { name: "Progreso", exact: true }).click();
+  await page.evaluate(() => { location.hash = "#progreso"; });
   await expect(
     page.getByText("Reconstrucción de saldos lograda"),
   ).toBeVisible();
@@ -80,7 +80,7 @@ test("las lecciones se reanudan sin acreditar la competencia ni alterar logros p
       () => document.documentElement.scrollWidth <= innerWidth,
     ),
   ).toBe(true);
-  await page.getByRole("button", { name: "Progreso", exact: true }).click();
+  await page.evaluate(() => { location.hash = "#progreso"; });
   await expect(
     page.getByText("Reconstrucción de saldos pendiente"),
   ).toBeVisible();
@@ -102,7 +102,7 @@ test("el diagnóstico inicial da orientación y persiste separado de la competen
     page.getByRole("heading", { name: "Empieza con las lecciones" }),
   ).toBeVisible();
   await page.reload();
-  await page.getByRole("button", { name: "Progreso", exact: true }).click();
+  await page.evaluate(() => { location.hash = "#progreso"; });
   await expect(
     page.getByText("Diagnóstico inicial: conviene practicar."),
   ).toBeVisible();

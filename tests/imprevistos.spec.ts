@@ -5,7 +5,7 @@ test("compara precio y plazo en una reserva y retoma el aprendizaje sin conexió
   context,
 }) => {
   await page.goto("/");
-  await page.getByRole("link", { name: "Abrir módulo de imprevistos" }).click();
+  await page.evaluate(() => { location.hash = "#ahorra-imprevistos"; });
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(
     "Imprevistos, inflación y acceso a mi dinero",
   );
@@ -55,12 +55,12 @@ test("compara precio y plazo en una reserva y retoma el aprendizaje sin conexió
     .toBe(true);
   await context.setOffline(true);
   await page.reload();
-  await page.getByRole("button", { name: "Progreso", exact: true }).click();
+  await page.evaluate(() => { location.hash = "#progreso"; });
   await expect(page.getByText("Manejo de la reserva logrado")).toBeVisible();
   await expect(
     page.getByText("3 de 3 lecciones de imprevistos completadas"),
   ).toBeVisible();
-  await page.getByRole("link", { name: "Abrir módulo de imprevistos" }).click();
+  await page.evaluate(() => { location.hash = "#ahorra-imprevistos"; });
   await expect(
     page.getByRole("button", { name: "Volver a la práctica" }),
   ).toBeVisible();
@@ -86,7 +86,7 @@ test("el diagnóstico no acredita la competencia y se conserva el avance anterio
     await page.evaluate(() => document.documentElement.scrollWidth),
   ).toBeLessThanOrEqual(320);
   await page.reload();
-  await page.getByRole("button", { name: "Progreso", exact: true }).click();
+  await page.evaluate(() => { location.hash = "#progreso"; });
   await expect(
     page.getByText(
       "Diagnóstico de imprevistos completado con los tres criterios correctos.",

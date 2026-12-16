@@ -17,9 +17,7 @@ test("compara cuatro desenlaces, reanuda y guarda la competencia sin conexión",
   context,
 }) => {
   await page.goto("/");
-  await page
-    .getByRole("link", { name: "Abrir módulo de instrumentos" })
-    .click();
+  await page.evaluate(() => { location.hash = "#aprende-instrumentos"; });
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(
     "Qué estoy comprando y cómo podría perder",
   );
@@ -71,7 +69,7 @@ test("compara cuatro desenlaces, reanuda y guarda la competencia sin conexión",
     page.getByRole("heading", { name: "Comparación lograda" }),
   ).toBeVisible();
   await page.reload();
-  await page.getByRole("button", { name: "Progreso", exact: true }).click();
+  await page.evaluate(() => { location.hash = "#progreso"; });
   await expect(
     page.getByText("Comparación de instrumentos lograda"),
   ).toBeVisible();
@@ -93,7 +91,7 @@ test("el diagnóstico y los logros anteriores se guardan por separado", async ({
     page.getByRole("heading", { name: "Diagnóstico completado" }),
   ).toBeVisible();
   await page.reload();
-  await page.getByRole("button", { name: "Progreso", exact: true }).click();
+  await page.evaluate(() => { location.hash = "#progreso"; });
   await expect(
     page.getByText(
       "Diagnóstico de instrumentos con los tres criterios correctos.",
@@ -103,9 +101,7 @@ test("el diagnóstico y los logros anteriores se guardan por separado", async ({
     page.getByText("Comparación de instrumentos pendiente"),
   ).toBeVisible();
   await expect(page.getByText("Manejo de la reserva logrado")).toBeVisible();
-  await page
-    .getByRole("link", { name: "Abrir módulo de instrumentos" })
-    .click();
+  await page.evaluate(() => { location.hash = "#aprende-instrumentos"; });
   await expect(
     page.getByRole("button", { name: "Hacer diagnóstico inicial" }),
   ).toHaveCount(0);

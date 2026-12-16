@@ -4,7 +4,7 @@ test("desde el aula modifica pesos y shock y evita valorar una cartera incomplet
   page,
 }) => {
   await page.goto("/");
-  await page.getByRole("link", { name: "Abrir Radar de Carteras" }).click();
+  await page.evaluate(() => { location.hash = "#radar-carteras"; });
   await expect(page).toHaveURL(/#radar-carteras$/);
   const results = page.getByRole("region", { name: "Resultado de la cartera" });
   await expect(results).toContainText("0,25");
@@ -68,10 +68,10 @@ test("la caída inicial se conserva y solo un caso completo acredita aun sin red
     page.getByRole("heading", { name: "Caso resuelto" }),
   ).toBeVisible();
   await page.reload();
-  await page.getByRole("button", { name: "Progreso", exact: true }).click();
+  await page.evaluate(() => { location.hash = "#progreso"; });
   await expect(page.getByText("Análisis de cartera logrado")).toBeVisible();
   await expect(page.getByText("Diagnóstico bancario logrado")).toBeVisible();
-  await page.getByRole("link", { name: "Abrir Radar de Carteras" }).click();
+  await page.evaluate(() => { location.hash = "#radar-carteras"; });
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(
     "Radar de Carteras",
   );
