@@ -213,9 +213,9 @@ export function MyClass({ game }: { game: Game }) {
   if (!klass)
     return (
       <section aria-labelledby="class-title" className="my-class">
-        <h2 id="class-title" tabIndex={-1}>
+        <h3 id="class-title" tabIndex={-1}>
           Mi clase
-        </h2>
+        </h3>
         <p className="small" role="status">
           {left}
         </p>
@@ -229,9 +229,9 @@ export function MyClass({ game }: { game: Game }) {
   const format = formats[classFormat(klass.code, week)];
   return (
     <section aria-labelledby="class-title" className="my-class">
-      <h2 id="class-title" tabIndex={-1}>
+      <h3 id="class-title" tabIndex={-1}>
         Mi clase
-      </h2>
+      </h3>
       <p>
         <strong>{klass.name}</strong> · <span className="class-code">{klass.code}</span>
       </p>

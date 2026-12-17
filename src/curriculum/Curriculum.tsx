@@ -72,24 +72,19 @@ export function Curriculum({
 }) {
   return (
     <article className="curriculum">
-      <p className="eyebrow">Rubicon Educación · Aula</p>
+      <p className="eyebrow">Rubicon Educación · Pensum</p>
       <h1 ref={titleRef} tabIndex={-1}>
         Pensum completo
       </h1>
       <p className="dek">
-        Los 24 módulos de los cuatro pilares pertenecen al plan Gratis. Elige
-        una habilidad y comprueba si puedes aplicarla en un caso nuevo.
+        Todos los módulos son gratis. Elige una habilidad y comprueba si puedes
+        aplicarla en un caso nuevo.
       </p>
       <CourseSummary marks={marks} />
       <p>
         {reviewMode
-          ? "En esta vista de revisión puedes probar los 24 módulos. Los 16 nuevos esperan aprobación para publicación."
-          : "Puedes cursar los ocho módulos de la beta. Los demás están en revisión editorial."}
-      </p>
-      <p>
-        <a className="curriculum-jump" href="#planes">
-          Comparar planes
-        </a>
+          ? `En esta vista de revisión puedes probar los ${catalog.length} módulos.`
+          : `Hoy puedes cursar ${catalog.filter((c) => c.status === "beta").length} módulos.`}
       </p>
       <div className="pillar-list">
         {pillars.map((pillar) => (
@@ -116,7 +111,7 @@ export function Curriculum({
                             ? mastered
                               ? "¡Lo lograste!"
                               : read + " de 3 lecciones"
-                            : "Pendiente de publicación"}
+                            : "Aún no disponible"}
                         </small>
                       </div>
                     </li>

@@ -27,10 +27,12 @@ test("«Mis datos del piloto» mide el regreso y los aciertos y exporta una fila
   await playRound(page);
   await page.goto("/?hoy=2026-12-11#reto");
   await playRound(page);
+  // Fuera de una clase, el panel solo aparece con el enlace del aula.
   await page.goto("/?hoy=2026-12-11#yo");
+  await expect(page.locator("details.pilot")).toHaveCount(0);
+  await page.goto("/?hoy=2026-12-11#yo/piloto");
   const panel = page.locator("details.pilot");
-  await expect(panel).not.toHaveAttribute("open", "");
-  await panel.locator("summary").click();
+  await expect(panel).toHaveAttribute("open", "");
   const row = (name: string) => panel.locator(".pilot-list > div", { hasText: name });
   await expect(row("Volviste al día siguiente")).toContainText("Sí");
   await expect(row("Volviste la segunda semana")).toContainText("Todavía es pronto");

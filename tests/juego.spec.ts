@@ -33,10 +33,10 @@ test("la primera visita ofrece dos caminos: desde cero o test de ubicación", as
   await expect(today.getByRole("link", { name: /test de ubicación/ })).toBeVisible();
   // Lo demás está a un toque.
   await expect(today.getByRole("link", { name: /Cofre semanal/ })).toBeHidden();
-  await expect(page.getByRole("link", { name: /Mi juego: racha de 0 días/ })).toBeVisible();
+  await expect(page.getByRole("link", { name: /Racha de 0 días/ })).toBeVisible();
 });
 
-test("el test de ubicación sugiere un nivel y el inicio muestra «Tú estás aquí»", async ({ page }) => {
+test("el test de ubicación sugiere un nivel y el inicio muestra la siguiente lección", async ({ page }) => {
   await page.goto("/?hoy=2026-12-14#ubicacion");
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("¿Por qué nivel empiezas?");
   await page.getByRole("button", { name: "Empezar el test" }).click();
@@ -52,13 +52,17 @@ test("el test de ubicación sugiere un nivel y el inicio muestra «Tú estás aq
   // El test no regala logros de módulo.
   expect(await page.evaluate(() => localStorage.getItem("rubicon:saldos:v1:mastered"))).toBeNull();
   await page.goto("/?hoy=2026-12-14");
-  const here = page.locator(".level-here");
-  await expect(here).toContainText("Nivel 2 · Ahorro sin sustos");
-  await expect(here.getByRole("link", { name: /Continuar mi ruta/ })).toContainText(
-    "Nivel 2 · 1 de 5: Una meta que sí puedo sostener",
-  );
-  await page.getByRole("button", { name: "Mi ruta" }).click();
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Mi ruta");
+  // Una sola acción principal: la siguiente lección con un botón «Continuar».
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Una meta que sí puedo sostener");
+  const next = page.locator(".next-lesson");
+  await expect(next).toContainText("Nivel 2 · 1 de 5");
+  await expect(next).toContainText("Nivel 2 · Ahorro sin sustos");
+  await expect(next.getByRole("link", { name: "Continuar" })).toHaveAttribute("href", "#ahorra-meta");
+  // La cabecera solo lleva la racha, y no hay rango ni puntos a la vista.
+  await expect(page.locator(".gamebar .chip")).toHaveCount(1);
+  await expect(page.getByText(/Rango|XP/)).toHaveCount(0);
+  await page.getByRole("navigation", { name: "Navegación principal" }).getByRole("link", { name: "Aprender" }).click();
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Aprender");
   await expect(page.getByText("Nivel 1 saltado por test.", { exact: false })).toBeVisible();
   await page.getByRole("button", { name: "Empezar desde el nivel 1" }).click();
   await expect(page.locator(".route-page .dek")).toContainText("Nivel 1 · Mi dinero hoy");
@@ -68,7 +72,8 @@ test("el reto del día suma puntos, enciende la racha y otorga el primer logro",
   await page.goto("/?hoy=2026-12-14");
   // La personalización aparece después de la primera actividad, no antes.
   await expect(page.getByRole("button", { name: "Listo" })).toHaveCount(0);
-  await page.getByText("Prefiero explorar: ver todo lo de hoy").click();
+  await page.getByRole("navigation", { name: "Navegación principal" }).getByRole("link", { name: "Retos" }).click();
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Retos");
   await page.getByRole("link", { name: /Reto del día/ }).click();
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Ordena el dinero");
   await playRound(page);
@@ -82,11 +87,15 @@ test("el reto del día suma puntos, enciende la racha y otorga el primer logro",
   await page.getByRole("radio", { name: /Venezuela/ }).click();
   await page.getByRole("button", { name: /Listo/ }).click();
   await expect(page.getByRole("button", { name: /Listo/ })).toHaveCount(0);
-  await expect(page.getByRole("link", { name: /Mi juego: racha de 1 día/ })).toBeVisible();
-  await page.goto("/?hoy=2026-12-14");
+  await expect(page.getByRole("link", { name: /Racha de 1 día/ })).toBeVisible();
+  await page.goto("/?hoy=2026-12-14#retos");
   await expect(page.getByRole("link", { name: /Practicar otra ronda/ })).toBeVisible();
   await page.goto("/?hoy=2026-12-14#yo");
-  await expect(page.getByRole("heading", { level: 1 })).toContainText("Rango 1: Curioso");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Yo");
+  await expect(page.locator(".me-level")).toContainText("Nivel 1 · Mi dinero hoy");
+  await expect(page.getByRole("heading", { level: 2 })).toHaveText(["Mi resumen", "Mis logros", "Ajustes", "Ayuda"]);
+  // «Mis datos del piloto» no está a la vista de quien no está en una clase.
+  await expect(page.locator("details.pilot")).toHaveCount(0);
   await expect(page.locator(".badges .won")).toContainText(["Primer paso"]);
 });
 
@@ -96,7 +105,7 @@ test("la racha sobrevive un día perdido gracias a un protector", async ({ page 
   await page.goto("/?hoy=2026-12-12#reto");
   await expect(page.locator(".toasts")).toContainText("Un protector salvó tu racha");
   await playRound(page);
-  await expect(page.getByRole("link", { name: /Mi juego: racha de 2 días/ })).toBeVisible();
+  await expect(page.getByRole("link", { name: /Racha de 2 días/ })).toBeVisible();
   await page.goto("/?hoy=2026-12-12#yo");
   await expect(page.locator(".cal.frozen")).toHaveCount(1);
 });
@@ -107,7 +116,7 @@ test("terminar una lección de un módulo cuenta para la racha", async ({ page }
   await page.getByRole("button", { name: "Empezar las lecciones" }).click();
   await page.getByRole("button", { name: "Siguiente lección" }).click();
   await expect(page.locator(".toasts")).toContainText("+10 XP");
-  await expect(page.getByRole("link", { name: /Mi juego: racha de 1 día, 10 puntos/ })).toBeVisible();
+  await expect(page.getByRole("link", { name: /Racha de 1 día/ })).toBeVisible();
 });
 
 test("el carrito muestra precios en la moneda del país elegido", async ({ page }) => {
@@ -180,8 +189,7 @@ test("el cofre de un usuario nuevo trae un protector de premio", async ({ page }
 });
 
 test("las misiones del día se ven en el inicio y avanzan al jugar", async ({ page }) => {
-  await page.goto("/?hoy=2026-12-14");
-  await page.getByText("Prefiero explorar: ver todo lo de hoy").click();
+  await page.goto("/?hoy=2026-12-14#retos");
   const toggle = page.getByRole("button", { name: /Misiones de hoy/ });
   await expect(toggle).toContainText("0/3");
   await toggle.click();
@@ -190,8 +198,7 @@ test("las misiones del día se ven en el inicio y avanzan al jugar", async ({ pa
   await expect(quests.first()).toContainText("0/1");
   await page.goto("/?hoy=2026-12-14#reto");
   await playRound(page);
-  await page.goto("/?hoy=2026-12-14");
-  await page.getByText("Más de hoy: misiones, cofre y emprendimiento").click();
+  await page.goto("/?hoy=2026-12-14#retos");
   await page.getByRole("button", { name: /Misiones de hoy/ }).click();
   await expect(page.locator(".quests li.done").first()).toContainText("Haz el reto del día");
   await expect(page.locator(".quests li.done").first()).toContainText("completada");
@@ -216,8 +223,10 @@ async function playEvent(page: Page, week: string, attempt: number, right: boole
 test("el evento de la semana pide 2 de 3 para el trofeo y se juega una vez", async ({ page }) => {
   await page.goto("/?hoy=2026-12-14#reto");
   await playRound(page);
+  // El inicio ya no lleva el emprendimiento: vive en Retos.
   await page.goto("/?hoy=2026-12-14");
-  await page.getByText("Más de hoy: misiones, cofre y emprendimiento").click();
+  await expect(page.getByRole("link", { name: /Evento de la semana/ })).toHaveCount(0);
+  await page.goto("/?hoy=2026-12-14#retos");
   await page.getByRole("link", { name: /Evento de la semana/ }).click();
   await expect(page.getByRole("heading", { level: 1 })).toContainText("Evento de la semana");
   await expect(page.locator(".facts").first()).toContainText("negocio");
@@ -230,7 +239,7 @@ test("el evento de la semana pide 2 de 3 para el trofeo y se juega una vez", asy
   await expect(page.locator(".round-notes")).toContainText("1 trofeo de eventos");
   await page.goto("/?hoy=2026-12-16#evento");
   await expect(page.getByRole("heading", { level: 1 })).toContainText("Evento resuelto");
-  await page.goto("/?hoy=2026-12-16#yo");
+  await page.goto("/?hoy=2026-12-16#retos");
   await expect(page.locator(".venture")).toContainText("1 trofeo de eventos");
   await expect(page.locator(".venture")).toContainText("planta");
 });
@@ -259,6 +268,8 @@ test("la temporada del mes tiene su reto semanal y cuenta para la insignia", asy
   await page.goto("/?hoy=2026-12-14#reto");
   await playRound(page);
   await page.goto("/?hoy=2026-12-14");
+  await expect(page.getByRole("link", { name: /Temporada de diciembre/ })).toHaveCount(0);
+  await page.goto("/?hoy=2026-12-14#retos");
   const strip = page.getByRole("link", { name: /Temporada de diciembre: Pago extra con cabeza/ });
   await expect(strip).toContainText("Reto de la semana");
   await expect(strip).toContainText("insignia del mes: 1 de 5 retos del día");
@@ -271,7 +282,7 @@ test("la temporada del mes tiene su reto semanal y cuenta para la insignia", asy
   await page.goto("/?hoy=2026-12-17#temporada");
   await expect(page.getByRole("heading", { level: 1 })).toContainText("Reto de temporada hecho");
   // La semana siguiente hay un reto nuevo.
-  await page.goto("/?hoy=2026-12-21");
+  await page.goto("/?hoy=2026-12-21#retos");
   await expect(page.getByRole("link", { name: /Temporada de diciembre/ })).toContainText("Reto de la semana");
 });
 
@@ -363,7 +374,7 @@ test.describe("primera lección desde un teléfono en Colombia", () => {
 
     await page.goto("/?hoy=2026-12-14");
     await expect(page.getByRole("link", { name: /Empieza aquí/ })).toHaveCount(0);
-    await expect(page.getByRole("link", { name: /Mi juego: racha de 1 día/ })).toBeVisible();
+    await expect(page.getByRole("link", { name: /Racha de 1 día/ })).toBeVisible();
     // El país y la meta ya se eligieron: el reto del día no los vuelve a preguntar.
     await page.getByRole("link", { name: /Reto del día/ }).click();
     await expect(page.locator(".round-head")).toContainText("RETO DEL DÍA");

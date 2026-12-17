@@ -43,15 +43,19 @@ const all = [
 /** Fuera de Venezuela, el símbolo va con un espacio de no separación. */
 const plain = (s: string) => s.replace(/\u00a0/g, " ");
 
-test("con Venezuela e Internacional los módulos salen tal como están escritos", () => {
-  for (const id of ["ve", "neutro"]) {
-    const m = moduleMoney(packById(id));
-    for (const s of all) assert.equal(localizeText(s, m), s.replace(/\{tasa:([\d,]+)\}/g, "$1"));
-  }
+test("con Venezuela los módulos salen tal como están escritos", () => {
+  const m = moduleMoney(packById("ve"));
+  for (const s of all) assert.equal(localizeText(s, m), s.replace(/\{tasa:([\d,]+)\}/g, "$1"));
+});
+
+test("con Internacional los módulos usan pesos de ejemplo a la misma escala", () => {
+  const m = moduleMoney(packById("neutro"));
+  assert.equal(plain(localizeText("Tienes Bs 900 y US$10 a Bs 50/US$.", m)), "Tienes $ 900 y US$10 a $ 50/US$.");
+  assert.equal(localizeText("Conservar los Bs para el gasto en Bs.", m), "Conservar los pesos de ejemplo para el gasto en pesos.");
 });
 
 test("en cada país no queda ni un Bs, ni un bolívar, ni una plantilla", () => {
-  for (const pack of packs.filter((p) => p.symbol && p.id !== "ve")) {
+  for (const pack of packs.filter((p) => p.id !== "ve")) {
     const m = moduleMoney(pack);
     for (const s of all) {
       const out = localizeText(s, m);

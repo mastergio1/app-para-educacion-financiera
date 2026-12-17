@@ -50,6 +50,7 @@ test("k escala la tasa base de Bs 50 por US$ a cada país", () => {
     ar: 20,
     pe: 0.08,
     es: 0.02,
+    cl: 20,
   };
   for (const pack of packs) {
     const m = moduleMoney(pack);
@@ -58,11 +59,12 @@ test("k escala la tasa base de Bs 50 por US$ a cada país", () => {
   }
 });
 
-test("el paquete internacional muestra bolívares como Venezuela", () => {
+test("el paquete internacional usa pesos de ejemplo, no bolívares", () => {
   const neutral = moduleMoney(packById("neutro"));
-  assert.equal(neutral.symbol, "Bs");
-  assert.equal(neutral.plural, "bolívares");
+  assert.equal(neutral.symbol, "$");
+  assert.equal(neutral.plural, "pesos de ejemplo");
   assert.equal(neutral.k, 1);
+  assert.equal(neutral.bs(1200).replace(/\u00a0/g, " "), "$ 1.200");
 });
 
 test("Venezuela conserva exactamente el formato y la lectura de siempre", () => {

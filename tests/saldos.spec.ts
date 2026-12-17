@@ -1,5 +1,13 @@
 import { expect, test } from "@playwright/test";
 
+/** Estas pruebas usan los casos tal como están escritos: en bolívares, con Venezuela. */
+test.beforeEach(async ({ page }) => {
+  await page.addInitScript(() => {
+    if (!localStorage.getItem("rubicon:juego:v1"))
+      localStorage.setItem("rubicon:juego:v1", JSON.stringify({ version: 1, country: "ve" }));
+  });
+});
+
 test("completa las lecciones, practica un registro y acredita solo un caso nuevo", async ({
   page,
   context,

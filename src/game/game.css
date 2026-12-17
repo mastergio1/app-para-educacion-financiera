@@ -1711,3 +1711,177 @@ nav button {
 .today-more > .today-actions {
   margin-top: 10px;
 }
+
+/* ---------- Orden de la tesis: inicio con una acción, cuatro pestañas ---------- */
+
+/* Navegación inferior: Inicio, Aprender, Retos y Yo. */
+body:has(nav.tabbar) {
+  padding-bottom: calc(76px + env(safe-area-inset-bottom));
+}
+body:has(nav.tabbar) .round .primary.next {
+  bottom: calc(88px + env(safe-area-inset-bottom));
+}
+body:has(nav.tabbar) .cart-total {
+  bottom: calc(72px + env(safe-area-inset-bottom));
+}
+body:has(nav.tabbar) .community-toast {
+  bottom: calc(84px + env(safe-area-inset-bottom));
+}
+nav.tabbar {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 40;
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 0;
+  align-self: auto;
+  padding: 6px max(8px, calc((100vw - 640px) / 2)) calc(6px + env(safe-area-inset-bottom));
+  background: #fff;
+  border-top: 1px solid var(--line);
+  box-shadow: 0 -4px 18px rgba(22, 57, 46, 0.06);
+}
+nav.tabbar a {
+  display: grid;
+  justify-items: center;
+  gap: 2px;
+  min-height: 52px;
+  padding: 6px 4px;
+  border-radius: 12px;
+  color: #4b6259;
+  font-size: 0.8rem;
+  font-weight: 600;
+  text-decoration: none;
+}
+nav.tabbar a span {
+  font-size: 1.3rem;
+  line-height: 1;
+  filter: grayscale(1);
+  opacity: 0.7;
+}
+nav.tabbar a[aria-current="page"] {
+  color: var(--ink);
+  background: #f3f6ea;
+}
+nav.tabbar a[aria-current="page"] span {
+  filter: none;
+  opacity: 1;
+}
+/* Inicio: la siguiente lección manda; lo demás va debajo y en gris. */
+.today.home {
+  display: grid;
+  gap: 14px;
+}
+.next-lesson {
+  display: grid;
+  gap: 6px;
+}
+.next-lesson h1#today-title {
+  margin: 2px 0 0;
+  font-size: 1.6rem;
+  line-height: 1.15;
+}
+.next-lesson .small {
+  margin: 0;
+}
+.next-lesson .goalbar {
+  margin-top: 6px;
+}
+a.today-continue {
+  justify-content: center;
+  margin-top: 8px;
+  text-decoration: none;
+  min-height: 52px;
+  font-size: 1.05rem;
+}
+.today-goal {
+  margin: 0;
+  padding: 10px 14px;
+  border-radius: 12px;
+  background: #faf9f4;
+  font-weight: 600;
+}
+.path-next h2 {
+  margin: 0 0 6px;
+  font-size: 0.85rem;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: #4b6259;
+}
+.path-next ol {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 6px;
+}
+.path-next a {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 10px;
+  align-items: center;
+  padding: 8px 12px;
+  border-radius: 12px;
+  color: #4b6259;
+  text-decoration: none;
+  border: 1px dashed var(--line);
+}
+.path-next .big-icon {
+  font-size: 1.2rem;
+  filter: grayscale(0.6);
+}
+.path-next strong {
+  display: block;
+  font-weight: 600;
+}
+.path-next small {
+  display: block;
+}
+.context-card {
+  position: relative;
+}
+.context-card > .today-next,
+.context-card > a {
+  padding-right: 52px;
+}
+.context-close {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  width: 44px;
+  height: 44px;
+  border: 0;
+  border-radius: 12px;
+  background: transparent;
+  color: #4b6259;
+  font-size: 1rem;
+  cursor: pointer;
+}
+.today-explore {
+  margin-top: 14px;
+}
+
+/* Retos y Yo */
+.retos > section,
+.me > section {
+  margin-top: 28px;
+}
+.retos .today-actions + section {
+  margin-top: 28px;
+}
+.me-level {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  align-items: baseline;
+}
+.me h3 {
+  margin: 20px 0 6px;
+}
+.badges .next-badge strong {
+  font-weight: 600;
+}
+.pillar-filter {
+  margin: 16px 0 4px;
+}

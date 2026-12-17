@@ -12,26 +12,28 @@ for (const editorial of [false, true]) {
       await page.addInitScript(() =>
         localStorage.setItem("rubicon:ahorro:v1:mastered", "1"),
       );
+      // La tesis saca Planes y Plus de la vista del estudiante: el inicio no los enlaza.
       await page.goto(host + "/");
-      await page
-        .getByRole("link", { name: "Comparar planes", exact: true })
-        .click();
-      await expect(page).toHaveURL(/#planes$/);
+      await expect(page.getByRole("link", { name: /planes|plus/i })).toHaveCount(0);
+      await page.goto(host + "/#planes");
       await expect(
         page.getByRole("heading", { name: "Planes de Rubicon" }),
-      ).toBeFocused();
+      ).toBeVisible();
       await expect(page.getByText("US$0", { exact: true })).toBeVisible();
+      // Sin país elegido se ve el precio de otros países, igual que en la pantalla Plus.
       await expect(
-        page.getByText("US$2,99 al mes", { exact: true }),
+        page.getByText("US$3,99 al mes", { exact: true }),
       ).toBeVisible();
       await expect(
         page.getByRole("heading", { name: "Institucional", exact: true }),
       ).toBeVisible();
       await expect(
-        page.getByText(/alcance, el volumen y el soporte/),
+        page.getByText(/depende del tamaño del grupo/),
       ).toBeVisible();
       await expect(
-        page.getByText(/24 módulos, 72 lecciones y 24 retos/).first(),
+        page
+          .getByText(editorial ? /24 módulos, 72 lecciones y 24 casos/ : /8 módulos, 24 lecciones y 8 casos/)
+          .first(),
       ).toBeVisible();
       const company = page.locator("details").filter({
         has: page.getByText("Empresa bajo la lupa", { exact: true }),
@@ -40,7 +42,7 @@ for (const editorial of [false, true]) {
         company.getByText(/Informe dominical completo/),
       ).toBeVisible();
       const sample = company.getByRole("link", {
-        name: "Ver borrador del resumen",
+        name: "Leer el resumen del domingo",
       });
       if (editorial) {
         await sample.click();
@@ -48,14 +50,11 @@ for (const editorial of [false, true]) {
         await page.goBack();
       } else {
         await expect(sample).toHaveCount(0);
-        await expect(
-          company.getByText("Pendiente de aprobación editorial"),
-        ).toBeVisible();
       }
       const lab = page
         .locator("details")
         .filter({
-          has: page.getByText("Radar de Carteras y laboratorios", {
+          has: page.getByText("Laboratorios", {
             exact: true,
           }),
         });
@@ -82,9 +81,11 @@ for (const editorial of [false, true]) {
           name: /comprar|suscribir|contratar|pagar/i,
         }),
       ).toHaveCount(0);
-      await page
-        .getByRole("link", { name: "Abrir el pensum gratuito" })
-        .click();
+      await expect(page.getByText(/aprobación editorial|borrador|Próximamente/)).toHaveCount(0);
+      await page.getByRole("link", { name: "Ir a Aprender" }).click();
+      await expect(page).toHaveURL(/#ruta$/);
+      await expect(page.getByRole("heading", { level: 1 })).toHaveText("Aprender");
+      await page.goto(host + "/#pensum");
       await expect(page.locator(".pillar-list li")).toHaveCount(24);
       await expect(page.locator(".pillar-list li a")).toHaveCount(
         editorial ? 24 : 8,
@@ -96,10 +97,6 @@ for (const editorial of [false, true]) {
             : "1 de 8 competencias logradas",
         ),
       ).toBeVisible();
-      await page
-        .getByRole("link", { name: "Comparar planes", exact: true })
-        .click();
-      await expect(page).toHaveURL(/#planes$/);
     },
   );
 }
@@ -113,7 +110,7 @@ test("el catálogo explica qué está en revisión y permite comparar lo propues
   for (const [topic, checks] of [
     ["Tus finanzas", [/Mis finanzas:/, /solo en tu teléfono/]],
     ["Práctica", [/Repasa mis errores/, /modo examen por nivel/]],
-    ["Actualidad económica", [/Radar Diario/, /es para todos/]],
+    ["Actualidad económica", [/El Pulso/, /es para todos/]],
     ["Perfil y respaldo", [/insignia Plus/, /no dan ventaja en el juego/]],
   ] as const) {
     const section = sections.filter({
@@ -126,7 +123,7 @@ test("el catálogo explica qué está en revisión y permite comparar lo propues
       await expect(section.getByText(text).first()).toBeVisible();
   }
   await expect(
-    page.getByRole("link", { name: "Ver borradores del Radar Diario" }),
+    page.getByRole("link", { name: "Leer El Pulso" }),
   ).toHaveAttribute("href", "#el-pulso");
   await expect(
     page.getByRole("link", { name: "Ver Rubicon Plus" }),

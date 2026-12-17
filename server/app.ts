@@ -191,7 +191,8 @@ export function createApp(options: Options) {
   const signups = limiter(3600000, options.signupLimit ?? 60, now);
   // Se consulta con costo 0 antes de cada intento: con «límite − 1», el fallo número 20 es el último aceptado.
   const plusMisses = limiter(3600000, (options.plusMissLimit ?? 20) - 1, now);
-  const trials = limiter(3600000, options.trialLimit ?? 40, now);
+  // Pruebas sin clave por conexión y por día: cada una crea una cuenta nueva.
+  const trials = limiter(86400000, options.trialLimit ?? 15, now);
   const misses = new Map<string, number>();
 
   function clientIp(req: IncomingMessage) {

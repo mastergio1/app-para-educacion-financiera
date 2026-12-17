@@ -1,5 +1,5 @@
 /**
- * El primer minuto en Rubicon: sugerir el país, la primera lección de 8 tarjetas
+ * El primer minuto en Rubicon: sugerir el país, la primera lección de 7 tarjetas
  * («¿Dónde está mi dinero?») y la invitación a instalar la app.
  */
 
@@ -14,9 +14,10 @@ const zoneCountry: Array<[RegExp, string]> = [
   [/^America\/(Argentina\/.+|Buenos_Aires|Catamarca|Cordoba|Jujuy|Mendoza|Rosario)$/, "ar"],
   [/^Mexico\/(General|BajaNorte|BajaSur)$/, "mx"],
   [/^America\/Lima$/, "pe"],
+  [/^(America\/Santiago|America\/Punta_Arenas|Pacific\/Easter)$/, "cl"],
   [/^(Europe\/Madrid|Atlantic\/Canary|Africa\/Ceuta)$/, "es"],
 ];
-const regionCountry: Record<string, string> = { VE: "ve", CO: "co", MX: "mx", AR: "ar", PE: "pe", ES: "es" };
+const regionCountry: Record<string, string> = { VE: "ve", CO: "co", MX: "mx", AR: "ar", PE: "pe", ES: "es", CL: "cl" };
 
 /**
  * País sugerido según la zona horaria y el idioma del teléfono. Nada sale del

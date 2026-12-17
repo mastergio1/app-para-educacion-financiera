@@ -463,7 +463,6 @@ export function CompanyReport({
       </aside>
       <div className="report-links">
         <a href="#curso/empresa">Practicar en el módulo 21</a>
-        <a href="#planes">Comparar planes</a>
       </div>
     </article>
   );

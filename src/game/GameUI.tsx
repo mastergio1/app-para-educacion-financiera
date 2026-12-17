@@ -1,8 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { ReactNode, RefObject } from "react";
-import { catalog } from "../curriculum/catalog.ts";
+import { catalog, courseProgress } from "../curriculum/catalog.ts";
 import type { Entry } from "../curriculum/catalog.ts";
-import { allowedModules, currentLevel, levelDone, openModules, placeLabel, recommended } from "../curriculum/levels.ts";
+import { allowedModules, currentLevel, levelDone, levels, openModules, placeLabel, recommended } from "../curriculum/levels.ts";
 import { placementRoute, routeRoute, usePlacement } from "../curriculum/Placement.tsx";
 import {
   achievementById,
@@ -24,7 +24,6 @@ import {
   dueReviews,
   goals,
   isSunday,
-  levelOf,
   maxFreezes,
   resolveReview,
   restDaysPerYear,
@@ -62,14 +61,14 @@ import { installMode, onInstallChange, promptInstall } from "./firstRun.ts";
 import { challengeText, reminderIcs, whatsappLink } from "./social.ts";
 import { appVersion, sendReport } from "../report.ts";
 import { CommunityCard } from "./Community.tsx";
-import { communityEnabled, communityRoute } from "./communityApi.ts";
+import { communityEnabled } from "./communityApi.ts";
 import { accuracyRange, exportCsv, minAsked, newPilotCode, pilotMetrics } from "./metrics.ts";
 import { classFormat, classResult, classRoundKey, classRoutes, isOwnClass } from "./classroom.ts";
 import { ClassRoundNote, MyClass } from "./Classroom.tsx";
 import type { Returned } from "./metrics.ts";
 import type { Game, Toast } from "./useGame.ts";
-import { PlusBadge, PlusGate } from "../plus/PlusGate.tsx";
-import { plusEnabled, usePlusStatus } from "../plus/plusApi.ts";
+import { PlusBadge } from "../plus/PlusGate.tsx";
+import { usePlusStatus } from "../plus/plusApi.ts";
 import "./game.css";
 
 type TitleRef = RefObject<HTMLHeadingElement | null>;
@@ -80,38 +79,19 @@ export const gameRoutes = { me: "#yo", daily: "#reto", chest: "#cofre", review: 
 export function GameBar({ game }: { game: Game }) {
   const day = today();
   const streak = currentStreak(game.state, day);
-  const level = levelOf(game.state.xp);
-  const goal = todayProgress(game.state, day);
   const lit = game.state.activeDays.includes(day);
+  // La cabecera solo lleva la racha: la meta y el avance ya están en el inicio.
   return (
     <a
       className="gamebar"
       href={gameRoutes.me}
-      aria-label={`Mi juego: racha de ${streak} ${streak === 1 ? "día" : "días"}, ${game.state.xp} puntos, rango ${level.name}, meta de hoy ${Math.min(goal.done, goal.goal)} de ${goal.goal}`}
+      aria-label={`Racha de ${streak} ${streak === 1 ? "día" : "días"}${lit ? ", hoy ya sumaste" : ""}. Ir a Yo`}
     >
       <span className={lit ? "chip streak lit" : "chip streak"} aria-hidden="true">
         🔥 {streak}
       </span>
-      <span className="chip xp" aria-hidden="true">
-        ⚡ {game.state.xp}
-      </span>
-      <span className="chip goal" aria-hidden="true">
-        <Ring value={Math.min(1, goal.done / goal.goal)} />
-        {Math.min(goal.done, goal.goal)}/{goal.goal}
-      </span>
       {game.state.unseen.length > 0 && <span className="dot" aria-hidden="true" />}
     </a>
-  );
-}
-
-function Ring({ value }: { value: number }) {
-  const r = 7;
-  const c = 2 * Math.PI * r;
-  return (
-    <svg className="ring" viewBox="0 0 18 18" width="18" height="18" aria-hidden="true">
-      <circle cx="9" cy="9" r={r} />
-      <circle cx="9" cy="9" r={r} className="fill" strokeDasharray={`${value * c} ${c}`} />
-    </svg>
   );
 }
 
@@ -140,12 +120,11 @@ function ToastCard({ toast, onClose }: { toast: Toast; onClose: () => void }) {
   if (reward.questsComplete) lines.push(`🏅 ¡Misiones del día completas! +${questBonus} XP`);
   if (reward.freezeEarned) lines.push("🛡️ Ganaste un protector de racha");
   if (reward.freezeFull) lines.push(`🛡️ Tienes ${maxFreezes} protectores, el máximo`);
-  if (reward.levelUp) lines.push(`⬆️ Nuevo rango: ${reward.levelUp}`);
   for (const id of reward.achievements) {
     const a = achievementById.get(id);
     if (a) lines.push(`${a.icon} Logro: ${a.title}`);
   }
-  const big = reward.streakMilestone || reward.levelUp || reward.questsComplete || reward.achievements.length > 0;
+  const big = reward.streakMilestone || reward.questsComplete || reward.achievements.length > 0;
   return (
     <button className={big ? "toast big" : "toast"} onClick={onClose}>
       {reward.xp > 0 && (
@@ -167,217 +146,293 @@ export function nextModule(marks: Marks, available: Entry[]) {
   return available.find((e) => marks.get(e.prefix + "mastered") !== "1") ?? null;
 }
 
-// ---------- Tarjeta «Tu día» en el inicio ----------
+// ---------- Inicio: una sola acción principal ----------
+
+/** Tarjetas del inicio que la persona cerró, con el día en que las cerró. */
+const dismissKey = "rubicon:inicio:v1";
+function readDismissed(): Record<string, string> {
+  try {
+    const raw = JSON.parse(localStorage.getItem(dismissKey) ?? "{}");
+    return raw && typeof raw === "object" ? raw : {};
+  } catch {
+    return {};
+  }
+}
+/** Una tarjeta cerrada no vuelve en 7 días. */
+function useDismissed(day: string) {
+  const [closed, setClosed] = useState(readDismissed);
+  const isClosed = (id: string) => Boolean(closed[id] && daysBetween(closed[id], day) < 7);
+  function close(id: string) {
+    const next = { ...closed, [id]: day };
+    setClosed(next);
+    try {
+      localStorage.setItem(dismissKey, JSON.stringify(next));
+    } catch {
+      /* Se cierra solo en esta sesión. */
+    }
+  }
+  return { isClosed, close };
+}
+
+function Dismissible({ onClose, children }: { onClose: () => void; children: ReactNode }) {
+  return (
+    <div className="context-card">
+      {children}
+      <button type="button" className="context-close" aria-label="Cerrar esta tarjeta" onClick={onClose}>
+        ✕
+      </button>
+    </div>
+  );
+}
+
+interface Step {
+  href: string;
+  icon: string;
+  title: string;
+  detail: string;
+}
+
+/** Los próximos pasos del camino: el reto del día y el repaso entran como pasos, después los módulos. */
+function upcomingSteps(game: Game, marks: Marks, available: Entry[], next: Entry | null, day: string): Step[] {
+  const steps: Step[] = [];
+  const format = formats[formatFor(day)];
+  if (game.state.dailyDone !== day)
+    steps.push({ href: gameRoutes.daily, icon: format.icon, title: "Reto del día", detail: `${format.name} · 1 minuto` });
+  const reviews = dueReviews(game.state, day).length;
+  if (reviews > 0) {
+    const n = Math.min(reviews, reviewBatch);
+    steps.push({ href: gameRoutes.review, icon: "🔁", title: "Repaso exprés", detail: `${n} ${n === 1 ? "tarjeta" : "tarjetas"} · 1 minuto` });
+  }
+  const open = new Set(available.map((e) => e.id));
+  const order = levels.flatMap((l) => l.modules);
+  const from = next ? order.indexOf(next.id) + 1 : 0;
+  for (const id of [...order.slice(from), ...order.slice(0, from)]) {
+    if (steps.length >= 3) break;
+    const entry = catalog.find((e) => e.id === id)!;
+    if (!open.has(id) || id === next?.id || marks.get(entry.prefix + "mastered") === "1") continue;
+    steps.push({ href: entry.route, icon: "📘", title: entry.title, detail: placeLabel(id) });
+  }
+  return steps.slice(0, 3);
+}
 
 export function TodayCard({ game, marks, available }: { game: Game; marks: Marks; available: Entry[] }) {
   const day = today();
   const { state } = game;
-  const streak = currentStreak(state, day);
   const goal = todayProgress(state, day);
-  const reviews = dueReviews(state, day).length;
   const placement = usePlacement();
   const next = recommended(marks, available, placement);
   const level = currentLevel(marks, available, placement?.level ?? null);
   const levelOpen = openModules(level, available);
   const levelMastered = levelOpen.filter((id) => marks.get(catalog.find((e) => e.id === id)!.prefix + "mastered") === "1").length;
-  const format = formats[formatFor(day)];
-  const dailyDone = state.dailyDone === day;
-  const chestOpen = state.chestWeek === weekOf(day);
-  const eventOpen = state.eventWeek !== weekOf(day) && state.activeDays.length > 0;
   const firstVisit = !state.introDone && state.activeDays.length === 0;
   const classDone = classResult(state, day);
-  // El reto de la clase queda fijo en «Tu día»: pendiente arriba y, ya jugado, como fila hecha para practicar.
-  const classCard = state.classroom && !isOwnClass(state) && (
-    <a className={classDone ? "today-next" : "today-next today-class"} href={gameRoutes.classRound}>
+  const { isClosed, close } = useDismissed(day);
+  const classPending = state.classroom && !isOwnClass(state) && !classDone;
+  const classCard = classPending && (
+    <a className="today-next today-class" href={gameRoutes.classRound}>
       <span className="big-icon" aria-hidden="true">🏫</span>
       <span>
-        <strong>{classDone ? "Reto de tu clase ✓" : "Reto de tu clase"}</strong>
+        <strong>Reto de tu clase</strong>
         <small>
-          {classDone
-            ? `${classDone.right}/${classDone.total} esta semana · practicar`
-            : `${state.classroom.name} · ${formats[classFormat(state.classroom.code, weekOf(day))].name} · igual para todos`}
+          {state.classroom!.name} · {formats[classFormat(state.classroom!.code, weekOf(day))].name} · igual para todos
         </small>
       </span>
       <span aria-hidden="true">→</span>
     </a>
   );
-  // En la primera visita, el título de «Tu día» es el de la página: lo demás está plegado.
-  const Heading = firstVisit ? "h1" : "h2";
-  const here = !firstVisit && (
-    <div className="level-here">
-      <p className="eyebrow">TÚ ESTÁS AQUÍ</p>
-      <p className="level-here-name">
-        <strong>
-          Nivel {level.number} · {level.name}
-        </strong>
-        <small>
-          {levelDone(level, marks, available)
-            ? "¡Nivel completado!"
-            : `${levelMastered} de ${levelOpen.length} ${levelOpen.length === 1 ? "módulo logrado" : "módulos logrados"}`}
-        </small>
-      </p>
-      <div
-        className="goalbar level-bar"
-        role="progressbar"
-        aria-label={`Avance del nivel ${level.number}`}
-        aria-valuemin={0}
-        aria-valuemax={Math.max(1, levelOpen.length)}
-        aria-valuenow={levelMastered}
-      >
-        <span style={{ width: `${levelOpen.length ? (levelMastered / levelOpen.length) * 100 : 0}%` }} />
-      </div>
-      {next && (
-        <a className="today-main" href={next.route}>
-          <span className="big-icon" aria-hidden="true">📘</span>
-          <span>
-            <strong>Continuar mi ruta</strong>
-            <small>
-              {placeLabel(next.id)}: {next.title}
-            </small>
-          </span>
-          <span aria-hidden="true">→</span>
-        </a>
-      )}
-      <p className="level-links">
-        <a href={routeRoute}>Ver mi ruta</a>
-        {!placement && (
-          <>
-            {" · "}
-            <a href={placementRoute}>¿Ya sabes algo? Haz el test de ubicación</a>
-          </>
-        )}
-      </p>
-    </div>
-  );
-  const more = (
-    <>
-      <Quests game={game} />
-      <WeekPlan day={day} />
-    </>
-  );
-  const primary = (
-    <>
-      <a className="today-next" href={gameRoutes.daily}>
-        <span className="big-icon" aria-hidden="true">{format.icon}</span>
-        <span>
-          <strong>{dailyDone ? "Practicar otra ronda" : "Reto del día"}</strong>
-          <small>{dailyDone ? "Ya hiciste el de hoy ✓" : `${format.name} · 1 minuto`}</small>
-        </span>
-        <span aria-hidden="true">→</span>
-      </a>
-      {reviews > 0 && (
-        <a className="today-next" href={gameRoutes.review}>
-          <span className="big-icon" aria-hidden="true">🔁</span>
-          <span>
-            <strong>Repaso exprés</strong>
-            <small>
-              {Math.min(reviews, reviewBatch)} {Math.min(reviews, reviewBatch) === 1 ? "tarjeta" : "tarjetas"} · 1 minuto
-            </small>
-          </span>
-          <span aria-hidden="true">→</span>
-        </a>
-      )}
-      {!firstVisit && classCard}
-      {!firstVisit && <CommunityCard />}
-    </>
-  );
-  const extras = (
-    <div className="today-actions">
-      {eventOpen && <MiniVenture game={game} />}
-      <a className="today-next" href={gameRoutes.chest}>
-        <span className="big-icon" aria-hidden="true">🧰</span>
-        <span>
-          <strong>Cofre semanal</strong>
-          <small>
-            {chestOpen ? "Abierto esta semana ✓" : `10 preguntas · ≈4 min · acierta ${chestPass} y gana un protector`}
-          </small>
-        </span>
-        <span aria-hidden="true">→</span>
-      </a>
-      {!eventOpen && <MiniVenture game={game} />}
-    </div>
-  );
+  if (firstVisit)
+    return (
+      <section className="today" aria-labelledby="today-title">
+        <p className="eyebrow">
+          <i /> BIENVENIDA
+        </p>
+        <h1 id="today-title">¿Por dónde empiezas?</h1>
+        <div className="today-actions">
+          <a className="today-main first-lesson-link" href={gameRoutes.intro}>
+            <span className="big-icon" aria-hidden="true">👋</span>
+            <span>
+              <strong>Empieza aquí: ¿Dónde está mi dinero?</strong>
+              <small>Empiezo desde cero · tu primera lección · 4 minutos</small>
+            </span>
+            <span aria-hidden="true">→</span>
+          </a>
+          <a className="today-next placement-link" href={placementRoute}>
+            <span className="big-icon" aria-hidden="true">🧭</span>
+            <span>
+              <strong>Ya sé algo: test de ubicación</strong>
+              <small>Unas preguntas y te decimos tu nivel · 5 minutos</small>
+            </span>
+            <span aria-hidden="true">→</span>
+          </a>
+          {classCard}
+        </div>
+        <p className="small today-explore">
+          ¿Prefieres explorar? Mira todos los módulos en <a href={routeRoute}>Aprender</a> o juega en{" "}
+          <a href={retosRoute}>Retos</a>.
+        </p>
+      </section>
+    );
+  const steps = upcomingSteps(game, marks, available, next, day);
+  const progress = next ? courseProgress(next, marks) : null;
+  // Una sola tarjeta de contexto a la vez, en este orden.
+  const secondWeek = state.activeDays.length > 0 && daysBetween([...state.activeDays].sort()[0], day) >= 7;
+  let context: ReactNode = null;
+  if (!state.onboarded) context = <Onboarding game={game} />;
+  else if (classPending && !isClosed("clase"))
+    context = <Dismissible onClose={() => close("clase")}>{classCard}</Dismissible>;
+  else if (installAgain(state, day)) context = <InstallInvite game={game} />;
+  else if (communityEnabled && secondWeek && !isClosed("liga"))
+    context = (
+      <Dismissible onClose={() => close("liga")}>
+        <CommunityCard />
+      </Dismissible>
+    );
   return (
-    <section className="today" aria-labelledby="today-title">
-      <div className="today-top">
-        <div>
-          <p className="eyebrow">
-            <i /> TU DÍA
-          </p>
-          <Heading id="today-title">
-            {resting(state, day)
-              ? "Modo descanso activo 😴"
-              : goal.met
-                ? "¡Meta cumplida! 🎉"
-                : streak > 0
-                  ? `Racha de ${streak} ${streak === 1 ? "día" : "días"}. ¡Sigue!`
-                  : firstVisit
-                    ? "¿Por dónde empiezas?"
-                    : "Empieza tu racha hoy"}
-          </Heading>
+    <section className="today home" aria-labelledby="today-title">
+      <div className="next-lesson">
+        <p className="eyebrow">
+          <i /> TU SIGUIENTE LECCIÓN
+        </p>
+        <h1 id="today-title">{next ? next.title : "¡Completaste la ruta disponible!"}</h1>
+        <p className="small">
+          {next
+            ? `${placeLabel(next.id)} · ${progress!.read === 0 ? "3 lecciones y un caso" : `${progress!.read} de 3 lecciones`}`
+            : "Sigue practicando en Retos: el reto del día cambia cada día."}
+        </p>
+        <div
+          className="goalbar level-bar"
+          role="progressbar"
+          aria-label={`Avance del nivel ${level.number}: ${level.name}`}
+          aria-valuemin={0}
+          aria-valuemax={Math.max(1, levelOpen.length)}
+          aria-valuenow={levelMastered}
+        >
+          <span style={{ width: `${levelOpen.length ? (levelMastered / levelOpen.length) * 100 : 0}%` }} />
         </div>
-        <div className="today-flame" aria-hidden="true">
-          <span>🔥</span>
-          <strong>{streak}</strong>
-        </div>
+        <p className="small">
+          Nivel {level.number} · {level.name}:{" "}
+          {levelDone(level, marks, available)
+            ? "¡completado!"
+            : `${levelMastered} de ${levelOpen.length} ${levelOpen.length === 1 ? "módulo logrado" : "módulos logrados"}`}
+        </p>
+        <a className="primary today-continue" href={next ? next.route : retosRoute}>
+          {next ? "Continuar" : "Ir a Retos"} <span aria-hidden="true">→</span>
+        </a>
       </div>
-      <div
-        className="goalbar"
-        role="progressbar"
-        aria-valuemin={0}
-        aria-valuemax={goal.goal}
-        aria-valuenow={Math.min(goal.done, goal.goal)}
-        aria-label="Meta de hoy"
-      >
-        <span style={{ width: `${Math.min(100, (goal.done / goal.goal) * 100)}%` }} />
-      </div>
-      <p className="today-meta">
-        Meta de hoy: {Math.min(goal.done, goal.goal)}/{goal.goal} · 🛡️ {state.freezes} {state.freezes === 1 ? "protector" : "protectores"} · Rango {levelOf(state.xp).name}
+      <p className="today-goal" role="status">
+        {resting(state, day)
+          ? "😴 Modo descanso activo: tu racha te espera."
+          : goal.met
+            ? `🎯 ¡Meta de hoy cumplida! ${goal.done} de ${goal.goal}`
+            : `🎯 Meta de hoy: ${goal.done} de ${goal.goal}`}
       </p>
-      {!state.onboarded && state.activeDays.length > 0 && <Onboarding game={game} />}
-      {firstVisit ? (
-        <>
-          <div className="today-actions">
-            <a className="today-main first-lesson-link" href={gameRoutes.intro}>
-              <span className="big-icon" aria-hidden="true">👋</span>
-              <span>
-                <strong>Empieza aquí: ¿Dónde está mi dinero?</strong>
-                <small>Empiezo desde cero · tu primera lección · 4 minutos</small>
-              </span>
-              <span aria-hidden="true">→</span>
-            </a>
-            <a className="today-next placement-link" href={placementRoute}>
-              <span className="big-icon" aria-hidden="true">🧭</span>
-              <span>
-                <strong>Ya sé algo: test de ubicación</strong>
-                <small>Unas preguntas y te decimos tu nivel · 5 minutos</small>
-              </span>
-              <span aria-hidden="true">→</span>
-            </a>
-            {classCard}
-          </div>
-          {/* Duolingo y Brilliant abren directo en la lección: lo demás espera a un toque. */}
-          <details className="today-more">
-            <summary>Prefiero explorar: ver todo lo de hoy</summary>
-            {more}
-            <div className="today-actions">{primary}</div>
-            {extras}
-          </details>
-        </>
-      ) : (
-        <>
-          {here}
-          <div className="today-actions">{primary}</div>
-          <details className="today-more">
-            <summary>Más de hoy: misiones, cofre y emprendimiento</summary>
-            {more}
-            {extras}
-          </details>
-        </>
+      {steps.length > 0 && (
+        <section aria-labelledby="path-title" className="path-next">
+          <h2 id="path-title">Lo que sigue</h2>
+          <ol>
+            {steps.map((step) => (
+              <li key={step.href}>
+                <a href={step.href}>
+                  <span className="big-icon" aria-hidden="true">
+                    {step.icon}
+                  </span>
+                  <span>
+                    <strong>{step.title}</strong>
+                    <small>{step.detail}</small>
+                  </span>
+                </a>
+              </li>
+            ))}
+          </ol>
+        </section>
       )}
-      {state.activeDays.length > 0 && <SeasonStrip game={game} />}
-      {installAgain(state, day) && <InstallInvite game={game} />}
+      {context}
     </section>
+  );
+}
+
+// ---------- Retos: reto del día, repaso, cofre, liga y eventos ----------
+
+export const retosRoute = "#retos";
+
+export function RetosScreen({ game, marks, titleRef }: { game: Game; marks: Marks; titleRef: TitleRef }) {
+  const day = today();
+  const { state } = game;
+  const format = formats[formatFor(day)];
+  const dailyDone = state.dailyDone === day;
+  const reviews = dueReviews(state, day).length;
+  const chestOpen = state.chestWeek === weekOf(day);
+  const classDone = classResult(state, day);
+  return (
+    <article className="retos">
+      <p className="eyebrow">
+        <i /> PRACTICA UN MINUTO
+      </p>
+      <h1 ref={titleRef} tabIndex={-1}>
+        Retos
+      </h1>
+      <p className="dek">Rondas cortas con dinero ficticio. Cada una suma a tu racha y a tu meta del día.</p>
+      <div className="today-actions">
+        <a className={dailyDone ? "today-next" : "today-main"} href={gameRoutes.daily}>
+          <span className="big-icon" aria-hidden="true">{format.icon}</span>
+          <span>
+            <strong>{dailyDone ? "Practicar otra ronda" : "Reto del día"}</strong>
+            <small>{dailyDone ? "Ya hiciste el de hoy ✓" : `${format.name} · 1 minuto`}</small>
+          </span>
+          <span aria-hidden="true">→</span>
+        </a>
+        {reviews > 0 && (
+          <a className="today-next" href={gameRoutes.review}>
+            <span className="big-icon" aria-hidden="true">🔁</span>
+            <span>
+              <strong>Repaso exprés</strong>
+              <small>
+                {Math.min(reviews, reviewBatch)} {Math.min(reviews, reviewBatch) === 1 ? "tarjeta" : "tarjetas"} · 1 minuto
+              </small>
+            </span>
+            <span aria-hidden="true">→</span>
+          </a>
+        )}
+        {state.classroom && !isOwnClass(state) && (
+          <a className={classDone ? "today-next" : "today-next today-class"} href={gameRoutes.classRound}>
+            <span className="big-icon" aria-hidden="true">🏫</span>
+            <span>
+              <strong>{classDone ? "Reto de tu clase ✓" : "Reto de tu clase"}</strong>
+              <small>
+                {classDone
+                  ? `${classDone.right}/${classDone.total} esta semana · practicar`
+                  : `${state.classroom.name} · ${formats[classFormat(state.classroom.code, weekOf(day))].name} · igual para todos`}
+              </small>
+            </span>
+            <span aria-hidden="true">→</span>
+          </a>
+        )}
+        <a className="today-next" href={gameRoutes.chest}>
+          <span className="big-icon" aria-hidden="true">🧰</span>
+          <span>
+            <strong>Cofre semanal</strong>
+            <small>
+              {chestOpen ? "Abierto esta semana ✓" : `10 preguntas · ≈4 min · acierta ${chestPass} y gana un protector`}
+            </small>
+          </span>
+          <span aria-hidden="true">→</span>
+        </a>
+        <CommunityCard />
+      </div>
+      <section aria-labelledby="week-title">
+        <h2 id="week-title">Tu semana</h2>
+        <Quests game={game} />
+        <WeekPlan day={day} />
+      </section>
+      <section aria-labelledby="extra-title">
+        <h2 id="extra-title">Más retos</h2>
+        <div className="today-actions">
+          <MiniVenture game={game} />
+          {state.activeDays.length > 0 && <SeasonStrip game={game} />}
+        </div>
+      </section>
+      {state.activeDays.length > 0 && <Venture game={game} marks={marks} />}
+    </article>
   );
 }
 
@@ -550,24 +605,16 @@ const trophyText = (n: number) => `🏆 ${n} ${n === 1 ? "trofeo" : "trofeos"} d
 function MiniVenture({ game }: { game: Game }) {
   const day = today();
   const venture = ventures.find((v) => v.id === game.state.venture) ?? ventures[0];
-  const days = game.state.activeDays.length;
-  const decor = ventureDecor.filter((d) => days >= d.days);
-  const eventOpen = game.state.eventWeek !== weekOf(day) && days > 0;
-  if (!eventOpen && days === 0) return null;
+  const eventOpen = game.state.eventWeek !== weekOf(day) && game.state.activeDays.length > 0;
+  if (!eventOpen) return null;
   return (
-    <a className="today-next mini-venture" href={eventOpen ? gameRoutes.event : gameRoutes.me}>
+    <a className="today-next mini-venture" href={gameRoutes.event}>
       <span className="big-icon" aria-hidden="true">
         {venture.icon}
       </span>
       <span>
-        <strong>{eventOpen ? `Evento de la semana en tu ${venture.name.toLowerCase()}` : `Tu ${venture.name.toLowerCase()}`}</strong>
-        <small>
-          {eventOpen
-            ? `Imprevisto, comisión y oferta · acierta ${eventPass} de 3 y gana un trofeo`
-            : decor.length
-              ? `${decor.map((d) => d.icon).join(" ")} · crece con cada día que juegas`
-              : "Crece con cada día que juegas"}
-        </small>
+        <strong>Evento de la semana en tu {venture.name.toLowerCase()}</strong>
+        <small>Imprevisto, comisión y oferta · acierta {eventPass} de 3 y gana un trofeo</small>
       </span>
       <span aria-hidden="true">→</span>
     </a>
@@ -680,74 +727,94 @@ export function Venture({ game, marks }: { game: Game; marks: Marks }) {
   );
 }
 
-// ---------- Pantalla «Yo» ----------
+// ---------- Pantalla «Yo»: resumen, logros, ajustes y ayuda ----------
 
-export function MeScreen({ game, marks, titleRef }: { game: Game; marks: Marks; titleRef: TitleRef }) {
+/** El logro más cerca de ganarse, para mostrar uno solo por delante. */
+function nextAchievement(state: Game["state"], day: string, marks: Marks) {
+  let best: { a: (typeof achievements)[number]; progress: [number, number] | null; ratio: number } | null = null;
+  for (const a of achievements) {
+    if (a.soon || a.secret || state.achievements[a.id] || a.family === "Temporada") continue;
+    const progress = progressOf(a.id, state, day, marks);
+    const ratio = progress ? progress[0] / progress[1] : 0;
+    if (!best || ratio > best.ratio) best = { a, progress, ratio };
+  }
+  return best;
+}
+
+export function MeScreen({
+  game,
+  marks,
+  available,
+  titleRef,
+}: {
+  game: Game;
+  marks: Marks;
+  available: Entry[];
+  titleRef: TitleRef;
+}) {
   const day = today();
   const { state } = game;
-  const level = levelOf(state.xp);
   const streak = currentStreak(state, day);
   const restLeft = restDaysPerYear - restUsedIn(state, day);
   const unseen = useRef(new Set(state.unseen));
-  const [showSoon, setShowSoon] = useState(false);
   useEffect(() => {
     if (state.unseen.length) game.update((s) => ({ ...s, unseen: [] }));
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
-  const won = Object.keys(state.achievements).length;
-  const available = achievements.filter((a) => !a.soon).length;
+  const placement = usePlacement();
+  const level = currentLevel(marks, available, placement?.level ?? null);
+  const won = achievements.filter((a) => state.achievements[a.id]);
+  const upcoming = nextAchievement(state, day, marks);
   const plus = usePlusStatus(day);
+  // Los datos del piloto son para quien está en una clase o llega con el enlace del aula.
+  const [hash, setHash] = useState(location.hash);
+  useEffect(() => {
+    const sync = () => setHash(location.hash);
+    window.addEventListener("hashchange", sync);
+    return () => window.removeEventListener("hashchange", sync);
+  }, []);
+  const showPilot = Boolean(state.classroom) || hash === gameRoutes.pilot;
   return (
     <article className="me">
       <p className="eyebrow">
         <i /> YO {plus.active && <PlusBadge />}
       </p>
       <h1 ref={titleRef} tabIndex={-1}>
-        Rango {level.number}: {level.name}
+        Yo
       </h1>
-      <div
-        className="levelbar"
-        role="progressbar"
-        aria-label={level.next ? `Avance hacia ${level.next}` : "Rango máximo"}
-        aria-valuemin={0}
-        aria-valuemax={100}
-        aria-valuenow={Math.round(level.progress * 100)}
-      >
-        <span style={{ width: `${level.progress * 100}%` }} />
-      </div>
-      <p className="today-meta">
-        {state.xp} XP
-        {level.next ? ` · faltan ${level.toNext} para ${level.next}` : " · rango máximo"}
-      </p>
 
-      <section className="me-grid">
-        <div className="stat">
-          <span aria-hidden="true">🔥</span>
-          <strong>{streak}</strong>
-          <small>{streak === 1 ? "día de racha" : "días de racha"}</small>
-        </div>
-        <div className="stat">
-          <span aria-hidden="true">🏆</span>
-          <strong>{state.bestStreak}</strong>
-          <small>mejor racha</small>
-        </div>
-        <div className="stat">
-          <span aria-hidden="true">🛡️</span>
+      <section aria-labelledby="summary-title">
+        <h2 id="summary-title">Mi resumen</h2>
+        <p className="me-level">
           <strong>
-            {state.freezes}/{maxFreezes}
-          </strong>
-          <small>protectores</small>
+            Nivel {level.number} · {level.name}
+          </strong>{" "}
+          <a href={routeRoute}>Ver en Aprender</a>
+        </p>
+        <div className="me-grid">
+          <div className="stat">
+            <span aria-hidden="true">🔥</span>
+            <strong>{streak}</strong>
+            <small>{streak === 1 ? "día de racha" : "días de racha"}</small>
+          </div>
+          <div className="stat">
+            <span aria-hidden="true">🏆</span>
+            <strong>{state.bestStreak}</strong>
+            <small>mejor racha</small>
+          </div>
+          <div className="stat">
+            <span aria-hidden="true">🛡️</span>
+            <strong>
+              {state.freezes}/{maxFreezes}
+            </strong>
+            <small>protectores</small>
+          </div>
+          <div className="stat">
+            <span aria-hidden="true">🎖️</span>
+            <strong>{won.length}</strong>
+            <small>{won.length === 1 ? "logro" : "logros"}</small>
+          </div>
         </div>
-        <div className="stat">
-          <span aria-hidden="true">🎖️</span>
-          <strong>
-            {won}/{available}
-          </strong>
-          <small>logros</small>
-        </div>
-      </section>
-
-      <section aria-labelledby="cal-title">
-        <h2 id="cal-title">Últimas 4 semanas</h2>
+        <h3>Últimas 4 semanas</h3>
         <div className="calendar">
           {weekdayNames.map((w) => (
             <small key={w} className="cal-head" aria-hidden="true">
@@ -772,29 +839,59 @@ export function MeScreen({ game, marks, titleRef }: { game: Game; marks: Marks; 
         </p>
       </section>
 
-      {plusEnabled && (
-        <PlusGate
-          title="Insignia Plus"
-          text="La insignia Plus en tu perfil es parte de Plus. Solo se ve: no da ventaja en el juego."
-          preview={
-            <p className="plus-preview-line">
-              YO <PlusBadge />
-            </p>
-          }
-        >
-          <p className="small">⭐ Tienes Rubicon Plus: tu insignia se ve junto a tu perfil.</p>
-        </PlusGate>
-      )}
-
-      <section aria-labelledby="goal-title">
-        <h2 id="goal-title">Meta diaria</h2>
-        <GoalPicker game={game} />
+      <section aria-labelledby="ach-title">
+        <h2 id="ach-title">Mis logros</h2>
+        {won.length === 0 && <p className="small">Tu primer logro llega con tu primera actividad.</p>}
+        <ul className="badges">
+          {won.map((a) => (
+            <li key={a.id} className={`won${unseen.current.has(a.id) ? " new" : ""}`}>
+              <span className="badge-icon" aria-hidden="true">
+                {a.icon}
+              </span>
+              <strong>{a.title}</strong>
+              <small>{a.cheer}</small>
+              {unseen.current.has(a.id) && <em>¡Nuevo!</em>}
+            </li>
+          ))}
+          {upcoming && (
+            <li className="locked next-badge">
+              <span className="badge-icon" aria-hidden="true">
+                {upcoming.a.icon}
+              </span>
+              <strong>Próximo: {upcoming.a.title}</strong>
+              <small>{upcoming.a.how}</small>
+              {upcoming.progress && (
+                <span
+                  className="badge-progress"
+                  role="progressbar"
+                  aria-valuemin={0}
+                  aria-valuemax={upcoming.progress[1]}
+                  aria-valuenow={upcoming.progress[0]}
+                  aria-label={`Avance de ${upcoming.a.title}`}
+                >
+                  <span style={{ width: `${(upcoming.progress[0] / upcoming.progress[1]) * 100}%` }} />
+                  <b aria-hidden="true">
+                    {upcoming.progress[0]}/{upcoming.progress[1]}
+                  </b>
+                </span>
+              )}
+            </li>
+          )}
+        </ul>
       </section>
 
-      <Reminder game={game} />
-
-      <section aria-labelledby="rest-title">
-        <h2 id="rest-title">Modo descanso</h2>
+      <section aria-labelledby="settings-title">
+        <h2 id="settings-title">Ajustes</h2>
+        <h3 id="country-title">Mi país</h3>
+        <p className="small">
+          Los retos y los módulos muestran los montos en tu moneda, con una tasa ficticia de ejemplo. Con «Internacional»,
+          los retos van en dólares y los módulos usan pesos de ejemplo ($).
+        </p>
+        <CountryPicker game={game} />
+        <h3 id="goal-title">Meta diaria</h3>
+        <GoalPicker game={game} />
+        <Reminder game={game} heading="h3" />
+        <h3 id="rest-title">Modo descanso</h3>
         <p className="small">
           ¿Viaje, exámenes o una semana pesada? Pausa tu racha sin culpa. Te quedan {restLeft} de {restDaysPerYear}{" "}
           días este año.
@@ -823,99 +920,8 @@ export function MeScreen({ game, marks, titleRef }: { game: Game; marks: Marks; 
             ))}
           </div>
         )}
-      </section>
-
-      <Venture game={game} marks={marks} />
-
-      <section aria-labelledby="ach-title">
-        <h2 id="ach-title">Logros</h2>
-        {(["Hábito", "Dominio", "Criterio", "Explorador", "Temporada"] as const).map((family) => (
-          <div key={family}>
-            <h3>{family}</h3>
-            <ul className="badges">
-              {achievements
-                .filter((a) => a.family === family && !a.soon)
-                // Las insignias de temporada empiezan por la del mes en curso.
-                .sort((a, b) =>
-                  a.month && b.month
-                    ? ((a.month - Number(day.slice(5, 7)) + 12) % 12) - ((b.month - Number(day.slice(5, 7)) + 12) % 12)
-                    : 0,
-                )
-                .map((a) => {
-                  const date = state.achievements[a.id];
-                  const hidden = a.secret && !date;
-                  const progress = date || hidden ? null : progressOf(a.id, state, day, marks);
-                  return (
-                    <li key={a.id} className={`${date ? "won" : "locked"}${unseen.current.has(a.id) ? " new" : ""}`}>
-                      <span className="badge-icon" aria-hidden="true">
-                        {hidden ? "❔" : a.icon}
-                      </span>
-                      <strong>{hidden ? "Logro secreto" : a.title}</strong>
-                      <small>{date ? a.cheer : hidden ? "Sigue jugando para descubrirlo." : a.how}</small>
-                      {progress && (
-                        <span
-                          className="badge-progress"
-                          role="progressbar"
-                          aria-valuemin={0}
-                          aria-valuemax={progress[1]}
-                          aria-valuenow={progress[0]}
-                          aria-label={`Avance de ${a.title}`}
-                        >
-                          <span style={{ width: `${(progress[0] / progress[1]) * 100}%` }} />
-                          <b aria-hidden="true">
-                            {progress[0]}/{progress[1]}
-                          </b>
-                        </span>
-                      )}
-                      {unseen.current.has(a.id) && <em>¡Nuevo!</em>}
-                    </li>
-                  );
-                })}
-            </ul>
-          </div>
-        ))}
-        <div className="soon-list">
-          <button className="textbtn" aria-expanded={showSoon} onClick={() => setShowSoon(!showSoon)}>
-            Próximamente ({achievements.filter((a) => a.soon && !a.secret).length}) {showSoon ? "▴" : "▾"}
-          </button>
-          {showSoon && (
-            <ul className="badges">
-              {achievements
-                .filter((a) => a.soon && !a.secret)
-                .map((a) => (
-                  <li key={a.id} className="locked soon">
-                    <span className="badge-icon" aria-hidden="true">
-                      {a.icon}
-                    </span>
-                    <strong>{a.title}</strong>
-                    <small>{a.how}</small>
-                  </li>
-                ))}
-            </ul>
-          )}
-        </div>
-      </section>
-
-      <MyClass game={game} />
-      {communityEnabled && (
-        <section aria-labelledby="community-title">
-          <h2 id="community-title">Comunidad</h2>
-          <p>Liga de la semana, rachas con amigos y avisos diarios.</p>
-          <a className="bank-link" href={communityRoute}>
-            Abrir la comunidad
-          </a>
-        </section>
-      )}
-
-      <PilotPanel game={game} day={day} />
-
-      <section aria-labelledby="country-title">
-        <h2 id="country-title">Mi país</h2>
-        <p className="small">
-          Los retos muestran precios en tu moneda con una tasa ficticia de ejemplo. Con «Internacional», los retos van en
-          dólares y los módulos usan bolívares de ejemplo.
-        </p>
-        <CountryPicker game={game} />
+        <MyClass game={game} />
+        {showPilot && <PilotPanel game={game} day={day} />}
       </section>
 
       <ReportProblem />
@@ -923,12 +929,13 @@ export function MeScreen({ game, marks, titleRef }: { game: Game; marks: Marks; 
   );
 }
 
-/** Para el piloto y la beta: reportar un problema con la versión y el teléfono, sin datos personales. */
+/** Ayuda: reportar un problema con la versión y el teléfono, sin datos personales. */
 function ReportProblem() {
   const [note, setNote] = useState("");
   return (
     <section aria-labelledby="report-title">
-      <h2 id="report-title">¿Algo no funciona?</h2>
+      <h2 id="report-title">Ayuda</h2>
+      <h3>¿Algo no funciona?</h3>
       <p className="small">
         El reporte lleva la versión de la app, la pantalla y el tipo de teléfono. No lleva tu nombre ni tus respuestas.
       </p>
@@ -937,6 +944,9 @@ function ReportProblem() {
       </button>
       <p className="small" aria-live="polite">
         {note}
+      </p>
+      <p className="small">
+        ¿Eres docente? En el <a href={gameRoutes.teacher}>modo docente</a> creas tu clase y ves el resumen del grupo.
       </p>
       <p className="small">Versión {appVersion}</p>
     </section>
@@ -1023,7 +1033,7 @@ function PilotPanel({ game, day }: { game: Game; day: string }) {
     <section ref={box} aria-labelledby="pilot-title" id="piloto">
       <details className="pilot" open={location.hash === gameRoutes.pilot || undefined}>
         <summary>
-          <h2 id="pilot-title">Mis datos del piloto</h2>
+          <h3 id="pilot-title">Mis datos del piloto</h3>
         </summary>
         <p className="small">
           Si usas Rubicon en un curso o un grupo de prueba, estos datos ayudan a mejorarla. Se calculan en este teléfono
@@ -1073,7 +1083,15 @@ function PilotPanel({ game, day }: { game: Game; day: string }) {
   );
 }
 
-export function Reminder({ game, compact = false }: { game: Game; compact?: boolean }) {
+export function Reminder({
+  game,
+  compact = false,
+  heading: Heading = "h2",
+}: {
+  game: Game;
+  compact?: boolean;
+  heading?: "h2" | "h3";
+}) {
   const [time, setTime] = useState(game.state.reminder ?? "20:00");
   function download() {
     const [h, m] = time.split(":").map(Number);
@@ -1103,7 +1121,7 @@ export function Reminder({ game, compact = false }: { game: Game; compact?: bool
     );
   return (
     <section aria-labelledby="reminder-title">
-      <h2 id="reminder-title">Recordatorio diario</h2>
+      <Heading id="reminder-title">Recordatorio diario</Heading>
       <p className="small">
         Un solo aviso al día, a la hora que elijas, en el calendario de tu teléfono. Sin culpas ni spam.
         {game.state.reminder ? ` Tienes uno a las ${game.state.reminder}.` : ""}
@@ -1634,9 +1652,7 @@ export function RoundScreen({ game, mode, titleRef, marks }: { game: Game; mode:
               ? "¡3 de 3 misiones!"
               : chestFailed
           ? "¡Casi! El cofre sigue cerrado"
-          : reward?.levelUp
-            ? `¡Subiste a ${reward.levelUp}!`
-            : summary.right === summary.total
+          : summary.right === summary.total
               ? "¡Perfecto!"
               : summary.right === 0
                 ? "Hoy tocó aprender"
@@ -1644,7 +1660,7 @@ export function RoundScreen({ game, mode, titleRef, marks }: { game: Game; mode:
     const myDuel: Duel = { format, key: roundKey, reach, right: summary.right, total: summary.total };
     return (
       <article
-        className={reward?.streakMilestone || reward?.levelUp || chestOpened || eventWon ? "round done big" : "round done"}
+        className={reward?.streakMilestone || chestOpened || eventWon ? "round done big" : "round done"}
       >
         {celebrate && (
           <div className="confetti" aria-hidden="true">

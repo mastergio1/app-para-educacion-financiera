@@ -132,7 +132,33 @@ async function run(action: () => Promise<Answer>, hoy: string, key?: string) {
 
 const withKey = () => (current.saved.key ? { clave: current.saved.key } : {});
 
-export const startTrial = (hoy: string) => run(() => call<Answer>("POST", "/plus/prueba", { hoy, ...withKey() }), hoy);
+/**
+ * El teléfono recuerda que ya usó la prueba, aunque se quite Plus: así no se repite
+ * con una cuenta nueva. Borrar todos los datos del navegador sí la reinicia.
+ */
+const trialKey = "rubicon:plus-prueba:v1";
+export function trialUsedHere() {
+  try {
+    return localStorage.getItem(trialKey) !== null;
+  } catch {
+    return false;
+  }
+}
+
+export async function startTrial(hoy: string) {
+  if (!current.saved.key && trialUsedHere()) {
+    set({ error: "En este teléfono ya se usó la prueba gratis. Puedes seguir con un código Plus." });
+    return false;
+  }
+  const done = await run(() => call<Answer>("POST", "/plus/prueba", { hoy, ...withKey() }), hoy);
+  if (done)
+    try {
+      localStorage.setItem(trialKey, hoy);
+    } catch {
+      /* Sin guardado, el servidor sigue limitando las pruebas por conexión. */
+    }
+  return done;
+}
 
 export async function redeem(value: string, hoy: string) {
   const codigo = normalizeCode(value);

@@ -2,7 +2,7 @@ import { catalog } from "./catalog.ts";
 import type { Entry } from "./catalog.ts";
 
 /**
- * Los niveles son una capa encima del catálogo: agrupan y ordenan los 24 módulos
+ * Los niveles son una capa encima del catálogo: agrupan y ordenan los módulos del catálogo
  * sin cambiar sus números, rutas ni claves guardadas. Nada se bloquea: el nivel
  * solo recomienda por dónde seguir.
  */
@@ -59,7 +59,7 @@ export const levels: Level[] = [
       { route: "#laboratorio-tasas", title: "Laboratorio de tasas", key: "rubicon:tasas:v1:mastered" },
       { route: "#radar-carteras", title: "Radar de Carteras", key: "rubicon:radar:v1:mastered" },
       { route: "#practica-noticias", title: "Practicar noticias con repreguntas" },
-      { route: "#el-pulso", title: "El Pulso · Radar Diario" },
+      { route: "#el-pulso", title: "El Pulso · lectura diaria" },
     ],
   },
   {

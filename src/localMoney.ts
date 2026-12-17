@@ -25,10 +25,24 @@ const names: Record<string, { singular: string; plural: string; short: string }>
   ar: { singular: "peso argentino", plural: "pesos argentinos", short: "pesos" },
   pe: { singular: "sol", plural: "soles", short: "soles" },
   es: { singular: "euro", plural: "euros", short: "euros" },
+  cl: { singular: "peso chileno", plural: "pesos chilenos", short: "pesos" },
+  neutro: { singular: "peso de ejemplo", plural: "pesos de ejemplo", short: "pesos" },
+};
+
+/**
+ * Moneda local de los módulos con «Internacional»: pesos de ejemplo ($) a la misma
+ * escala de los casos, para que nadie fuera de Venezuela vea bolívares junto a los US$.
+ */
+const examplePeso: CountryPack = {
+  ...packById("neutro"),
+  symbol: "$",
+  currency: "peso",
+  caseRate: baseRate,
+  decimals: 2,
 };
 
 export interface ModuleMoney {
-  /** Paquete efectivo: el internacional (solo US$) usa el de Venezuela. */
+  /** Paquete efectivo: el internacional (retos en US$) usa pesos de ejemplo. */
   pack: CountryPack;
   symbol: string;
   /** Factor sobre los importes en bolívares del caso. */
@@ -73,8 +87,9 @@ export function cleanAmount(raw: string): string {
     .replace(/[\s\u00a0\u202f]/g, "");
 }
 
-/** Paquete que se usa en los módulos: el internacional no tiene moneda local. */
+/** Paquete que se usa en los módulos: el internacional usa pesos de ejemplo. */
 export function effectivePack(pack: CountryPack): CountryPack {
+  if (pack.id === "neutro") return pack.symbol ? pack : examplePeso;
   return pack.symbol && names[pack.id] ? pack : packById("ve");
 }
 

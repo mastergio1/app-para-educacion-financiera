@@ -14,6 +14,7 @@ import {
   restore,
   setAdult,
   startTrial,
+  trialUsedHere,
   usePlus,
   usePlusStatus,
 } from "./plusApi.ts";
@@ -250,8 +251,8 @@ export function PlusScreen({ game, titleRef }: { game: Game; titleRef: RefObject
         Rubicon Plus
       </h1>
       <p className="dek">
-        Lo que aprendes, aplicado a tu propio dinero. Aprender sigue siendo gratis: los 24 módulos, los niveles, el reto
-        del día y las ligas no cambian.
+        Lo que aprendes, aplicado a tu propio dinero. Aprender sigue siendo gratis: los módulos, los niveles, el reto del
+        día y las ligas no cambian.
       </p>
 
       {status.active && plus ? (
@@ -283,7 +284,7 @@ export function PlusScreen({ game, titleRef }: { game: Game; titleRef: RefObject
               </span>
               <div>
                 <h3>
-                  {b.title} <span className={b.ready ? "plus-tag ready" : "plus-tag"}>{b.ready ? "Ya incluido" : "Próximamente"}</span>
+                  {b.title} {b.ready && <span className="plus-tag ready">Ya incluido</span>}
                 </h3>
                 <p>{b.text}</p>
               </div>
@@ -308,7 +309,7 @@ export function PlusScreen({ game, titleRef }: { game: Game; titleRef: RefObject
               {error}
             </p>
           )}
-          {!status.active && !plus?.trialUsed && (
+          {!status.active && !plus?.trialUsed && !trialUsedHere() && (
             <button type="button" className="primary plus-trial" disabled={busy} onClick={() => void startTrial(day)}>
               Probar 7 días gratis
             </button>

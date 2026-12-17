@@ -1,5 +1,13 @@
 import { test, expect } from "@playwright/test";
 
+/** Estas pruebas usan los casos tal como están escritos: en bolívares, con Venezuela. */
+test.beforeEach(async ({ page }) => {
+  await page.addInitScript(() => {
+    if (!localStorage.getItem("rubicon:juego:v1"))
+      localStorage.setItem("rubicon:juego:v1", JSON.stringify({ version: 1, country: "ve" }));
+  });
+});
+
 test("compara precio y plazo en una reserva y retoma el aprendizaje sin conexión", async ({
   page,
   context,

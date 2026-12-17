@@ -18,6 +18,8 @@ test("el país se sugiere por la zona horaria del teléfono", () => {
   assert.equal(suggestCountry("Mexico/General"), "mx");
   assert.equal(suggestCountry("America/Ensenada"), "mx");
   assert.equal(suggestCountry("Atlantic/Canary"), "es");
+  assert.equal(suggestCountry("America/Santiago"), "cl");
+  assert.equal(suggestCountry("UTC", ["es-CL"]), "cl");
 });
 
 test("si la zona no dice nada, se usa la región del idioma; si tampoco, internacional", () => {

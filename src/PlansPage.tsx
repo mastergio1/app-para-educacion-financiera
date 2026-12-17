@@ -7,7 +7,7 @@ import {
   sampleHref,
 } from "./pulseCatalog";
 import { plusRoute } from "./plus/plusApi";
-import { planDays, prices } from "./plus/plusRules";
+import { planDays, priceFor, prices } from "./plus/plusRules";
 import "./plans.css";
 
 function Comparison({
@@ -41,62 +41,62 @@ function Comparison({
 export function PlansPage({
   titleRef,
   reviewMode,
+  country,
 }: {
   titleRef: RefObject<HTMLHeadingElement | null>;
   reviewMode: boolean;
+  country: string;
 }) {
-  const freeModules = catalog.filter((item) => item.access === "gratis");
-  const inReview = freeModules.filter(
-    (item) => item.status === "review",
+  const price = priceFor(country);
+  // Lo que hoy se puede cursar, no lo que está en preparación.
+  const open = catalog.filter(
+    (item) => item.access === "gratis" && (reviewMode || item.status === "beta"),
   ).length;
   const sunday = pulseCatalog
     .filter((issue) => issue.kind === "dominical")
     .sort((a, b) => b.editionDate.localeCompare(a.editionDate))[0];
   const daily = pulseCatalog.filter((issue) => issue.kind === "diaria");
-  const dailyApproved = daily.some((issue) => issue.approval !== null);
   return (
     <article className="plans">
       <h1 ref={titleRef} tabIndex={-1}>
         Planes de Rubicon
       </h1>
       <p className="dek">
-        El pensum completo es gratis. Plus suma herramientas para tu propio
-        dinero y más profundidad. Una institución puede financiar ese acceso
-        para su grupo.
+        Aprender es gratis. Plus es para el adulto que quiere aplicar lo
+        aprendido a su propio dinero. Un colegio o una institución puede dar
+        acceso a todo su grupo.
       </p>
       <div className="plan-cards">
         <section className="plan-card plan-free">
           <h2>Gratis</h2>
           <p className="plan-price">US$0</p>
           <p>
-            {freeModules.length} módulos, {freeModules.length * 3}{" "}
-            lecciones y {freeModules.length} retos con evaluación y
-            seguimiento del progreso.
+            {open} módulos, {open * 3} lecciones y {open} casos con
+            evaluación, el reto del día, el repaso y las ligas.
           </p>
           <p className="plan-note">
-            {reviewMode
-              ? `Puedes probar los ${freeModules.length} en esta vista. De ellos, ${inReview} esperan aprobación editorial.`
-              : `Hoy puedes cursar ${freeModules.length - inReview}. Los ${inReview} en revisión también pertenecen a Gratis.`}
+            Cada módulo nuevo que se publique también será gratis.
           </p>
-          <a className="bank-link" href="#pensum">
-            Abrir el pensum gratuito
+          <a className="bank-link" href="#ruta">
+            Ir a Aprender
           </a>
         </section>
         <section className="plan-card">
           <h2>Plus</h2>
           <p className="plan-price">
-            {prices.ve.mensual} al mes
+            {price.mensual} al mes
           </p>
           <p>
-            O {prices.ve.anual} al año ({planDays.anual} días). Incluye Gratis
-            y suma Mis finanzas, el informe completo de Empresa bajo la lupa,
-            laboratorios avanzados y práctica a tu medida.
+            O {price.anual} al año ({planDays.anual} días). Para adultos:
+            herramientas para tu propio dinero, como Mis finanzas y el informe
+            completo de Empresa bajo la lupa.
           </p>
           <p className="plan-note">
-            Precio de la beta. En Venezuela se paga en bolívares a la tasa BCV;
-            en otros países, {prices.otros.mensual} al mes. Se activa con un
-            código, sin renovación automática. Prueba {planDays.prueba} días
-            gratis.
+            {country === "ve"
+              ? "Se paga en bolívares a la tasa BCV del día."
+              : `En Venezuela, ${prices.ve.mensual} al mes.`}{" "}
+            Se activa con un código, sin renovación automática. Prueba{" "}
+            {planDays.prueba} días gratis.
           </p>
           <a className="bank-link" href={plusRoute}>
             Ver Rubicon Plus
@@ -106,14 +106,11 @@ export function PlansPage({
           <h2>Institucional</h2>
           <p className="plan-price">A convenir</p>
           <p>
-            Mediante un convenio, una entidad podría financiar la plataforma
-            completa, incluidas las funciones Plus para su grupo. El alumno
-            accedería sin pagar una suscripción individual.
+            Un colegio, una cooperativa o una empresa da acceso completo a su
+            grupo, con el modo aula para docentes. El alumno no paga.
           </p>
           <p className="plan-note">
-            El precio se negocia según el alcance, el volumen y el soporte. La
-            propuesta cubre acceso al servicio. Rubicon conserva la propiedad
-            del código y puede ofrecerlo a otras entidades.
+            El precio depende del tamaño del grupo. Empezamos con un piloto.
           </p>
         </section>
       </div>
@@ -128,14 +125,8 @@ export function PlansPage({
               empresa y una pregunta que puedes investigar en la fuente
               original.
             </p>
-            {sunday ? (
-              <a href={issueHref(sunday)}>
-                {sunday.approval
-                  ? "Leer resumen dominical"
-                  : "Ver borrador del resumen"}
-              </a>
-            ) : (
-              <small>Pendiente de aprobación editorial</small>
+            {sunday && (
+              <a href={issueHref(sunday)}>Leer el resumen del domingo</a>
             )}
           </>
         }
@@ -147,10 +138,8 @@ export function PlansPage({
               con enlace a los informes anuales y trimestrales. Con archivo de
               los informes anteriores y buscador.
             </p>
-            {sampleHref ? (
+            {sampleHref && (
               <a href={sampleHref}>Ver muestra del informe Plus</a>
-            ) : (
-              <small>Próximamente en Plus.</small>
             )}
           </>
         }
@@ -164,12 +153,10 @@ export function PlansPage({
               casos de práctica.
             </p>
             <a href="#ahorra-meta">Practicar una meta</a>
-            {reviewMode ? (
+            {reviewMode && (
               <a href="#curso/presupuesto-mensual">
                 Revisar presupuesto mensual
               </a>
-            ) : (
-              <small>El módulo de presupuesto mensual está en revisión.</small>
             )}
           </>
         }
@@ -178,12 +165,12 @@ export function PlansPage({
             <strong>Mis finanzas:</strong> tu presupuesto del mes en tu moneda
             y en dólares, metas reales con aviso para apartar el dinero, plan
             de deudas, fondo de emergencia y exportar a PDF. Tus datos quedan
-            solo en tu teléfono. Próximamente.
+            solo en tu teléfono.
           </p>
         }
       />
       <Comparison
-        topic="Radar de Carteras y laboratorios"
+        topic="Laboratorios"
         free={
           <>
             <p>
@@ -200,7 +187,7 @@ export function PlansPage({
             pérdidas extremas, resistencia a choques, secuencia de
             rendimientos, exposición a factores y riesgo cambiario. Además, un
             simulador de tarjeta y préstamos y una proyección de tu ahorro con
-            inflación. Próximamente.
+            inflación.
           </p>
         }
       />
@@ -216,7 +203,6 @@ export function PlansPage({
           <p>
             «Repasa mis errores» sin límite, con las preguntas que fallaste, y
             un modo examen por nivel que te dice qué temas reforzar.
-            Próximamente.
           </p>
         }
       />
@@ -225,18 +211,10 @@ export function PlansPage({
         free={
           <>
             <p>
-              <strong>Radar Diario.</strong> Ediciones completas con fuente,
+              <strong>El Pulso.</strong> Ediciones completas con fuente,
               ejercicio y enlace al módulo correspondiente.
             </p>
-            {daily.length ? (
-              <a href={pulseRoute}>
-                {dailyApproved
-                  ? "Leer el Radar Diario"
-                  : "Ver borradores del Radar Diario"}
-              </a>
-            ) : (
-              <small>Pendiente de aprobación editorial</small>
-            )}
+            {daily.length > 0 && <a href={pulseRoute}>Leer El Pulso</a>}
           </>
         }
         plus={
@@ -249,8 +227,7 @@ export function PlansPage({
         topic="Perfil y respaldo"
         free={
           <p>
-            Rango, racha, logros, ligas y amigos. Todos compiten igual en las
-            ligas.
+            Racha, logros, ligas y amigos. Todos compiten igual en las ligas.
           </p>
         }
         plus={

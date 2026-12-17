@@ -36,7 +36,7 @@ export interface CountryPack {
 export const packs: CountryPack[] = [
   {
     id: "neutro",
-    name: "Internacional (retos en US$)",
+    name: "Internacional",
     flag: "🌎",
     symbol: null,
     currency: "dólar",
@@ -108,6 +108,21 @@ export const packs: CountryPack[] = [
     yearEndBonus: "aguinaldo de diciembre",
     regulator: "la CNV",
     bankRegulator: "el BCRA",
+  },
+  {
+    id: "cl",
+    name: "Chile",
+    flag: "🇨🇱",
+    symbol: "CLP",
+    currency: "peso",
+    caseRate: 1000,
+    decimals: 0,
+    thousands: ".",
+    costRate: "la CAE (carga anual equivalente)",
+    instantPay: "transferencia electrónica",
+    yearEndBonus: "aguinaldo de fin de año",
+    regulator: "la CMF",
+    bankRegulator: "la CMF",
   },
   {
     id: "pe",

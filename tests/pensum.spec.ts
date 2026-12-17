@@ -1,21 +1,26 @@
 import { expect, test } from "@playwright/test";
+
+/** Estas pruebas usan los casos tal como están escritos: en bolívares, con Venezuela. */
+test.beforeEach(async ({ page }) => {
+  await page.addInitScript(() => {
+    if (!localStorage.getItem("rubicon:juego:v1"))
+      localStorage.setItem("rubicon:juego:v1", JSON.stringify({ version: 1, country: "ve" }));
+  });
+});
 test("el catálogo distingue lo que se cursa de lo que espera revisión y respeta logros anteriores", async ({
   page,
 }) => {
   await page.addInitScript(() =>
     localStorage.setItem("rubicon:ahorro:v1:mastered", "1"),
   );
-  await page.goto("/");
-  await page
-    .getByRole("link", { name: "Módulos por pilar", exact: true })
-    .first()
-    .click();
+  // El pensum ya no está en la navegación del estudiante, pero su enlace sigue abriendo.
+  await page.goto("/#pensum");
   await expect(
     page.getByRole("heading", { name: "Pensum completo" }),
   ).toBeVisible();
   await expect(page.getByText("1 de 8 competencias logradas")).toBeVisible();
   await expect(
-    page.getByText("Pendiente de publicación", { exact: true }),
+    page.getByText("Aún no disponible", { exact: true }),
   ).toHaveCount(16);
   await page.goto("/#curso/presupuesto-mensual/reto/a");
   await expect(

@@ -177,15 +177,14 @@ export function PulsePage({
   return (
     <article className="pulse-index">
       <header className="pulse-mast">
-        <p className="eyebrow">RUBICON EDUCACIÓN · RADAR DIARIO</p>
+        <p className="eyebrow">RUBICON EDUCACIÓN · LECTURA DIARIA</p>
         <h1 ref={titleRef} tabIndex={-1}>
           El Pulso
         </h1>
         <p className="dek">Economía para leer con la fuente a la vista.</p>
         {preview && (
           <p className="pulse-meta">
-            Selección del 7 de diciembre de 2026 · Borradores pendientes de
-            aprobación editorial
+            Selección del 7 de diciembre de 2026 · Ediciones de muestra
           </p>
         )}
       </header>

@@ -85,7 +85,7 @@ El mismo servidor activa Plus. Las tablas son propias (`plus_accounts`, `plus_co
 | Ruta | Qué hace |
 |---|---|
 | `GET /api/plus/info` | Devuelve el WhatsApp de ventas (`PLUS_WHATSAPP`) o `null` |
-| `POST /api/plus/prueba` | 7 días gratis, una vez por cuenta. Sin clave, crea la cuenta. Hasta 40 pruebas nuevas por hora y por dirección |
+| `POST /api/plus/prueba` | 7 días gratis, una vez por cuenta. Sin clave, crea la cuenta. Hasta 15 pruebas nuevas por día y por dirección, y el teléfono recuerda que ya usó la suya aunque se quite Plus |
 | `POST /api/plus/canjear` | Activa un código `RUB-…`. Los días se suman desde hoy o desde el vencimiento, lo que sea más tarde. Cada código sirve una vez |
 | `POST /api/plus/estado` | Estado de una cuenta a partir de su clave |
 

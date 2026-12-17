@@ -54,10 +54,12 @@ import type { ActivityKind } from "./game/engine";
 import {
   GameBar,
   MeScreen,
+  RetosScreen,
   RoundScreen,
   Toasts,
   TodayCard,
   gameRoutes,
+  retosRoute,
 } from "./game/GameUI";
 import { FirstLesson } from "./game/FirstLesson";
 import { JoinScreen, TeacherScreen } from "./game/Classroom";
@@ -74,7 +76,7 @@ import { LegacyLesson } from "./curriculum/LegacyLesson";
 import { RoutePage } from "./curriculum/RoutePage";
 import { PlacementScreen, placementRoute, routeRoute } from "./curriculum/Placement";
 import { PlusScreen } from "./plus/PlusScreen";
-import { plusEnabled, plusRoute, usePlusSync } from "./plus/plusApi";
+import { plusRoute, usePlusSync } from "./plus/plusApi";
 import {
   Curriculum,
   CourseRoute,
@@ -85,6 +87,7 @@ import {
 } from "./curriculum/Curriculum";
 
 type Screen =
+  | "retos"
   | "plus"
   | "route"
   | "placement"
@@ -212,6 +215,7 @@ function SavingsLink() {
 function hashScreen(): Screen {
   if (location.hash in gameScreens) return gameScreens[location.hash];
   if (location.hash === "#planes") return "plans";
+  if (location.hash === retosRoute) return "retos";
   if (location.hash === plusRoute) return "plus";
   if (location.hash === routeRoute) return "route";
   if (location.hash === placementRoute) return "placement";
@@ -322,6 +326,37 @@ function UpdateBanner() {
         Actualizar
       </button>
     </p>
+  );
+}
+
+/** Pestaña a la que pertenece cada pantalla (Inicio, Aprender, Retos o Yo). */
+const retosScreens = new Set<Screen>(["retos", "daily", "chest", "review", "event", "season", "classRound", "community"]);
+/** En una ronda o en la primera lección no hay pestañas: solo la tarea. */
+const focusScreens = new Set<Screen>(["intro", "placement", "daily", "chest", "review", "event", "season", "classRound"]);
+const meScreens = new Set<Screen>(["me", "join", "teacher", "plus", "plans"]);
+function tab(screen: Screen): "home" | "route" | "retos" | "me" {
+  if (screen === "home") return "home";
+  if (retosScreens.has(screen)) return "retos";
+  if (meScreens.has(screen)) return "me";
+  return "route";
+}
+const tabs = [
+  { id: "home", href: "#inicio", icon: "🏠", label: "Inicio" },
+  { id: "route", href: routeRoute, icon: "📚", label: "Aprender" },
+  { id: "retos", href: retosRoute, icon: "🎯", label: "Retos" },
+  { id: "me", href: gameRoutes.me, icon: "🙂", label: "Yo" },
+] as const;
+/** Navegación inferior: cuatro destinos, sin repetir entradas. */
+function TabBar({ current }: { current: ReturnType<typeof tab> }) {
+  return (
+    <nav className="tabbar" aria-label="Navegación principal">
+      {tabs.map((t) => (
+        <a key={t.id} href={t.href} aria-current={current === t.id ? "page" : undefined}>
+          <span aria-hidden="true">{t.icon}</span>
+          {t.label}
+        </a>
+      ))}
+    </nav>
   );
 }
 
@@ -500,28 +535,6 @@ function App() {
             Rubicon<span>Educación</span>
           </button>
           <GameBar game={game} />
-          <nav aria-label="Navegación principal">
-            <button
-              aria-current={
-                screen === "home"
-                  ? "page"
-                  : undefined
-              }
-              onClick={() => navigate("home")}
-            >
-              Inicio
-            </button>
-            <button
-              aria-current={
-                screen === "route" || screen === "progress" || screen === "curriculum" || screen === "placement"
-                  ? "page"
-                  : undefined
-              }
-              onClick={() => navigate("route")}
-            >
-              Mi ruta
-            </button>
-          </nav>
         </div>
       </header>
       <main className="shell">
@@ -533,23 +546,11 @@ function App() {
           </p>
         )}
         {screen === "home" ? (
-          <>
-            <TodayCard
-              game={game}
-              marks={milestones}
-              available={availableModules}
-            />
-            <p className="home-more">
-              <a href={routeRoute}>Mi ruta</a> · <a href="#pensum">Módulos por pilar</a> ·{" "}
-              <a href="#planes">Comparar planes</a>
-              {plusEnabled && (
-                <>
-                  {" "}
-                  · <a href={plusRoute}>Rubicon Plus</a>
-                </>
-              )}
-            </p>
-          </>
+          <TodayCard
+            game={game}
+            marks={milestones}
+            available={availableModules}
+          />
         ) : screen === "fees" ? (
           <>
             <a className="back" href={routeRoute}>
@@ -660,7 +661,7 @@ function App() {
               <button className="back" onClick={() => navigate("fees")}>
                 ← Volver al módulo
               </button>
-            ) : (
+            ) : tab(screen) === screen ? null : (
               <button className="back" onClick={() => navigate("home")}>
                 ← Volver al inicio
               </button>
@@ -675,8 +676,9 @@ function App() {
               <FirstLesson game={game} titleRef={titleRef} />
             )}
             {screen === "me" && (
-              <MeScreen game={game} marks={milestones} titleRef={titleRef} />
+              <MeScreen game={game} marks={milestones} available={availableModules} titleRef={titleRef} />
             )}
+            {screen === "retos" && <RetosScreen game={game} marks={milestones} titleRef={titleRef} />}
             {screen === "join" && <JoinScreen game={game} titleRef={titleRef} />}
             {screen === "teacher" && <TeacherScreen game={game} titleRef={titleRef} />}
             {screen === "community" && <CommunityScreen game={game} titleRef={titleRef} />}
@@ -700,7 +702,7 @@ function App() {
               />
             )}
             {screen === "plans" && (
-              <PlansPage titleRef={titleRef} reviewMode={reviewMode} />
+              <PlansPage titleRef={titleRef} reviewMode={reviewMode} country={game.state.country} />
             )}
             {screen === "plus" && <PlusScreen game={game} titleRef={titleRef} />}
             {screen === "curriculum" && (
@@ -1004,7 +1006,7 @@ function App() {
             )}
             {screen === "progress" && (
               <article>
-                <p className="eyebrow">MI AULA · APRENDE</p>
+                <p className="eyebrow">APRENDER · DETALLE</p>
                 <h1 {...titleProps}>Mi progreso</h1>
                 <CourseSummary marks={milestones} />
                 <AdditionalProgress marks={milestones} />
@@ -1222,6 +1224,7 @@ function App() {
         )}
       </main>
       <Toasts game={game} />
+      {!focusScreens.has(screen) && <TabBar current={tab(screen)} />}
       <footer className="shell">
         <span>Rubicon Educación</span>
         <span>

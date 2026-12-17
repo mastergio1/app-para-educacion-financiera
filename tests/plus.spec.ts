@@ -11,6 +11,7 @@ test("sin servidor, Plus explica qué trae y que se activa en la versión en lí
   await page.goto("/?hoy=2026-12-16#plus");
   await expect(page.getByRole("heading", { level: 1, name: "Rubicon Plus" })).toBeVisible();
   await expect(page.locator(".plus-benefits li")).toHaveCount(5);
+  await expect(page.getByText("Próximamente")).toHaveCount(0);
   await expect(page.getByText(/Plus se activa en la versión en línea/)).toBeVisible();
   await expect(page.getByRole("button", { name: "Probar 7 días gratis" })).toHaveCount(0);
   await expect(page.getByText("Pídele a tu representante")).toHaveCount(0);
@@ -26,12 +27,11 @@ test("probar 7 días, ver la insignia, sumar un código y recuperar Plus en otro
     if (!localStorage.getItem("rubicon:juego:v1")) localStorage.setItem("rubicon:juego:v1", JSON.stringify(state));
   }, played);
   const page = await ctx.newPage();
+  // Plus no se ofrece en el perfil del estudiante: se llega por su enlace.
   await page.goto(`${app}/?hoy=2026-12-16#yo`);
-  const gate = page.locator(".plus-gate");
-  await expect(gate).toContainText("Insignia Plus");
-  await gate.getByRole("link", { name: "Desbloquear con Plus" }).click();
-  await expect(page).toHaveURL(/#plus$/);
-  await expect(page.getByRole("heading", { level: 1, name: "Rubicon Plus" })).toBeFocused();
+  await expect(page.locator(".plus-gate")).toHaveCount(0);
+  await page.goto(`${app}/?hoy=2026-12-16#plus`);
+  await expect(page.getByRole("heading", { level: 1, name: "Rubicon Plus" })).toBeVisible();
   await expect(page.locator(".plus-price")).toContainText("US$2,99");
   await expect(page.locator(".plus-price")).toContainText("bolívares");
 
@@ -56,12 +56,18 @@ test("probar 7 días, ver la insignia, sumar un código y recuperar Plus en otro
   // La insignia aparece en el perfil y funciona sin conexión.
   await page.goto(`${app}/?hoy=2026-12-17#yo`);
   await expect(page.locator(".me .eyebrow .plus-badge")).toBeVisible();
-  await expect(page.getByText(/Tienes Rubicon Plus/)).toBeVisible();
   await expect.poll(() => page.evaluate(() => !!navigator.serviceWorker.controller)).toBe(true);
   await ctx.setOffline(true);
   await page.reload();
   await expect(page.locator(".me .eyebrow .plus-badge")).toBeVisible();
   await ctx.setOffline(false);
+
+  // Quitar Plus de este teléfono no regala otra prueba gratis.
+  await page.goto(`${app}/?hoy=2026-12-18#plus`);
+  await page.getByRole("button", { name: "Quitar Plus de este teléfono", exact: true }).click();
+  await page.getByRole("button", { name: "Sí, quitar Plus de este teléfono" }).click();
+  await expect(page.locator(".plus-key")).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Probar 7 días gratis" })).toHaveCount(0);
 
   // Otro teléfono: con la clave se recupera Plus.
   const other = await browser.newContext(phone);
@@ -78,8 +84,7 @@ test("probar 7 días, ver la insignia, sumar un código y recuperar Plus en otro
   await expect(second.locator(".plus-status")).toContainText("Tu Plus terminó el 21 de enero de 2027");
   await expect(second.locator(".plus-start details[open] summary")).toHaveText("Tengo un código");
   await second.goto(`${app}/?hoy=2027-01-25#yo`);
-  await expect(second.locator(".plus-badge").first()).toBeVisible(); // la de la vista previa
-  await expect(second.locator(".me .eyebrow .plus-badge")).toHaveCount(0);
+  await expect(second.locator(".plus-badge")).toHaveCount(0);
   await ctx.close();
   await other.close();
 });
@@ -123,13 +128,13 @@ test("a quien es menor de 18 no se le muestra ningún pago: se le propone pedír
   await ctx.close();
 });
 
-test("el inicio enlaza a Plus cuando hay servidor", async ({ browser }) => {
+test("aunque haya servidor, el estudiante no ve Plus ni Planes; su enlace sigue funcionando", async ({ browser }) => {
   const ctx = await browser.newContext(phone);
   await ctx.addInitScript((state) => localStorage.setItem("rubicon:juego:v1", JSON.stringify(state)), played);
   const page = await ctx.newPage();
   await page.goto(`${app}/?hoy=2026-12-16`);
-  await page.getByRole("link", { name: "Rubicon Plus" }).click();
-  await expect(page).toHaveURL(/#plus$/);
+  await expect(page.getByRole("link", { name: /Plus|planes/i })).toHaveCount(0);
+  await page.goto(`${app}/?hoy=2026-12-16#plus`);
   await page.getByRole("link", { name: "Comparar Gratis y Plus" }).click();
   await expect(page.getByRole("heading", { name: "Planes de Rubicon" })).toBeVisible();
   await page.getByRole("link", { name: "Ver Rubicon Plus" }).click();

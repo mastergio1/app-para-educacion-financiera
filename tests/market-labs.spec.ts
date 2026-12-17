@@ -1,5 +1,13 @@
 import { test, expect } from "@playwright/test";
 
+/** Estas pruebas usan los casos tal como están escritos: en bolívares, con Venezuela. */
+test.beforeEach(async ({ page }) => {
+  await page.addInitScript(() => {
+    if (!localStorage.getItem("rubicon:juego:v1"))
+      localStorage.setItem("rubicon:juego:v1", JSON.stringify({ version: 1, country: "ve" }));
+  });
+});
+
 test("desde el banco compara tasa y plazo, restablece y acredita un nuevo bono", async ({
   page,
 }) => {

@@ -35,6 +35,22 @@ test("con Venezuela el mismo caso sigue en bolívares", async ({ page }) => {
   await expect(page.getByLabel(/Costo de B por encima del capital, en Bs/)).toBeVisible();
 });
 
+test("con Internacional el caso usa pesos de ejemplo y nunca bolívares", async ({ page }) => {
+  await chooseCountry(page, "neutro");
+  await page.goto(editorial + "/?hoy=2026-12-14#curso/deudas/reto/b");
+  await expect(page.locator(".course-scene")).toContainText("Ambas opciones entregan $\u00a01.000");
+  await expect(page.locator(".course-scene")).not.toContainText("Bs");
+  await expect(page.locator(".course-scene")).not.toContainText("bolívar");
+});
+
+test("Chile está entre los países y el caso sale en pesos chilenos", async ({ page }) => {
+  await page.goto(editorial + "/?hoy=2026-12-14#yo");
+  await page.getByRole("radio", { name: /Chile/ }).click();
+  await page.goto(editorial + "/?hoy=2026-12-14#curso/deudas/reto/b");
+  await expect(page.locator(".course-scene")).toContainText("Ambas opciones entregan CLP\u00a020.000");
+  await expect(page.locator(".course-scene")).not.toContainText("Bs");
+});
+
 test("el laboratorio de devaluación habla de la moneda del país", async ({ page }) => {
   await page.addInitScript(() =>
     localStorage.setItem("rubicon:juego:v1", JSON.stringify({ version: 1, country: "ar" })),
