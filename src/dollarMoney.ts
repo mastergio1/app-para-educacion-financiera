@@ -8,7 +8,7 @@
  */
 import { createContext, useContext } from "react";
 import { parseCents, usd } from "./fees.ts";
-import { packById } from "./game/locale.ts";
+import { packById, usd as dollarsShort } from "./game/locale.ts";
 import { moduleMoney } from "./localMoney.ts";
 
 export interface DollarMoney {
@@ -16,6 +16,10 @@ export interface DollarMoney {
   local: boolean;
   /** «US$», «CLP», «MX$»… para etiquetas como «Margen en US$». */
   symbol: string;
+  /** Nombre de la moneda en plural: «dólares», «pesos chilenos». */
+  name: string;
+  /** Como fmt, sin «,00» en cifras redondas («US$200»). */
+  short(cents: number): string;
   /** Centavos de dólar del caso → importe escrito en la moneda que se muestra. */
   fmt(cents: number): string;
   /** Reescribe los importes «US$95» de un texto del caso. */
@@ -28,10 +32,13 @@ export interface DollarMoney {
 
 const usdAmount = /(−|-)?US\$(\d{1,3}(?:\.\d{3})+|\d+)(?:,(\d{1,2}))?(?![\d.,]*\d)/g;
 
-const dollars: DollarMoney = {
+/** Los montos en US$, tal como están escritos los casos. */
+export const dollars: DollarMoney = {
   local: false,
   symbol: "US$",
+  name: "dólares",
   fmt: usd,
+  short: (cents) => dollarsShort(cents / 100),
   text: (s) => s,
   input: (cents) => (cents / 100).toFixed(2).replace(".", ","),
   parse: (raw) => parseCents(raw.replace(/US\$|\s/g, "")),
@@ -51,7 +58,9 @@ export function dollarMoney(country?: string): DollarMoney {
   return {
     local: true,
     symbol: m.symbol,
+    name: m.plural,
     fmt,
+    short,
     text: (s) => {
       named = 0;
       return s

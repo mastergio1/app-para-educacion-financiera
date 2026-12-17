@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from "react";
 import type { FormEvent, RefObject } from "react";
-import { parseCents, usd } from "./fees";
+import { parseCents } from "./fees";
+import { DollarMoneyContext, useDollarMoney } from "./dollarMoney";
+import { useCaseMoney } from "./CurrencyChoice";
 import { concentration, maximumDrawdown, shockImpact } from "./portfolio";
 import {
   assetNames,
@@ -21,6 +23,7 @@ const inputWeights = (weights: readonly number[]) =>
   weights.map((weight) => String(weight / 100));
 
 function Allocation() {
+  const money = useDollarMoney();
   const [inputs, setInputs] = useState(() => inputWeights(equalWeights));
   const [scenario, setScenario] = useState<keyof typeof shocks>("single");
   const { moves } = shocks[scenario];
@@ -41,7 +44,7 @@ function Allocation() {
   return (
     <div className="bank-grid radar-grid">
       <section className="bank-controls">
-        <h2>Reparte los US$100</h2>
+        <h2>Reparte los {money.short(portfolioCapital)}</h2>
         <div className="radar-presets">
           <button
             type="button"
@@ -139,11 +142,11 @@ function Allocation() {
                     ? "Ganancia del escenario"
                     : "Pérdida del escenario"}
                 </dt>
-                <dd>{usd(Math.abs(result.changeCents))}</dd>
+                <dd>{money.fmt(Math.abs(result.changeCents))}</dd>
               </div>
               <div>
                 <dt>Saldo tras el escenario</dt>
-                <dd>{usd(result.closingCents)}</dd>
+                <dd>{money.fmt(result.closingCents)}</dd>
               </div>
             </dl>
             <p>
@@ -166,6 +169,7 @@ function Allocation() {
 }
 
 function HistoryPanel() {
+  const money = useDollarMoney();
   const [selected, setSelected] = useState<keyof typeof histories>("initial");
   const values: readonly (number | null)[] = histories[selected].values;
   const decline = maximumDrawdown(values);
@@ -207,7 +211,7 @@ function HistoryPanel() {
                   <i style={{ width: (100 * value) / maximum + "%" }} />
                 )}
               </div>
-              <strong>{value === null ? "Sin dato" : usd(value)}</strong>
+              <strong>{value === null ? "Sin dato" : money.fmt(value)}</strong>
             </li>
           ))}
         </ol>
@@ -217,11 +221,11 @@ function HistoryPanel() {
             {decline.fraction === 0
               ? "Todos los valores igualan o superan el máximo anterior."
               : "El mayor retroceso va de " +
-                usd(values[decline.peakIndex]!) +
+                money.fmt(values[decline.peakIndex]!) +
                 " (" +
                 period(decline.peakIndex).toLowerCase() +
                 ") a " +
-                usd(values[decline.troughIndex]!) +
+                money.fmt(values[decline.troughIndex]!) +
                 " (" +
                 period(decline.troughIndex).toLowerCase() +
                 "). Una recuperación posterior conserva ese registro."}
@@ -238,6 +242,7 @@ function HistoryPanel() {
 }
 
 function Challenge({ onMastered }: { onMastered: () => void }) {
+  const money = useDollarMoney();
   const [index, setIndex] = useState<number | null>(null);
   const [choice, setChoice] = useState("");
   const [loss, setLoss] = useState("");
@@ -260,7 +265,7 @@ function Challenge({ onMastered }: { onMastered: () => void }) {
   }
   function check(e: FormEvent) {
     e.preventDefault();
-    const cents = parseCents(loss),
+    const cents = money.parse(loss),
       bps = parseCents(drop);
     if (
       !choice ||
@@ -300,7 +305,9 @@ function Challenge({ onMastered }: { onMastered: () => void }) {
         <>
           <p className="meta">Caso ficticio {item.id} · Versión 1</p>
           <table className="bank-compare">
-            <caption>Distribución de US$100 en cada cartera</caption>
+            <caption>
+              Distribución de {money.short(portfolioCapital)} en cada cartera
+            </caption>
             <thead>
               <tr>
                 <th scope="col">Activo</th>
@@ -326,7 +333,7 @@ function Challenge({ onMastered }: { onMastered: () => void }) {
           <p>
             Por separado, calcula la caída máxima de este recorrido. Empieza en
             la apertura y sigue cada cierre.{" "}
-            <strong>{item.values.map(usd).join(" → ")}</strong>.
+            <strong>{item.values.map((v) => money.fmt(v)).join(" → ")}</strong>.
           </p>
           {status === "right" || status === "wrong" ? (
             <div className="feedback" role="status">
@@ -341,14 +348,16 @@ function Challenge({ onMastered }: { onMastered: () => void }) {
                     " está más concentrada."}
               </p>
               <p>
-                Cacao representa {pct(item[item.target][0] / 100)} de US$100. Al
-                caer un {pct(-item.cacaoMove / 100)}, la pérdida es{" "}
-                {usd(answer.loss)}.
+                Cacao representa {pct(item[item.target][0] / 100)} de{" "}
+                {money.short(portfolioCapital)}. Al caer un{" "}
+                {pct(-item.cacaoMove / 100)}, la pérdida es{" "}
+                {money.fmt(answer.loss)}.
               </p>
               <p>
-                El retroceso de {usd(item.values[answer.drawdown.peakIndex])} a{" "}
-                {usd(item.values[answer.drawdown.troughIndex])} equivale al{" "}
-                {pct(answer.drawdown.fraction * 100)} del máximo anterior.
+                El retroceso de{" "}
+                {money.fmt(item.values[answer.drawdown.peakIndex])} a{" "}
+                {money.fmt(item.values[answer.drawdown.troughIndex])} equivale
+                al {pct(answer.drawdown.fraction * 100)} del máximo anterior.
               </p>
               <button className="textbtn" onClick={next}>
                 {status === "right"
@@ -372,7 +381,7 @@ function Challenge({ onMastered }: { onMastered: () => void }) {
                 </select>
               </label>
               <label>
-                Pérdida en US$
+                Pérdida en {money.symbol}
                 <input
                   inputMode="decimal"
                   value={loss}
@@ -403,80 +412,93 @@ function Challenge({ onMastered }: { onMastered: () => void }) {
   );
 }
 
+/** `country`: el laboratorio va en la moneda del país, o en dólares si la persona lo prefiere. */
 export function RadarLab({
   titleRef,
   onMastered,
+  country,
 }: {
   titleRef: RefObject<HTMLHeadingElement | null>;
   onMastered: () => void;
+  country?: string;
 }) {
+  const { money, choice } = useCaseMoney(country);
   return (
-    <article className="market-lab radar-lab">
-      <header className="bank-intro">
-        <div>
-          <p className="eyebrow">PRACTICA · CARTERAS</p>
-          <h1 ref={titleRef} tabIndex={-1}>
-            Radar de Carteras
-          </h1>
-          <p className="dek">
-            Si Cacao cae un 40 %, ¿cuánto de tus US$100 de práctica se pierde?
-            Cambia el reparto entre cuatro activos y compara el resultado.
-          </p>
-          <p className="meta">Activos ficticios · Caso R01 · Versión 1</p>
-        </div>
-        <div className="opening radar-reference">
-          <h2>Cartera de referencia</h2>
-          <strong>{usd(portfolioCapital)}</strong>
-          <div className="radar-strip" aria-hidden="true">
-            {assetNames.map((n, i) => (
-              <span key={n} className={"asset-" + i} style={{ width: "25%" }} />
-            ))}
+    <DollarMoneyContext.Provider value={money}>
+      <article className="market-lab radar-lab">
+        {choice}
+        <header className="bank-intro">
+          <div>
+            <p className="eyebrow">PRACTICA · CARTERAS</p>
+            <h1 ref={titleRef} tabIndex={-1}>
+              Radar de Carteras
+            </h1>
+            <p className="dek">
+              Si Cacao cae un 40 %, ¿cuánto de tus{" "}
+              {money.short(portfolioCapital)} de práctica se pierde? Cambia el
+              reparto entre cuatro activos y compara el resultado.
+            </p>
+            <p className="meta">Activos ficticios · Caso R01 · Versión 1</p>
           </div>
-          <p>Cuatro activos, 25 % en cada uno.</p>
-        </div>
-      </header>
-      <Allocation />
-      <HistoryPanel />
-      <details className="bank-details">
-        <summary>Fórmulas, unidades y supuestos</summary>
-        <p>
-          El índice de Herfindahl-Hirschman (HHI) suma los cuadrados de los
-          pesos en fracciones de uno. Cuatro pesos del 25 % dan 4 × 0,25² =
-          0,25. Con cuatro activos, el índice va de 0,25 a 1. La pantalla
-          muestra hasta cuatro decimales. El índice describe la distribución del
-          capital entre los activos elegidos. Dos activos pueden moverse juntos
-          aunque sus pesos sean distintos.
-        </p>
-        <p>
-          El cambio en dólares se obtiene multiplicando el capital inicial por
-          la suma de cada peso por su variación. Se redondea el cambio total al
-          centavo más próximo, con los empates alejándose de cero. El caso R01
-          parte del 7 de diciembre de 2026. Se aplica un solo shock, sin
-          comisiones, impuestos, deuda ni aportes o retiros.
-        </p>
-        <p>
-          La caída máxima (drawdown) es el mayor descenso entre un máximo
-          observado y un cierre posterior, dividido por ese máximo. La apertura
-          cuenta desde el primer período. El recorrido usa cierres mensuales y
-          puede omitir caídas ocurridas entre dos cierres.
-        </p>
-        <p>
-          Los pesos admiten entre 0 % y 100 %, con dos decimales y una suma del
-          100 %. Los escenarios usan cambios ficticios por activo entre −100 % y
-          +100 %. En las series, la apertura es positiva y los cierres admiten
-          cero. Todos los importes están en dólares ficticios.
-        </p>
-        <p>
-          El Departamento de Justicia de EE. UU. explica el HHI con cuotas de
-          mercado en porcentajes. Aquí se aplica la misma suma de cuadrados con
-          pesos de cartera en fracciones de uno.{" "}
-          <a href="https://www.justice.gov/atr/herfindahl-hirschman-index">
-            Consultar la definición del HHI
-          </a>
-          .
-        </p>
-      </details>
-      <Challenge onMastered={onMastered} />
-    </article>
+          <div className="opening radar-reference">
+            <h2>Cartera de referencia</h2>
+            <strong>{money.fmt(portfolioCapital)}</strong>
+            <div className="radar-strip" aria-hidden="true">
+              {assetNames.map((n, i) => (
+                <span
+                  key={n}
+                  className={"asset-" + i}
+                  style={{ width: "25%" }}
+                />
+              ))}
+            </div>
+            <p>Cuatro activos, 25 % en cada uno.</p>
+          </div>
+        </header>
+        <Allocation />
+        <HistoryPanel />
+        <details className="bank-details">
+          <summary>Fórmulas, unidades y supuestos</summary>
+          <p>
+            El índice de Herfindahl-Hirschman (HHI) suma los cuadrados de los
+            pesos en fracciones de uno. Cuatro pesos del 25 % dan 4 × 0,25² =
+            0,25. Con cuatro activos, el índice va de 0,25 a 1. La pantalla
+            muestra hasta cuatro decimales. El índice describe la distribución
+            del capital entre los activos elegidos. Dos activos pueden moverse
+            juntos aunque sus pesos sean distintos.
+          </p>
+          <p>
+            El cambio en {money.name} se obtiene multiplicando el capital
+            inicial por la suma de cada peso por su variación. Se redondea el
+            cambio total al centavo más próximo, con los empates alejándose de
+            cero. El caso R01 parte del 7 de diciembre de 2026. Se aplica un
+            solo shock, sin comisiones, impuestos, deuda ni aportes o retiros.
+          </p>
+          <p>
+            La caída máxima (drawdown) es el mayor descenso entre un máximo
+            observado y un cierre posterior, dividido por ese máximo. La
+            apertura cuenta desde el primer período. El recorrido usa cierres
+            mensuales y puede omitir caídas ocurridas entre dos cierres.
+          </p>
+          <p>
+            Los pesos admiten entre 0 % y 100 %, con dos decimales y una suma
+            del 100 %. Los escenarios usan cambios ficticios por activo entre
+            −100 % y +100 %. En las series, la apertura es positiva y los
+            cierres admiten cero. Todos los importes están en {money.name}{" "}
+            ficticios.
+          </p>
+          <p>
+            El Departamento de Justicia de EE. UU. explica el HHI con cuotas de
+            mercado en porcentajes. Aquí se aplica la misma suma de cuadrados
+            con pesos de cartera en fracciones de uno.{" "}
+            <a href="https://www.justice.gov/atr/herfindahl-hirschman-index">
+              Consultar la definición del HHI
+            </a>
+            .
+          </p>
+        </details>
+        <Challenge onMastered={onMastered} />
+      </article>
+    </DollarMoneyContext.Provider>
   );
 }

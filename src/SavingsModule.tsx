@@ -1,7 +1,6 @@
 import type { DollarMoney } from "./dollarMoney";
 import {
   DollarMoneyContext,
-  dollarMoney,
   localizeStrings,
   useDollarMoney,
 } from "./dollarMoney";
@@ -20,6 +19,7 @@ import {
   savedGoalKey,
 } from "./savings";
 import type { SavingsGoal } from "./savings";
+import { useCaseMoney } from "./CurrencyChoice";
 import "./savings.css";
 
 const content: CourseContent = {
@@ -424,10 +424,11 @@ export function SavingsModule({
   country,
   ...props
 }: CourseProgress & { country?: string }) {
-  const money = dollarMoney(country);
+  const { money, choice } = useCaseMoney(country);
   return (
     <DollarMoneyContext.Provider value={money}>
       <div className="savings-course">
+        {choice}
         <Course
           {...props}
           content={localizeStrings(content, money.text)}

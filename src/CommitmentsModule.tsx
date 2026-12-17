@@ -1,6 +1,5 @@
 import {
   DollarMoneyContext,
-  dollarMoney,
   localizeStrings,
   useDollarMoney,
 } from "./dollarMoney";
@@ -16,6 +15,7 @@ import {
 import type { Week } from "./commitments";
 import { Course } from "./Course";
 import type { CourseContent, CourseProgress } from "./Course";
+import { useCaseMoney } from "./CurrencyChoice";
 import "./commitments.css";
 
 const briefDate = new Intl.DateTimeFormat("es-VE", {
@@ -375,10 +375,11 @@ export function CommitmentsModule({
   country,
   ...props
 }: CourseProgress & { country?: string }) {
-  const money = dollarMoney(country);
+  const { money, choice } = useCaseMoney(country);
   return (
     <DollarMoneyContext.Provider value={money}>
       <div className="payments-course">
+        {choice}
         <Course
           {...props}
           content={localizeStrings(content, money.text)}

@@ -1,6 +1,5 @@
 import {
   DollarMoneyContext,
-  dollarMoney,
   localizeStrings,
   useDollarMoney,
 } from "./dollarMoney";
@@ -20,6 +19,7 @@ import {
   gradeCase,
   caseRisk,
 } from "./instruments";
+import { useCaseMoney } from "./CurrencyChoice";
 import "./instruments.css";
 
 const content: CourseContent = {
@@ -359,10 +359,11 @@ export function InstrumentsModule({
   country,
   ...props
 }: CourseProgress & { country?: string }) {
-  const money = dollarMoney(country);
+  const { money, choice } = useCaseMoney(country);
   return (
     <DollarMoneyContext.Provider value={money}>
       <div className="instrument-course">
+        {choice}
         <Course
           {...props}
           content={localizeStrings(content, money.text)}

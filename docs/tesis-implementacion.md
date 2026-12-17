@@ -35,7 +35,15 @@ Una revisión en vivo de la beta (versión d72a385) encontró cuatro problemas. 
 3. **Capas de juego en pausa.** El cofre semanal, el emprendimiento, el evento de la semana y la temporada ya no aparecen en «Retos» ni en el inicio. Sus logros tampoco se sugieren como «próximo». La liga aparece en «Retos» solo desde la segunda semana de uso, igual que en el inicio. Todo está detrás de un solo interruptor (`src/game/layers.ts`): para traerlas de vuelta si la beta muestra que se usan, basta con cambiar `layersPaused` a `false`. El equipo puede verlas en `#retos/todo`.
 4. **Monedas.** Los módulos 1.2, 2.1, 4.1 y 5.1, y el de comisiones, estaban escritos solo en dólares. Ahora, con un país distinto de Venezuela, salen en la moneda del país con su tasa ficticia (con Chile, «Tienes CLP 95.000…»), y el caso se responde escribiendo esa moneda. Con Venezuela e Internacional siguen en US$, la misma moneda de sus retos. En el módulo 1.1, que trata justamente de manejar dos monedas, Internacional muestra «800 pesos» junto a «US$10», con la palabra, para que no se confunda «$» con «US$».
 
-Queda pendiente: los laboratorios (banco, tasas y Radar de Carteras) siguen en dólares para todos los países.
+### Opción de moneda: país o dólares
+
+Los laboratorios (banco, tasas y Radar de Carteras) también pasan a la moneda del país. Además, cada persona puede elegir cómo ver los montos:
+
+- Arriba de cada laboratorio y de cada módulo escrito en dólares (1.2, 2.1, 4.1, 5.1 y comisiones) hay dos botones: «CLP pesos chilenos» y «US$ dólares» (con el símbolo de cada país).
+- La elección es una sola para todos esos casos y queda guardada en el teléfono (`rubicon:moneda-casos:v1`). Al cambiarla, la pantalla abierta se actualiza al instante.
+- Las cuentas siguen haciéndose en centavos de dólar; solo cambia cómo se escriben y se leen los montos, así que las respuestas correctas no cambian.
+- Con Venezuela e Internacional no aparece la elección: esos casos ya están en dólares. El laboratorio de devaluación no cambia, porque compara dos monedas.
+- Pruebas nuevas en `tests/moneda-modulos.spec.ts`: Chile con la elección en el laboratorio de tasas, que se guarda y vale para el módulo 1.2; el reto de tasas respondido en pesos chilenos; banco y Radar sin dólares; Venezuela sin la elección.
 
 ## Qué medir en la beta
 

@@ -1,6 +1,5 @@
 import {
   DollarMoneyContext,
-  dollarMoney,
   localizeStrings,
   useDollarMoney,
 } from "./dollarMoney";
@@ -16,6 +15,7 @@ import {
   questions,
 } from "./decision";
 import type { DecisionAnswer } from "./decision";
+import { useCaseMoney } from "./CurrencyChoice";
 import "./decision.css";
 
 const content: CourseContent = {
@@ -342,10 +342,11 @@ export function DecisionModule({
   country,
   ...props
 }: CourseProgress & { country?: string }) {
-  const money = dollarMoney(country);
+  const { money, choice } = useCaseMoney(country);
   return (
     <DollarMoneyContext.Provider value={money}>
       <div className="decision-course">
+        {choice}
         <Course
           {...props}
           content={localizeStrings(content, money.text)}

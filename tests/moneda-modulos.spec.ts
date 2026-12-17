@@ -11,6 +11,15 @@ async function chooseCountry(page: import("@playwright/test").Page, country: str
   }, country);
 }
 
+/** Texto del caso sin el selector de moneda (sus botones dicen «US$ dólares»). */
+async function caseText(page: import("@playwright/test").Page) {
+  return page.locator("main").evaluate((main) => {
+    const copy = main.cloneNode(true) as HTMLElement;
+    copy.querySelectorAll(".currency-choice").forEach((e) => e.remove());
+    return copy.textContent ?? "";
+  });
+}
+
 test("un módulo en revisión muestra los importes y pide la cifra en pesos colombianos", async ({ page }) => {
   await chooseCountry(page, "co");
   await page.goto(editorial + "/?hoy=2026-12-14#curso/deudas/reto/b");
@@ -174,15 +183,15 @@ test("con Chile, el módulo 1.2 y el de comisiones van en pesos chilenos, sin d�
   await page.goto(editorial + "/?hoy=2026-12-14#organiza-compromisos");
   await page.reload();
   await expect(page.locator("main")).toContainText("CLP\u00a0105.000");
-  await expect(page.locator("main")).not.toContainText(/US\$|USD|dólar/);
+  await expect.poll(() => caseText(page)).not.toMatch(/US\$|USD|dólar/);
   await page.goto(editorial + "/?hoy=2026-12-14#ahorra-meta");
   await page.reload();
   await expect(page.locator("main")).toContainText("CLP");
-  await expect(page.locator("main")).not.toContainText(/US\$|USD|dólar/);
+  await expect.poll(() => caseText(page)).not.toMatch(/US\$|USD|dólar/);
   await page.goto(editorial + "/?hoy=2026-12-14#practica-decision");
   await page.reload();
   await expect(page.locator("main")).toContainText("CLP\u00a090.000");
-  await expect(page.locator("main")).not.toContainText(/US\$|USD/);
+  await expect.poll(() => caseText(page)).not.toMatch(/US\$|USD/);
 });
 
 test("con Chile, el caso del módulo 1.2 se resuelve escribiendo pesos chilenos", async ({ page }) => {
@@ -208,4 +217,61 @@ test("con Internacional, el módulo 1.1 escribe «pesos» y no confunde $ con US
   await page.goto(editorial + "/?hoy=2026-12-14#organiza-compromisos");
   await page.reload();
   await expect(page.locator("main")).toContainText("US$");
+});
+
+test("con Chile, se puede elegir ver los laboratorios y módulos en dólares, y la elección se guarda", async ({ page }) => {
+  await chooseCountry(page, "cl");
+  await page.goto(editorial + "/?hoy=2026-12-14#laboratorio-tasas");
+  await page.reload();
+  const choice = page.getByRole("group", { name: "Ver los montos en" });
+  const local = choice.getByRole("button", { name: /pesos chilenos/ });
+  const usd = choice.getByRole("button", { name: /dólares/ });
+  await expect(local).toHaveAttribute("aria-pressed", "true");
+  const results = page.getByRole("region", { name: "Comparación de precios" });
+  await expect(results).toContainText("CLP\u00a088.000");
+  await expect.poll(() => caseText(page)).not.toMatch(/US\$/);
+  await usd.click();
+  await expect(usd).toHaveAttribute("aria-pressed", "true");
+  await expect(results).toContainText("US$88,00");
+  await expect(page.getByText("único pago de US$110")).toBeVisible();
+  // La elección vale para todos los casos en dólares y sobrevive a recargar.
+  await page.goto(editorial + "/?hoy=2026-12-14#organiza-compromisos");
+  await page.reload();
+  await expect(page.locator("main")).toContainText("US$");
+  await expect.poll(() => caseText(page)).not.toContain("CLP");
+  await page.getByRole("group", { name: "Ver los montos en" }).getByRole("button", { name: /pesos chilenos/ }).click();
+  await expect(page.locator("main")).toContainText("CLP\u00a0105.000");
+  await expect.poll(() => caseText(page)).not.toMatch(/US\$/);
+});
+
+test("con Chile, el reto de tasas se responde en pesos chilenos", async ({ page }) => {
+  await chooseCountry(page, "cl");
+  await page.goto(editorial + "/?hoy=2026-12-14#laboratorio-tasas");
+  await page.reload();
+  await page.getByRole("button", { name: "Resolver un caso nuevo" }).click();
+  await expect(page.locator("main")).toContainText("Un bono paga CLP\u00a0120.000");
+  await page.getByLabel("Precio ajustado en CLP").fill("120.000");
+  await page.getByLabel("Efecto de la tasa").selectOption("up");
+  await page.getByRole("button", { name: "Comprobar resultado" }).click();
+  await expect(page.locator("main")).not.toContainText("Revisa el caso");
+  await expect.poll(() => caseText(page)).not.toMatch(/US\$/);
+});
+
+test("con Venezuela no aparece la elección: los casos ya están en dólares", async ({ page }) => {
+  await chooseCountry(page, "ve");
+  await page.goto(editorial + "/?hoy=2026-12-14#laboratorio-tasas");
+  await page.reload();
+  await expect(page.getByRole("region", { name: "Comparación de precios" })).toContainText("US$88,00");
+  await expect(page.getByRole("group", { name: "Ver los montos en" })).toHaveCount(0);
+});
+
+test("con Chile, el laboratorio bancario y el Radar también van en pesos chilenos", async ({ page }) => {
+  await chooseCountry(page, "cl");
+  for (const route of ["#laboratorio-bancario", "#radar-carteras"]) {
+    await page.goto(editorial + "/?hoy=2026-12-14" + route);
+    await page.reload();
+    await expect(page.getByRole("group", { name: "Ver los montos en" })).toBeVisible();
+    await expect.poll(() => caseText(page)).toContain("CLP");
+    await expect.poll(() => caseText(page)).not.toMatch(/US\$|USD/);
+  }
 });

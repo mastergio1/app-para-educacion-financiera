@@ -4,7 +4,8 @@ import type { FormEvent } from "react";
 import { createRoot } from "react-dom/client";
 import { Fallo } from "./Fallo.tsx";
 import { netCents } from "./fees";
-import { dollarMoney, localizeStrings } from "./dollarMoney";
+import { localizeStrings } from "./dollarMoney";
+import { useCaseMoney } from "./CurrencyChoice";
 import {
   bankMasteryKey,
   ratesMasteryKey,
@@ -509,7 +510,7 @@ function App() {
   const item = isDiagnostic ? diagnosticFees : challenges[variant];
   const net = netCents(item.capital, item.rate, item.fee);
   // El curso de comisiones va en la moneda del país, como los demás módulos en dólares.
-  const feeMoney = dollarMoney(game.state.country);
+  const { money: feeMoney, choice: feeChoice } = useCaseMoney(game.state.country);
   const feeLesson = localizeStrings(lessons[lesson], feeMoney.text);
   function submit(event: FormEvent) {
     event.preventDefault();
@@ -566,7 +567,7 @@ function App() {
         ) : screen === "fees" ? (
           <>
             <a className="back" href={routeRoute}>
-              ← Mi ruta
+              ← Aprender
             </a>
             <section className="hero">
               <div className="intro">
@@ -864,12 +865,14 @@ function App() {
             {screen === "radar" && (
               <RadarLab
                 titleRef={titleRef}
+                country={game.state.country}
                 onMastered={() => save(radarMasteryKey)}
               />
             )}
             {screen === "rates" && (
               <RatesLab
                 titleRef={titleRef}
+                country={game.state.country}
                 onMastered={() => save(ratesMasteryKey)}
               />
             )}
@@ -883,11 +886,13 @@ function App() {
             {screen === "bank" && (
               <BankLab
                 titleRef={titleRef}
+                country={game.state.country}
                 onMastered={() => save(bankMasteryKey)}
               />
             )}
             {screen === "lesson" && (
               <article>
+                {feeChoice}
                 <p className="eyebrow">MICROLECCIÓN 0{lesson + 1} / 03</p>
                 <h1 {...titleProps}>{feeLesson.title}</h1>
                 <LegacyLesson key={lesson} code="06" index={lesson}>
@@ -907,6 +912,7 @@ function App() {
             )}
             {(screen === "challenge" || isDiagnostic) && (
               <article>
+                {feeChoice}
                 <p className="eyebrow">
                   {isDiagnostic
                     ? "DIAGNÓSTICO INICIAL · COMISIONES"

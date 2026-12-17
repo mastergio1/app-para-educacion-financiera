@@ -14,6 +14,9 @@ import {
   rateExample,
 } from "./marketLabs";
 import type { FxScenario } from "./marketLabs";
+import { DollarMoneyContext, useDollarMoney } from "./dollarMoney";
+import type { DollarMoney } from "./dollarMoney";
+import { useCaseMoney } from "./CurrencyChoice";
 
 export const labRoutes = {
   bank: "#laboratorio-bancario",
@@ -127,13 +130,16 @@ type ScenarioProps = {
   /** País del juego: el laboratorio de devaluación usa su moneda (Internacional, bolívares). */
   country?: string;
 };
-export function RatesLab({ titleRef, onMastered }: ScenarioProps) {
+export function RatesLab({ titleRef, onMastered, country }: ScenarioProps) {
+  const { money: dm, choice } = useCaseMoney(country);
   const [rate, setRate] = useState(rateExample.rate);
   const [years, setYears] = useState(rateExample.years);
   const base = bondPrice(rateExample.payment, rateExample.base, years);
   const adjusted = bondPrice(rateExample.payment, rate, years);
   return (
+    <DollarMoneyContext.Provider value={dm}>
     <article className="bank-lab market-lab">
+      {choice}
       <div className="bank-intro">
         <div>
           <p className="eyebrow">PRACTICA · TASAS DE INTERÉS</p>
@@ -141,7 +147,7 @@ export function RatesLab({ titleRef, onMastered }: ScenarioProps) {
             ¿Cuánto vale hoy el bono?
           </h1>
           <p className="dek">
-            El banco tiene un bono con un único pago de US$110 al vencimiento.
+            {dm.text("El banco tiene un bono con un único pago de US$110 al vencimiento.")}{" "}
             Cambia la tasa que exige el mercado y observa cuánto vale hoy ese
             mismo pago.
           </p>
@@ -152,7 +158,7 @@ export function RatesLab({ titleRef, onMastered }: ScenarioProps) {
           <dl className="bank-ledger">
             <div>
               <dt>Pago final pactado</dt>
-              <dd>{usd(rateExample.payment)}</dd>
+              <dd>{dm.fmt(rateExample.payment)}</dd>
             </div>
             <div>
               <dt>Tasa anual de referencia</dt>
@@ -204,13 +210,14 @@ export function RatesLab({ titleRef, onMastered }: ScenarioProps) {
             adjusted={adjusted}
             baseLabel={"Referencia · " + percent(rateExample.base)}
             adjustedLabel={"Escenario · " + percent(rate)}
+            format={dm.fmt}
           />
           <p>
             {rate === rateExample.base
               ? "Con la misma tasa y el mismo plazo, ambos precios coinciden."
               : rate > rateExample.base
-                ? "Al exigir una tasa mayor, el mercado pagaría menos hoy por recibir los mismos US$110."
-                : "Al exigir una tasa menor, el mercado pagaría más hoy por recibir los mismos US$110."}
+                ? dm.text("Al exigir una tasa mayor, el mercado pagaría menos hoy por recibir los mismos US$110.")
+                : dm.text("Al exigir una tasa menor, el mercado pagaría más hoy por recibir los mismos US$110.")}
           </p>
           <p className="meta">
             Ambas valoraciones usan {term(years)} hasta el vencimiento y se
@@ -229,7 +236,10 @@ export function RatesLab({ titleRef, onMastered }: ScenarioProps) {
           El bono se valora el 7 de diciembre de 2026 en este ejercicio.
           Seleccionar dos años compara bonos con ese plazo en ambos escenarios.
           El modelo supone pago íntegro, sin cupones, costos, impuestos ni
-          riesgo de impago. Redondea el precio final al centavo de dólar.
+          riesgo de impago.{" "}
+          {dm.local
+            ? "Las cuentas se hacen en dólares y se muestran en " + dm.name + "; redondea el precio final al múltiplo de " + dm.short(1) + " más cercano."
+            : "Redondea el precio final al centavo de dólar."}
         </p>
         <p>
           La relación entre tasas de mercado y precios de bonos de pago fijo se
@@ -242,6 +252,7 @@ export function RatesLab({ titleRef, onMastered }: ScenarioProps) {
       </details>
       <MarketChallenge mode="rates" onMastered={onMastered} />
     </article>
+    </DollarMoneyContext.Provider>
   );
 }
 
@@ -394,7 +405,8 @@ const fxReasons = {
   stronger: "Gana valor frente al dólar.",
   same: "Mantiene su valor frente al dólar.",
 };
-function rateQuestion(s: (typeof rateCases)[number]) {
+function rateQuestion(s: (typeof rateCases)[number], dm: DollarMoney) {
+  const usd = dm.fmt;
   const amount = bondPrice(s.payment, s.rate, s.years);
   const base = bondPrice(s.payment, s.base, s.years);
   return {
@@ -478,17 +490,18 @@ function MarketChallenge({
     null,
   );
   const heading = useRef<HTMLHeadingElement>(null);
+  const dm = useDollarMoney();
   useEffect(() => {
     if (active) heading.current?.focus();
   }, [active, index]);
   const rates = mode === "rates";
   const item = rates
-    ? rateQuestion(rateCases[index])
+    ? rateQuestion(rateCases[index], dm)
     : currencyQuestion(fxCases[index], money);
   const reasons = rates ? rateReasons : fxReasons;
   function submit(e: FormEvent) {
     e.preventDefault();
-    const answer = parseCents(cleanAmount(amount));
+    const answer = rates ? dm.parse(amount) : parseCents(cleanAmount(amount));
     if (answer === null || answer < 0 || !reason) {
       setOutcome("invalid");
       return;
@@ -540,7 +553,7 @@ function MarketChallenge({
           ) : (
             <form onSubmit={submit}>
               <label htmlFor="market-amount">
-                {rates ? "Precio ajustado en US$" : "Valor al cierre en US$"}
+                {rates ? "Precio ajustado en " + dm.symbol : "Valor al cierre en US$"}
               </label>
               <input
                 id="market-amount"
@@ -572,8 +585,9 @@ function MarketChallenge({
               </select>
               {outcome === "invalid" && (
                 <p role="alert">
-                  Escribe un importe válido en dólares, de cero en adelante y
-                  con hasta dos decimales, y elige una explicación.
+                  {rates && dm.local
+                    ? "Escribe un importe válido en " + dm.name + ", de cero en adelante, y elige una explicación."
+                    : "Escribe un importe válido en dólares, de cero en adelante y con hasta dos decimales, y elige una explicación."}
                 </p>
               )}
               <button className="primary">Comprobar resultado</button>
