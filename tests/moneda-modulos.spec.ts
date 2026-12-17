@@ -38,7 +38,7 @@ test("con Venezuela el mismo caso sigue en bolívares", async ({ page }) => {
 test("con Internacional el caso usa pesos de ejemplo y nunca bolívares", async ({ page }) => {
   await chooseCountry(page, "neutro");
   await page.goto(editorial + "/?hoy=2026-12-14#curso/deudas/reto/b");
-  await expect(page.locator(".course-scene")).toContainText("Ambas opciones entregan $\u00a01.000");
+  await expect(page.locator(".course-scene")).toContainText("Ambas opciones entregan 1.000 pesos");
   await expect(page.locator(".course-scene")).not.toContainText("Bs");
   await expect(page.locator(".course-scene")).not.toContainText("bolívar");
 });
@@ -167,4 +167,45 @@ test("el estado de cuenta de Valeria se completa tecleando, con una pista por ce
   await page.getByRole("button", { name: "Ver ejemplo guiado" }).click();
   await expect(page.getByRole("row", { name: /Nuevo saldo/ })).toContainText("US$194 (resuelto)");
   await expect(page.getByRole("row", { name: /Nuevo saldo/ })).not.toContainText("✓");
+});
+
+test("con Chile, el módulo 1.2 y el de comisiones van en pesos chilenos, sin dólares", async ({ page }) => {
+  await chooseCountry(page, "cl");
+  await page.goto(editorial + "/?hoy=2026-12-14#organiza-compromisos");
+  await page.reload();
+  await expect(page.locator("main")).toContainText("CLP\u00a0105.000");
+  await expect(page.locator("main")).not.toContainText(/US\$|USD|dólar/);
+  await page.goto(editorial + "/?hoy=2026-12-14#ahorra-meta");
+  await page.reload();
+  await expect(page.locator("main")).toContainText("CLP");
+  await expect(page.locator("main")).not.toContainText(/US\$|USD|dólar/);
+  await page.goto(editorial + "/?hoy=2026-12-14#practica-decision");
+  await page.reload();
+  await expect(page.locator("main")).toContainText("CLP\u00a090.000");
+  await expect(page.locator("main")).not.toContainText(/US\$|USD/);
+});
+
+test("con Chile, el caso del módulo 1.2 se resuelve escribiendo pesos chilenos", async ({ page }) => {
+  await chooseCountry(page, "cl");
+  await page.goto(editorial + "/?hoy=2026-12-14#organiza-compromisos");
+  await page.reload();
+  await page.getByRole("link", { name: /Ir al reto/ }).or(page.getByRole("button", { name: /Ir al reto/ })).first().click();
+  await expect(page.locator("main")).toContainText("Saldo antes del cobroCLP\u00a045.500");
+  await page.getByLabel("Pago que atenderías primero").selectOption({ label: "Medicinas" });
+  await page.getByLabel("Margen en CLP").fill("-9.500");
+  await page.getByRole("radio", { name: /Reservé los necesarios/ }).check();
+  await page.getByRole("button", { name: "Comprobar mi plan" }).click();
+  await expect(page.locator("main")).toContainText("Plan de pagos logrado");
+  await expect(page.locator("main")).toContainText("El margen es −CLP\u00a09.500");
+});
+
+test("con Internacional, el módulo 1.1 escribe «pesos» y no confunde $ con US$", async ({ page }) => {
+  await chooseCountry(page, "neutro");
+  await page.goto(editorial + "/?hoy=2026-12-14#organiza-saldos");
+  await page.reload();
+  await expect(page.locator("main")).toContainText("pesos");
+  await expect(page.locator("main")).not.toContainText(/(?<!US|MX)\$\s?\d/);
+  await page.goto(editorial + "/?hoy=2026-12-14#organiza-compromisos");
+  await page.reload();
+  await expect(page.locator("main")).toContainText("US$");
 });

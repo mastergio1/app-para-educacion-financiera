@@ -61,10 +61,10 @@ test("k escala la tasa base de Bs 50 por US$ a cada país", () => {
 
 test("el paquete internacional usa pesos de ejemplo, no bolívares", () => {
   const neutral = moduleMoney(packById("neutro"));
-  assert.equal(neutral.symbol, "$");
+  assert.equal(neutral.symbol, "pesos");
   assert.equal(neutral.plural, "pesos de ejemplo");
   assert.equal(neutral.k, 1);
-  assert.equal(neutral.bs(1200).replace(/\u00a0/g, " "), "$ 1.200");
+  assert.equal(neutral.bs(1200).replace(/\u00a0/g, " "), "1.200 pesos");
 });
 
 test("Venezuela conserva exactamente el formato y la lectura de siempre", () => {

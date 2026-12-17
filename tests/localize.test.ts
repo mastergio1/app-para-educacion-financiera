@@ -50,7 +50,7 @@ test("con Venezuela los módulos salen tal como están escritos", () => {
 
 test("con Internacional los módulos usan pesos de ejemplo a la misma escala", () => {
   const m = moduleMoney(packById("neutro"));
-  assert.equal(plain(localizeText("Tienes Bs 900 y US$10 a Bs 50/US$.", m)), "Tienes $ 900 y US$10 a $ 50/US$.");
+  assert.equal(plain(localizeText("Tienes Bs 900 y US$10 a Bs 50/US$.", m)), "Tienes 900 pesos y US$10 a 50 pesos/US$.");
   assert.equal(localizeText("Conservar los Bs para el gasto en Bs.", m), "Conservar los pesos de ejemplo para el gasto en pesos.");
 });
 

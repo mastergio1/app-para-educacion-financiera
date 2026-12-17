@@ -34,7 +34,7 @@ test("sin servidor configurado, la app no muestra la comunidad", async ({ page }
 
 test("entrar con un apodo, invitar a un amigo y competir en la liga de la semana", async ({ browser }) => {
   const ana = await player(browser, { "2026-12-07": 30, "2026-12-08": 25 });
-  await ana.page.goto(`${app}/?hoy=2026-12-08#retos`);
+  await ana.page.goto(`${app}/?hoy=2026-12-08#retos/todo`);
   await ana.page.getByRole("link", { name: /Juega con tus amigos/ }).click();
   await expect(ana.page.getByRole("heading", { level: 1 })).toHaveText("Juega con tus amigos");
   const options = ana.page.getByRole("radio");
@@ -72,7 +72,7 @@ test("entrar con un apodo, invitar a un amigo y competir en la liga de la semana
   await expect(leo.page.locator(".league-list li").first()).toContainText("80 XP");
 
   // Retos muestra el puesto en la liga.
-  await ana.page.goto(`${app}/?hoy=2026-12-08#retos`);
+  await ana.page.goto(`${app}/?hoy=2026-12-08#retos/todo`);
   await expect(ana.page.getByRole("link", { name: /Liga Bronce/ })).toContainText("Vas 2.º de 2");
   await expect(ana.page.getByRole("link", { name: /Liga Bronce/ })).toContainText("quedan 5 días");
   await ana.ctx.close();
@@ -111,7 +111,7 @@ test("animar a un amigo que no jugó hoy; agregar por código; salir borra el pe
   await expect(leo.page.getByText(/verá tu ánimo/)).toBeVisible();
   await expect(row).toContainText("Ánimo enviado ✓");
 
-  await ana.page.goto(`${app}/?hoy=2026-12-15#retos`);
+  await ana.page.goto(`${app}/?hoy=2026-12-15#retos/todo`);
   await expect(ana.page.getByRole("link", { name: /Liga/ })).toContainText("te animó hoy");
   await ana.page.goto(`${app}/?hoy=2026-12-15#comunidad`);
   await expect(ana.page.locator(".community-news")).toContainText("te animó hoy");

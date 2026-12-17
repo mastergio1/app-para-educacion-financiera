@@ -1,9 +1,15 @@
+import type { DollarMoney } from "./dollarMoney";
+import {
+  DollarMoneyContext,
+  dollarMoney,
+  localizeStrings,
+  useDollarMoney,
+} from "./dollarMoney";
 import { useCaseEvidence, evidenceChecks } from "./curriculum/CaseEvidence";
 import { useState } from "react";
 import type { FormEvent } from "react";
 import { Course } from "./Course";
 import type { CourseContent, CourseProgress } from "./Course";
-import { parseCents, usd } from "./fees";
 import {
   afterFirstWeek,
   challengeGoals,
@@ -54,20 +60,21 @@ function weeks(n: number) {
   return n + " " + (n === 1 ? "semana" : "semanas");
 }
 function GoalCover() {
+  const money = useDollarMoney();
   const plan = goalPlan(practiceGoal);
   return (
     <section
       className="savings-cover-card"
       aria-label="Plan inicial de la meta"
     >
-      <p className="eyebrow">PLAN INICIAL · USD FICTICIOS</p>
-      <h2>Camino a US$60</h2>
+      <p className="eyebrow">PLAN INICIAL · {money.symbol} FICTICIOS</p>
+      <h2>Camino a {money.text("US$60")}</h2>
       <ol className="savings-chart">
         {Array.from({ length: practiceGoal.weeks + 1 }, (_, i) => {
           const total = practiceGoal.saved + i * plan.weekly!;
           return (
             <li key={i}>
-              <strong>{usd(total).replace(",00", "")}</strong>
+              <strong>{money.fmt(total).replace(",00", "")}</strong>
               <div className="savings-column" aria-hidden="true">
                 <i
                   style={{ height: (100 * total) / practiceGoal.target + "%" }}
@@ -78,7 +85,9 @@ function GoalCover() {
           );
         })}
       </ol>
-      <p>Ahorro acumulado con un aporte de US$12 cada semana.</p>
+      <p>
+        Ahorro acumulado con un aporte de {money.text("US$12")} cada semana.
+      </p>
     </section>
   );
 }
@@ -92,14 +101,14 @@ const fieldLabels = {
 } as const;
 const fields = Object.keys(fieldLabels) as (keyof SavingsGoal)[];
 type Draft = Record<keyof SavingsGoal, string>;
-function initialDraft(): Draft {
+function initialDraft(money: DollarMoney): Draft {
   let goal = practiceGoal;
   try {
     goal = readSavedGoal(localStorage.getItem(savedGoalKey)) ?? practiceGoal;
   } catch {
     /* Storage can be unavailable. */
   }
-  const amount = (n: number) => (n / 100).toFixed(2).replace(".", ",");
+  const amount = money.input;
   return {
     target: amount(goal.target),
     saved: amount(goal.saved),
@@ -108,7 +117,7 @@ function initialDraft(): Draft {
     capacity: amount(goal.capacity),
   };
 }
-function evaluateDraft(draft: Draft) {
+function evaluateDraft(draft: Draft, money: DollarMoney) {
   const goal = {} as SavingsGoal;
   for (const key of fields) {
     const value =
@@ -116,7 +125,7 @@ function evaluateDraft(draft: Draft) {
         ? /^\d+$/.test(draft.weeks.trim())
           ? Number(draft.weeks)
           : null
-        : parseCents(draft[key]);
+        : money.parse(draft[key]);
     if (value === null)
       return {
         error:
@@ -130,7 +139,7 @@ function evaluateDraft(draft: Draft) {
     return { goal, plan: afterFirstWeek(goal) } as const;
   } catch (e) {
     return {
-      error: e instanceof Error ? e.message : "Revisa los datos del plan.",
+      error: e instanceof Error ? money.text(e.message) : "Revisa los datos del plan.",
     } as const;
   }
 }
@@ -140,25 +149,33 @@ const actions = {
   pause: "Pausar los aportes",
   done: "Meta alcanzada",
 } as const;
-function advice(plan: ReturnType<typeof afterFirstWeek>, goal: SavingsGoal) {
+function advice(
+  plan: ReturnType<typeof afterFirstWeek>,
+  goal: SavingsGoal,
+  money: DollarMoney,
+) {
   if (plan.action === "done") return "Ya reuniste el importe de la meta.";
   if (plan.action === "pause")
-    return "Con margen semanal de US$0, pausa los aportes y revisa el plan cuando vuelva a quedar dinero libre.";
+    return (
+      money.text("Con margen semanal de US$0") +
+      ", pausa los aportes y revisa el plan cuando vuelva a quedar dinero libre."
+    );
   return (
     "Al aportar hasta " +
-    usd(goal.capacity) +
+    money.fmt(goal.capacity) +
     " por semana, necesitas al menos " +
     weeks(plan.minimumWeeks!) +
     " más para reunir " +
-    usd(plan.gap) +
+    money.fmt(plan.gap) +
     ". El último aporte cubre solo lo que falte."
   );
 }
 
 function Planner({ openCase }: { openCase: () => void }) {
-  const [draft, setDraft] = useState(initialDraft);
+  const money = useDollarMoney();
+  const [draft, setDraft] = useState(() => initialDraft(money));
   const [message, setMessage] = useState("");
-  const result = evaluateDraft(draft);
+  const result = evaluateDraft(draft, money);
   function save(event: FormEvent) {
     event.preventDefault();
     if (!result.goal) return;
@@ -177,9 +194,9 @@ function Planner({ openCase }: { openCase: () => void }) {
   return (
     <>
       <p>
-        Usa cantidades ficticias en dólares. Cambia el aporte de la primera
-        semana o el margen semanal después de gastos. Observa si la fecha
-        inicial todavía se puede cumplir.
+        {money.text("Usa cantidades ficticias en dólares.")} Cambia el aporte de
+        la primera semana o el margen semanal después de gastos. Observa si la
+        fecha inicial todavía se puede cumplir.
       </p>
       <div className="ledger-grid">
         <form className="ledger-form" onSubmit={save}>
@@ -218,11 +235,11 @@ function Planner({ openCase }: { openCase: () => void }) {
               <dl>
                 <div>
                   <dt>Ya apartado</dt>
-                  <dd>{usd(result.goal.saved + result.goal.actual)}</dd>
+                  <dd>{money.fmt(result.goal.saved + result.goal.actual)}</dd>
                 </div>
                 <div>
                   <dt>Falta para la meta</dt>
-                  <dd>{usd(result.plan.gap)}</dd>
+                  <dd>{money.fmt(result.plan.gap)}</dd>
                 </div>
                 <div>
                   <dt>Plazo que queda</dt>
@@ -230,18 +247,18 @@ function Planner({ openCase }: { openCase: () => void }) {
                 </div>
                 <div>
                   <dt>Aporte semanal del plan inicial</dt>
-                  <dd>{usd(goalPlan(result.goal).weekly!)}</dd>
+                  <dd>{money.fmt(goalPlan(result.goal).weekly!)}</dd>
                 </div>
                 <div>
                   <dt>Aporte revisado para la misma fecha</dt>
                   <dd>
                     {result.plan.weekly === null
                       ? "Plazo vencido"
-                      : usd(result.plan.weekly)}
+                      : money.fmt(result.plan.weekly)}
                   </dd>
                 </div>
               </dl>
-              <p>{advice(result.plan, result.goal)}</p>
+              <p>{advice(result.plan, result.goal, money)}</p>
             </>
           ) : (
             <p role="alert">{result.error}</p>
@@ -264,6 +281,7 @@ function GoalCase({
   grade: (correct: boolean) => void;
   exit: () => void;
 }) {
+  const money = useDollarMoney();
   const [index, setIndex] = useState(0);
   const evidence = useCaseEvidence(evidenceChecks.savings, index, !diagnostic);
   const [answer, setAnswer] = useState("");
@@ -275,7 +293,7 @@ function GoalCase({
   const plan = afterFirstWeek(goal);
   function check(event: FormEvent) {
     event.preventDefault();
-    const amount = parseCents(answer);
+    const amount = money.parse(answer);
     if (amount === null || amount < 0 || !decision || evidence.missing) {
       setFeedback("invalid");
       return;
@@ -295,16 +313,17 @@ function GoalCase({
     <>
       <div className="savings-case">
         <p className="eyebrow">
-          {diagnostic ? "DIAGNÓSTICO" : "CASO " + (index + 1)} · USD FICTICIOS
+          {diagnostic ? "DIAGNÓSTICO" : "CASO " + (index + 1)} · {money.symbol}{" "}
+          FICTICIOS
         </p>
         <h2>Una semana después</h2>
         <p>
-          La meta es de <strong>{usd(goal.target)}</strong>. El plan empezó con{" "}
-          {usd(goal.saved)} apartados y un plazo de {weeks(goal.weeks)}. Al
-          cerrar la primera semana se aportaron {usd(goal.actual)}. Para las
-          siguientes semanas quedan{" "}
-          <strong>{usd(goal.capacity)} semanales</strong> después de cubrir lo
-          necesario.
+          La meta es de <strong>{money.fmt(goal.target)}</strong>. El plan
+          empezó con {money.fmt(goal.saved)} apartados y un plazo de{" "}
+          {weeks(goal.weeks)}. Al cerrar la primera semana se aportaron{" "}
+          {money.fmt(goal.actual)}. Para las siguientes semanas quedan{" "}
+          <strong>{money.fmt(goal.capacity)} semanales</strong> después de
+          cubrir lo necesario.
         </p>
       </div>
       {feedback === "right" || feedback === "wrong" ? (
@@ -313,7 +332,7 @@ function GoalCase({
             <p>
               <strong>
                 Cálculo ·{" "}
-                {parseCents(answer) === plan.weekly
+                {money.parse(answer) === plan.weekly
                   ? "correcto"
                   : "por revisar"}
               </strong>
@@ -330,12 +349,12 @@ function GoalCase({
                 : "Revisa tu ajuste"}
           </h2>
           <p>
-            Quedan {usd(plan.gap)} por reunir en {weeks(plan.weeksLeft)} del
-            plazo original. Para conservar esa fecha necesitarías aportar{" "}
-            {usd(plan.weekly!)} cada semana.
+            Quedan {money.fmt(plan.gap)} por reunir en {weeks(plan.weeksLeft)}{" "}
+            del plazo original. Para conservar esa fecha necesitarías aportar{" "}
+            {money.fmt(plan.weekly!)} cada semana.
           </p>
           <p>
-            <strong>{actions[plan.action]}.</strong> {advice(plan, goal)}
+            <strong>{actions[plan.action]}.</strong> {advice(plan, goal, money)}
           </p>
           {diagnostic || feedback === "right" ? (
             <button className="primary" onClick={exit}>
@@ -388,7 +407,9 @@ function GoalCase({
           {feedback === "invalid" && (
             <p role="alert">
               {evidence.missing && "Elige un fundamento. "}
-              Introduce un importe válido en dólares y elige una decisión.
+              {money.text(
+                "Introduce un importe válido en dólares y elige una decisión.",
+              )}
             </p>
           )}
           <button className="primary">Comprobar mi plan</button>
@@ -398,18 +419,25 @@ function GoalCase({
   );
 }
 
-export function SavingsModule(props: CourseProgress) {
+/** `country`: con un país distinto de Venezuela, el caso va en su moneda (ver dollarMoney). */
+export function SavingsModule({
+  country,
+  ...props
+}: CourseProgress & { country?: string }) {
+  const money = dollarMoney(country);
   return (
-    <div className="savings-course">
-      <Course
-        {...props}
-        content={content}
-        cover={<GoalCover />}
-        practice={(openCase) => <Planner openCase={openCase} />}
-        assessment={(diagnostic, grade, exit) => (
-          <GoalCase diagnostic={diagnostic} grade={grade} exit={exit} />
-        )}
-      />
-    </div>
+    <DollarMoneyContext.Provider value={money}>
+      <div className="savings-course">
+        <Course
+          {...props}
+          content={localizeStrings(content, money.text)}
+          cover={<GoalCover />}
+          practice={(openCase) => <Planner openCase={openCase} />}
+          assessment={(diagnostic, grade, exit) => (
+            <GoalCase diagnostic={diagnostic} grade={grade} exit={exit} />
+          )}
+        />
+      </div>
+    </DollarMoneyContext.Provider>
   );
 }

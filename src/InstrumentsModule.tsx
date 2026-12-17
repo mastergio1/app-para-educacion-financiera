@@ -1,8 +1,13 @@
+import {
+  DollarMoneyContext,
+  dollarMoney,
+  localizeStrings,
+  useDollarMoney,
+} from "./dollarMoney";
 import { useState } from "react";
 import type { FormEvent } from "react";
 import { Course } from "./Course";
 import type { CourseContent, CourseProgress } from "./Course";
-import { usd } from "./fees";
 import {
   openingCents,
   compareAtClose,
@@ -67,11 +72,14 @@ const instruments = Object.keys(
 ) as (keyof typeof comparisonNames)[];
 
 function InstrumentCover() {
+  const money = useDollarMoney();
   const close = compareAtClose(scenarios[2]);
   return (
     <figure className="instrument-cover">
       <figcaption>
-        <span className="eyebrow">US$100 EN CADA ALTERNATIVA</span>
+        <span className="eyebrow">
+          {money.text("US$100")} EN CADA ALTERNATIVA
+        </span>
         <strong>Si cae la acción de Cacao</strong>
       </figcaption>
       <p>
@@ -82,7 +90,7 @@ function InstrumentCover() {
           <div key={key}>
             <dt>{instrumentLabels[key]}</dt>
             <dd>
-              {usd(close[key])}
+              {money.fmt(close[key])}
               <span
                 className="instrument-bar"
                 aria-hidden="true"
@@ -137,15 +145,16 @@ function Sources() {
   );
 }
 function Comparison({ openCase }: { openCase: () => void }) {
+  const money = useDollarMoney();
   const [index, setIndex] = useState(2);
-  const scene = scenarios[index];
+  const scene = localizeStrings(scenarios[index], money.text);
   const close = compareAtClose(scene);
   return (
     <>
       <p className="dek">
         Imagina tres compras por separado el 7 de diciembre de 2026. Cada una
-        empieza con US$100. Cambia el escenario para comparar cuánto tendrías al
-        cabo de un año.
+        empieza con {money.text("US$100")}. Cambia el escenario para comparar
+        cuánto tendrías al cabo de un año.
       </p>
       <div className="ledger-form instrument-controls">
         <label htmlFor="closing-scenario">Escenario al cierre</label>
@@ -179,10 +188,10 @@ function Comparison({ openCase }: { openCase: () => void }) {
             {instruments.map((key) => (
               <tr key={key}>
                 <th scope="row">{comparisonNames[key]}</th>
-                <td>{usd(close[key])}</td>
+                <td>{money.fmt(close[key])}</td>
                 <td>
                   {close[key] > openingCents ? "+" : ""}
-                  {usd(close[key] - openingCents)}
+                  {money.fmt(close[key] - openingCents)}
                 </td>
               </tr>
             ))}
@@ -191,11 +200,11 @@ function Comparison({ openCase }: { openCase: () => void }) {
         <p>{scene.note}</p>
       </div>
       <p className="meta">
-        El bono vence el 7 de diciembre de 2027. Cada acción empieza en US$100.
-        Una participación del ETF equivale en este modelo a media acción de cada
-        empresa, sin reajustar sus pesos. Se valora al precio de sus tenencias.
-        El ejercicio excluye dividendos, comisiones, impuestos, inflación y
-        variaciones cambiarias.
+        El bono vence el 7 de diciembre de 2027. Cada acción empieza en{" "}
+        {money.text("US$100")}. Una participación del ETF equivale en este
+        modelo a media acción de cada empresa, sin reajustar sus pesos. Se
+        valora al precio de sus tenencias. El ejercicio excluye dividendos,
+        comisiones, impuestos, inflación y variaciones cambiarias.
       </p>
       <Sources />
       <button className="primary" onClick={openCase}>
@@ -238,13 +247,17 @@ function Assessment({
   grade: (correct: boolean) => void;
   exit: () => void;
 }) {
+  const money = useDollarMoney();
   const [index, setIndex] = useState(0);
   const blank = { instrument: "", risk: "", decision: "" };
   const [answer, setAnswer] = useState(blank);
   const [feedback, setFeedback] = useState<
     "right" | "wrong" | "invalid" | null
   >(null);
-  const item = diagnostic ? diagnosticCase : instrumentCases[index];
+  const item = localizeStrings(
+    diagnostic ? diagnosticCase : instrumentCases[index],
+    money.text,
+  );
   function change(key: keyof typeof answer, value: string) {
     setAnswer((previous) => ({ ...previous, [key]: value }));
     setFeedback(null);
@@ -267,7 +280,7 @@ function Assessment({
   return (
     <>
       <section className="instrument-card">
-        <p className="eyebrow">CASO FICTICIO · 7 DIC 2026 · USD</p>
+        <p className="eyebrow">CASO FICTICIO · 7 DIC 2026 · {money.symbol}</p>
         <h2>{item.title}</h2>
         <p>{item.terms}</p>
         <h3>Lo que necesita la persona</h3>
@@ -341,18 +354,25 @@ function Assessment({
     </>
   );
 }
-export function InstrumentsModule(props: CourseProgress) {
+/** `country`: con un país distinto de Venezuela, el caso va en su moneda (ver dollarMoney). */
+export function InstrumentsModule({
+  country,
+  ...props
+}: CourseProgress & { country?: string }) {
+  const money = dollarMoney(country);
   return (
-    <div className="instrument-course">
-      <Course
-        {...props}
-        content={content}
-        cover={<InstrumentCover />}
-        practice={(openCase) => <Comparison openCase={openCase} />}
-        assessment={(diagnostic, grade, exit) => (
-          <Assessment diagnostic={diagnostic} grade={grade} exit={exit} />
-        )}
-      />
-    </div>
+    <DollarMoneyContext.Provider value={money}>
+      <div className="instrument-course">
+        <Course
+          {...props}
+          content={localizeStrings(content, money.text)}
+          cover={<InstrumentCover />}
+          practice={(openCase) => <Comparison openCase={openCase} />}
+          assessment={(diagnostic, grade, exit) => (
+            <Assessment diagnostic={diagnostic} grade={grade} exit={exit} />
+          )}
+        />
+      </div>
+    </DollarMoneyContext.Provider>
   );
 }

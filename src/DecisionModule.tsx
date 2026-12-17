@@ -1,3 +1,9 @@
+import {
+  DollarMoneyContext,
+  dollarMoney,
+  localizeStrings,
+  useDollarMoney,
+} from "./dollarMoney";
 import { useRef, useState } from "react";
 import type { FormEvent } from "react";
 import { Course } from "./Course";
@@ -47,11 +53,12 @@ const content: CourseContent = {
 };
 const openingOffer = { needDay: 21, firstExitDay: 90, laterNeedDay: 120 };
 function Cover() {
+  const money = useDollarMoney();
   return (
     <figure className="decision-cover">
       <figcaption>
         <span className="eyebrow">CASO DE SOFÍA · DICIEMBRE DE 2026</span>
-        <strong>US$90 para una herramienta</strong>
+        <strong>{money.text("US$90")} para una herramienta</strong>
       </figcaption>
       <dl>
         <div>
@@ -71,14 +78,16 @@ function Cover() {
   );
 }
 function Practice({ openCase }: { openCase: () => void }) {
+  const money = useDollarMoney();
   const [needed, setNeeded] = useState<number>(openingOffer.needDay);
   const gap = openingOffer.firstExitDay - needed;
   return (
     <>
       <p className="dek">
-        Sofía apartó US$90 ficticios para una herramienta. La oferta permite
-        retirar desde el día 90. Revisa las respuestas del intermediario y
-        cambia la fecha de la compra para ver qué parte de la decisión cambia.
+        Sofía apartó {money.text("US$90")} ficticios para una herramienta. La
+        oferta permite retirar desde el día 90. Revisa las respuestas del
+        intermediario y cambia la fecha de la compra para ver qué parte de la
+        decisión cambia.
       </p>
       <section
         className="decision-file"
@@ -104,8 +113,9 @@ function Practice({ openCase }: { openCase: () => void }) {
         <details>
           <summary>¿Qué pasa si el valor cae?</summary>
           <p>
-            En un escenario ficticio, la posición de US$90 vale US$72 al salir.
-            Tras descontar US$2 de comisión, Sofía recibe US$70 y pierde US$20.
+            {money.text(
+              "En un escenario ficticio, la posición de US$90 vale US$72 al salir. Tras descontar US$2 de comisión, Sofía recibe US$70 y pierde US$20. ",
+            )}
             Otra caída podría ser mayor.
           </p>
         </details>
@@ -135,7 +145,9 @@ function Practice({ openCase }: { openCase: () => void }) {
           {gap > 0 ? "después" : "antes"} de la compra.{" "}
           {gap > 0
             ? "Como Sofía necesita todo el monto, puede dejarlo disponible para el pago."
-            : "Aún tiene que valorar la posible pérdida. Puede conservar los US$90 si necesita el monto completo."}
+            : money.text(
+                "Aún tiene que valorar la posible pérdida. Puede conservar los US$90 si necesita el monto completo.",
+              )}
         </p>
       </div>
       <details className="decision-reference">
@@ -210,7 +222,11 @@ function DecisionCase({
   const [submitted, setSubmitted] = useState(false);
   const [missing, setMissing] = useState(false);
   const title = useRef<HTMLHeadingElement>(null);
-  const item = diagnostic ? diagnosticOffer : challengeOffers[index];
+  const money = useDollarMoney();
+  const item = localizeStrings(
+    diagnostic ? diagnosticOffer : challengeOffers[index],
+    money.text,
+  );
   const marks = assessDecision(item, answer);
   function change(key: keyof DecisionAnswer, value: string) {
     setAnswer((prev) => ({ ...prev, [key]: value }));
@@ -321,18 +337,25 @@ function DecisionCase({
     </>
   );
 }
-export function DecisionModule(props: CourseProgress) {
+/** `country`: con un país distinto de Venezuela, el caso va en su moneda (ver dollarMoney). */
+export function DecisionModule({
+  country,
+  ...props
+}: CourseProgress & { country?: string }) {
+  const money = dollarMoney(country);
   return (
-    <div className="decision-course">
-      <Course
-        {...props}
-        content={content}
-        cover={<Cover />}
-        practice={(openCase) => <Practice openCase={openCase} />}
-        assessment={(diagnostic, grade, exit) => (
-          <DecisionCase diagnostic={diagnostic} grade={grade} exit={exit} />
-        )}
-      />
-    </div>
+    <DollarMoneyContext.Provider value={money}>
+      <div className="decision-course">
+        <Course
+          {...props}
+          content={localizeStrings(content, money.text)}
+          cover={<Cover />}
+          practice={(openCase) => <Practice openCase={openCase} />}
+          assessment={(diagnostic, grade, exit) => (
+            <DecisionCase diagnostic={diagnostic} grade={grade} exit={exit} />
+          )}
+        />
+      </div>
+    </DollarMoneyContext.Provider>
   );
 }

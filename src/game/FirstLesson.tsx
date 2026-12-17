@@ -174,7 +174,7 @@ export function FirstLesson({ game, titleRef }: { game: Game; titleRef: RefObjec
         <p>Sigue con el módulo completo o con el reto del día.</p>
         <div className="round-next">
           <a className="primary" href="#organiza-saldos">
-            Módulo 1: ¿Dónde está mi dinero? <span aria-hidden="true">→</span>
+            Seguir con la lección 2 del módulo <span aria-hidden="true">→</span>
           </a>
           <a className="ghost" href={gameRoutes.daily}>
             Reto del día
@@ -186,7 +186,6 @@ export function FirstLesson({ game, titleRef }: { game: Game; titleRef: RefObjec
   if (step === lastCard && closing === 0) {
     const streak = currentStreak(game.state, day);
     const goal = todayProgress(game.state, day);
-    const tomorrow = formats[formatFor(addDays(day, 1))];
     return (
       <article className="round done big">
         <div className="confetti" aria-hidden="true">
@@ -201,11 +200,6 @@ export function FirstLesson({ game, titleRef }: { game: Game; titleRef: RefObjec
           {right}/{graded} correctas
         </p>
         <div className="me-grid">
-          <div className="stat">
-            <span aria-hidden="true">⚡</span>
-            <strong>+{reward?.xp ?? 0}</strong>
-            <small>XP</small>
-          </div>
           <div className="stat">
             <span aria-hidden="true">🔥</span>
             <strong>{streak}</strong>
@@ -227,6 +221,7 @@ export function FirstLesson({ game, titleRef }: { game: Game; titleRef: RefObjec
             ) : null;
           })}
           <li>📘 Aprendiste: mover dinero entre tus lugares no te hace ganar más; gastar o pagar comisiones sí te lo quita.</li>
+          <li>✅ Cuenta como la lección 1 de 3 del módulo «¿Dónde está mi dinero?».</li>
         </ul>
         <button className="primary next" autoFocus onClick={() => setClosing(1)}>
           Continuar <span aria-hidden="true">→</span>
@@ -265,7 +260,7 @@ export function FirstLesson({ game, titleRef }: { game: Game; titleRef: RefObjec
         <div className="round-next">
           {goal.met ? (
             <a className="primary" href="#organiza-saldos">
-              Seguir con el módulo 1 completo <span aria-hidden="true">→</span>
+              Seguir con la lección 2 del módulo <span aria-hidden="true">→</span>
             </a>
           ) : (
             <a className="primary" href={gameRoutes.daily}>
@@ -273,7 +268,7 @@ export function FirstLesson({ game, titleRef }: { game: Game; titleRef: RefObjec
             </a>
           )}
           <a className="ghost" href={goal.met ? "#" : "#organiza-saldos"}>
-            {goal.met ? "Ir al inicio" : "Seguir con el módulo 1 completo"}
+            {goal.met ? "Ir al inicio" : "Seguir con la lección 2 del módulo"}
           </a>
         </div>
       </article>

@@ -30,12 +30,14 @@ const names: Record<string, { singular: string; plural: string; short: string }>
 };
 
 /**
- * Moneda local de los módulos con «Internacional»: pesos de ejemplo ($) a la misma
+ * Moneda local de los módulos con «Internacional»: pesos de ejemplo a la misma
  * escala de los casos, para que nadie fuera de Venezuela vea bolívares junto a los US$.
+ * Se escriben «800 pesos», con la palabra, para no confundirlos con «US$10».
  */
 const examplePeso: CountryPack = {
   ...packById("neutro"),
-  symbol: "$",
+  symbol: "pesos",
+  symbolAfter: true,
   currency: "peso",
   caseRate: baseRate,
   decimals: 2,
@@ -83,7 +85,7 @@ export interface ModuleMoney {
 export function cleanAmount(raw: string): string {
   return raw
     .replace(/[−–]/g, "-")
-    .replace(/US\$|MX\$|COP|ARS|MXN|PEN|EUR|USD|Bs\.?|S\/|[$€]/gi, "")
+    .replace(/US\$|MX\$|COP|CLP|ARS|MXN|PEN|EUR|USD|pesos?|Bs\.?|S\/|[$€]/gi, "")
     .replace(/[\s\u00a0\u202f]/g, "");
 }
 

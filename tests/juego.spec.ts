@@ -115,7 +115,7 @@ test("terminar una lección de un módulo cuenta para la racha", async ({ page }
   await page.evaluate(() => { location.hash = "#organiza-saldos"; });
   await page.getByRole("button", { name: "Empezar las lecciones" }).click();
   await page.getByRole("button", { name: "Siguiente lección" }).click();
-  await expect(page.locator(".toasts")).toContainText("+10 XP");
+  await expect(page.locator(".toasts")).toContainText("✓ Lección · ¿Dónde está mi dinero?");
   await expect(page.getByRole("link", { name: /Racha de 1 día/ })).toBeVisible();
 });
 
@@ -191,7 +191,7 @@ test("el cofre de un usuario nuevo trae un protector de premio", async ({ page }
 test("las misiones del día se ven en el inicio y avanzan al jugar", async ({ page }) => {
   await page.goto("/?hoy=2026-12-14#retos");
   const toggle = page.getByRole("button", { name: /Misiones de hoy/ });
-  await expect(toggle).toContainText("0/3");
+  await expect(toggle).toContainText("0 de 3");
   await toggle.click();
   const quests = page.locator(".quests li");
   await expect(quests).toHaveCount(3);
@@ -226,7 +226,7 @@ test("el evento de la semana pide 2 de 3 para el trofeo y se juega una vez", asy
   // El inicio ya no lleva el emprendimiento: vive en Retos.
   await page.goto("/?hoy=2026-12-14");
   await expect(page.getByRole("link", { name: /Evento de la semana/ })).toHaveCount(0);
-  await page.goto("/?hoy=2026-12-14#retos");
+  await page.goto("/?hoy=2026-12-14#retos/todo");
   await page.getByRole("link", { name: /Evento de la semana/ }).click();
   await expect(page.getByRole("heading", { level: 1 })).toContainText("Evento de la semana");
   await expect(page.locator(".facts").first()).toContainText("negocio");
@@ -239,7 +239,7 @@ test("el evento de la semana pide 2 de 3 para el trofeo y se juega una vez", asy
   await expect(page.locator(".round-notes")).toContainText("1 trofeo de eventos");
   await page.goto("/?hoy=2026-12-16#evento");
   await expect(page.getByRole("heading", { level: 1 })).toContainText("Evento resuelto");
-  await page.goto("/?hoy=2026-12-16#retos");
+  await page.goto("/?hoy=2026-12-16#retos/todo");
   await expect(page.locator(".venture")).toContainText("1 trofeo de eventos");
   await expect(page.locator(".venture")).toContainText("planta");
 });
@@ -269,7 +269,7 @@ test("la temporada del mes tiene su reto semanal y cuenta para la insignia", asy
   await playRound(page);
   await page.goto("/?hoy=2026-12-14");
   await expect(page.getByRole("link", { name: /Temporada de diciembre/ })).toHaveCount(0);
-  await page.goto("/?hoy=2026-12-14#retos");
+  await page.goto("/?hoy=2026-12-14#retos/todo");
   const strip = page.getByRole("link", { name: /Temporada de diciembre: Pago extra con cabeza/ });
   await expect(strip).toContainText("Reto de la semana");
   await expect(strip).toContainText("insignia del mes: 1 de 5 retos del día");
@@ -282,7 +282,7 @@ test("la temporada del mes tiene su reto semanal y cuenta para la insignia", asy
   await page.goto("/?hoy=2026-12-17#temporada");
   await expect(page.getByRole("heading", { level: 1 })).toContainText("Reto de temporada hecho");
   // La semana siguiente hay un reto nuevo.
-  await page.goto("/?hoy=2026-12-21#retos");
+  await page.goto("/?hoy=2026-12-21#retos/todo");
   await expect(page.getByRole("link", { name: /Temporada de diciembre/ })).toContainText("Reto de la semana");
 });
 
@@ -361,7 +361,7 @@ test.describe("primera lección desde un teléfono en Colombia", () => {
 
     await expect(page.getByRole("heading", { level: 1 })).toHaveText("Ya sabes dónde está tu dinero");
     await expect(page.locator(".score")).toHaveText("5/5 correctas");
-    await expect(page.locator(".stat").first()).toContainText("+15");
+    await expect(page.locator(".round.done")).not.toContainText("XP");
     await expect(page.locator(".round-notes")).toContainText("¡Meta de hoy cumplida!");
     await expect(page.locator(".round-notes")).toContainText("Logro: Primer paso");
     // El cierre va en dos pantallas: primero lo ganado, después lo que sigue.
@@ -370,10 +370,16 @@ test.describe("primera lección desde un teléfono en Colombia", () => {
     await expect(page.getByRole("heading", { level: 1 })).toHaveText("Tu día 2 te espera");
     await expect(page.locator(".tomorrow")).toContainText("Carrito al límite");
     await expect(page.getByRole("button", { name: /Agregar a mi calendario/ })).toBeVisible();
-    await expect(page.getByRole("link", { name: /Seguir con el módulo 1/ })).toHaveAttribute("href", "#organiza-saldos");
+    await expect(page.getByRole("link", { name: /Seguir con la lección 2 del módulo/ })).toHaveAttribute("href", "#organiza-saldos");
 
     await page.goto("/?hoy=2026-12-14");
     await expect(page.getByRole("link", { name: /Empieza aquí/ })).toHaveCount(0);
+    // La primera lección cuenta como la lección 1 del módulo 1.1: no hay que repetirla.
+    await expect(page.locator(".next-lesson")).toContainText("Lección 2 de 3");
+    await expect(page.getByRole("link", { name: /Continuar con la lección 2/ })).toHaveAttribute("href", "#organiza-saldos");
+    await page.goto("/?hoy=2026-12-14#ruta");
+    await expect(page.locator("main")).toContainText("1 de 3 lecciones");
+    await page.goto("/?hoy=2026-12-14");
     await expect(page.getByRole("link", { name: /Racha de 1 día/ })).toBeVisible();
     // El país y la meta ya se eligieron: el reto del día no los vuelve a preguntar.
     await page.getByRole("link", { name: /Reto del día/ }).click();
@@ -472,4 +478,16 @@ test("salir del reto del día a mitad de ronda no borra la respuesta ya dada", a
   await expect(page.getByRole("button", { name: /Siguiente|Ver resultado/ })).toBeVisible();
   // El lector de pantalla oye la corrección en la región fija de la ronda.
   await expect(page.locator(".round [role=status]").first()).toContainText(/¡Bien!|Esta vez no/);
+});
+
+test("Retos no muestra las capas en pausa ni XP; el enlace del equipo sí las muestra", async ({ page }) => {
+  await page.goto("/?hoy=2026-12-14#retos");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Retos");
+  await expect(page.getByRole("link", { name: /Reto del día/ })).toBeVisible();
+  await expect(page.getByText(/Cofre semanal|Más retos|Liga de la semana/)).toHaveCount(0);
+  await expect(page.locator(".venture, .season-strip, .mini-venture")).toHaveCount(0);
+  await expect(page.getByText(/\bXP\b/)).toHaveCount(0);
+  await page.goto("/?hoy=2026-12-14#retos/todo");
+  await expect(page.getByText("Cofre semanal")).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Más retos" })).toBeVisible();
 });

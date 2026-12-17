@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import type { ReactNode, RefObject } from "react";
 import { catalog, courseProgress } from "../curriculum/catalog.ts";
 import type { Entry } from "../curriculum/catalog.ts";
+import { allRetosRoute, layersPaused, leagueAfterDays, pausedAchievements } from "./layers.ts";
 import { allowedModules, currentLevel, levelDone, levels, openModules, placeLabel, recommended } from "../curriculum/levels.ts";
 import { placementRoute, routeRoute, usePlacement } from "../curriculum/Placement.tsx";
 import {
@@ -16,8 +17,6 @@ import {
   addDays,
   daysBetween,
   calendar,
-  chestFullBonus,
-  questBonus,
   questProgress,
   questsFor,
   currentStreak,
@@ -117,7 +116,7 @@ function ToastCard({ toast, onClose }: { toast: Toast; onClose: () => void }) {
   if (reward.streakMilestone) lines.push(`🔥 ¡${reward.streakMilestone} días de racha!`);
   else if (reward.firstOfDay) lines.push(`🔥 Racha: ${reward.streak} ${reward.streak === 1 ? "día" : "días"}`);
   if (reward.goalReached) lines.push("🎯 ¡Meta del día cumplida!");
-  if (reward.questsComplete) lines.push(`🏅 ¡Misiones del día completas! +${questBonus} XP`);
+  if (reward.questsComplete) lines.push("🏅 ¡Misiones del día completas!");
   if (reward.freezeEarned) lines.push("🛡️ Ganaste un protector de racha");
   if (reward.freezeFull) lines.push(`🛡️ Tienes ${maxFreezes} protectores, el máximo`);
   for (const id of reward.achievements) {
@@ -129,7 +128,7 @@ function ToastCard({ toast, onClose }: { toast: Toast; onClose: () => void }) {
     <button className={big ? "toast big" : "toast"} onClick={onClose}>
       {reward.xp > 0 && (
         <strong>
-          +{reward.xp} XP <span>· {toast.label}</span>
+          ✓ {toast.label}
         </strong>
       )}
       {lines.map((line) => (
@@ -275,7 +274,7 @@ export function TodayCard({ game, marks, available }: { game: Game; marks: Marks
   const steps = upcomingSteps(game, marks, available, next, day);
   const progress = next ? courseProgress(next, marks) : null;
   // Una sola tarjeta de contexto a la vez, en este orden.
-  const secondWeek = state.activeDays.length > 0 && daysBetween([...state.activeDays].sort()[0], day) >= 7;
+  const secondWeek = state.activeDays.length > 0 && daysBetween([...state.activeDays].sort()[0], day) >= leagueAfterDays;
   let context: ReactNode = null;
   if (!state.onboarded) context = <Onboarding game={game} />;
   else if (classPending && !isClosed("clase"))
@@ -296,7 +295,13 @@ export function TodayCard({ game, marks, available }: { game: Game; marks: Marks
         <h1 id="today-title">{next ? next.title : "¡Completaste la ruta disponible!"}</h1>
         <p className="small">
           {next
-            ? `${placeLabel(next.id)} · ${progress!.read === 0 ? "3 lecciones y un caso" : `${progress!.read} de 3 lecciones`}`
+            ? `${placeLabel(next.id)} · ${
+                progress!.read === 0
+                  ? "3 lecciones y un caso"
+                  : progress!.read < 3
+                    ? `Lección ${progress!.read + 1} de 3`
+                    : "Te falta el caso final"
+              }`
             : "Sigue practicando en Retos: el reto del día cambia cada día."}
         </p>
         <div
@@ -316,7 +321,14 @@ export function TodayCard({ game, marks, available }: { game: Game; marks: Marks
             : `${levelMastered} de ${levelOpen.length} ${levelOpen.length === 1 ? "módulo logrado" : "módulos logrados"}`}
         </p>
         <a className="primary today-continue" href={next ? next.route : retosRoute}>
-          {next ? "Continuar" : "Ir a Retos"} <span aria-hidden="true">→</span>
+          {next
+            ? progress!.read > 0 && progress!.read < 3
+              ? `Continuar con la lección ${progress!.read + 1}`
+              : progress!.read === 3
+                ? "Ir al caso final"
+                : "Continuar"
+            : "Ir a Retos"}{" "}
+          <span aria-hidden="true">→</span>
         </a>
       </div>
       <p className="today-goal" role="status">
@@ -363,6 +375,15 @@ export function RetosScreen({ game, marks, titleRef }: { game: Game; marks: Mark
   const reviews = dueReviews(state, day).length;
   const chestOpen = state.chestWeek === weekOf(day);
   const classDone = classResult(state, day);
+  // Las capas en pausa solo se ven con el enlace del equipo (#retos/todo).
+  const [hash, setHash] = useState(location.hash);
+  useEffect(() => {
+    const sync = () => setHash(location.hash);
+    window.addEventListener("hashchange", sync);
+    return () => window.removeEventListener("hashchange", sync);
+  }, []);
+  const layers = !layersPaused || hash === allRetosRoute;
+  const secondWeek = state.activeDays.length > 0 && daysBetween([...state.activeDays].sort()[0], day) >= leagueAfterDays;
   return (
     <article className="retos">
       <p className="eyebrow">
@@ -407,31 +428,37 @@ export function RetosScreen({ game, marks, titleRef }: { game: Game; marks: Mark
             <span aria-hidden="true">→</span>
           </a>
         )}
-        <a className="today-next" href={gameRoutes.chest}>
-          <span className="big-icon" aria-hidden="true">🧰</span>
-          <span>
-            <strong>Cofre semanal</strong>
-            <small>
-              {chestOpen ? "Abierto esta semana ✓" : `10 preguntas · ≈4 min · acierta ${chestPass} y gana un protector`}
-            </small>
-          </span>
-          <span aria-hidden="true">→</span>
-        </a>
-        <CommunityCard />
+        {layers && (
+          <a className="today-next" href={gameRoutes.chest}>
+            <span className="big-icon" aria-hidden="true">🧰</span>
+            <span>
+              <strong>Cofre semanal</strong>
+              <small>
+                {chestOpen ? "Abierto esta semana ✓" : `10 preguntas · ≈4 min · acierta ${chestPass} y gana un protector`}
+              </small>
+            </span>
+            <span aria-hidden="true">→</span>
+          </a>
+        )}
+        {(layers || secondWeek) && <CommunityCard />}
       </div>
       <section aria-labelledby="week-title">
         <h2 id="week-title">Tu semana</h2>
         <Quests game={game} />
         <WeekPlan day={day} />
       </section>
-      <section aria-labelledby="extra-title">
-        <h2 id="extra-title">Más retos</h2>
-        <div className="today-actions">
-          <MiniVenture game={game} />
-          {state.activeDays.length > 0 && <SeasonStrip game={game} />}
-        </div>
-      </section>
-      {state.activeDays.length > 0 && <Venture game={game} marks={marks} />}
+      {layers && (
+        <>
+          <section aria-labelledby="extra-title">
+            <h2 id="extra-title">Más retos</h2>
+            <div className="today-actions">
+              <MiniVenture game={game} />
+              {state.activeDays.length > 0 && <SeasonStrip game={game} />}
+            </div>
+          </section>
+          {state.activeDays.length > 0 && <Venture game={game} marks={marks} />}
+        </>
+      )}
     </article>
   );
 }
@@ -632,7 +659,7 @@ function Quests({ game }: { game: Game }) {
       <button className="quests-title" aria-expanded={open} aria-controls="quest-list" onClick={() => setOpen(!open)}>
         <strong>🏅 Misiones de hoy</strong>
         <small>
-          {doneAll ? "¡Completas! ✓" : `${doneCount}/${list.length} · +${questBonus}\u00a0XP`}
+          {doneAll ? "¡Completas! ✓" : `${doneCount} de ${list.length}`}
         </small>
         <span aria-hidden="true">{open ? "▴" : "▾"}</span>
       </button>
@@ -733,7 +760,8 @@ export function Venture({ game, marks }: { game: Game; marks: Marks }) {
 function nextAchievement(state: Game["state"], day: string, marks: Marks) {
   let best: { a: (typeof achievements)[number]; progress: [number, number] | null; ratio: number } | null = null;
   for (const a of achievements) {
-    if (a.soon || a.secret || state.achievements[a.id] || a.family === "Temporada") continue;
+    if (a.soon || a.secret || state.achievements[a.id] || a.family === "Temporada" || (layersPaused && pausedAchievements.has(a.id)))
+      continue;
     const progress = progressOf(a.id, state, day, marks);
     const ratio = progress ? progress[0] / progress[1] : 0;
     if (!best || ratio > best.ratio) best = { a, progress, ratio };
@@ -1696,11 +1724,6 @@ export function RoundScreen({ game, mode, titleRef, marks }: { game: Game; mode:
         )}
         <div className="me-grid">
           <div className="stat">
-            <span aria-hidden="true">⚡</span>
-            <strong>+{reward?.xp ?? 0}</strong>
-            <small>{reward?.questsComplete ? `XP · incluye +${questBonus} de misiones` : "XP"}</small>
-          </div>
-          <div className="stat">
             <span aria-hidden="true">🔥</span>
             <strong>{streak}</strong>
             <small>{streak === 1 ? "día de racha" : "días de racha"}</small>
@@ -1716,7 +1739,7 @@ export function RoundScreen({ game, mode, titleRef, marks }: { game: Game; mode:
         <WeekStrip game={game} />
         <ul className="round-notes">
           {reward?.goalReached && <li>🎯 ¡Meta del día cumplida!</li>}
-          {reward?.questsComplete && <li>🏅 ¡Completaste las 3 misiones del día! +{questBonus} XP</li>}
+          {reward?.questsComplete && <li>🏅 ¡Completaste las 3 misiones del día!</li>}
           {eventWon && (
             <li>
               {venture.icon} Tu {shopName} suma un trofeo a la vitrina: {trophyText(game.state.counters.eventsDone)}.
@@ -1740,7 +1763,7 @@ export function RoundScreen({ game, mode, titleRef, marks }: { game: Game; mode:
           {chestOpened && reward?.freezeEarned && <li>🛡️ Premio del cofre: un protector de racha.</li>}
           {chestOpened && reward?.freezeFull && (
             <li>
-              🛡️ Ya tienes {maxFreezes} protectores, así que el cofre te da {chestFullBonus} puntos extra.
+              🛡️ Ya tienes {maxFreezes} protectores, el máximo.
             </li>
           )}
           {!chestOpened && reward?.freezeEarned && <li>🛡️ Ganaste un protector de racha.</li>}

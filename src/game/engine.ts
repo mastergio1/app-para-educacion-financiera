@@ -550,7 +550,7 @@ export interface Quest {
 const questPool: Quest[] = [
   { id: "correct", label: "Acierta 6 respuestas", target: 6 },
   { id: "lesson", label: "Avanza en tu ruta: una lección o un caso", target: 1 },
-  { id: "practice", label: "Juega otra ronda, el cofre o un especial", target: 1 },
+  { id: "practice", label: "Juega otra ronda de práctica", target: 1 },
   { id: "perfect", label: "Haz una ronda sin errores", target: 1 },
 ];
 /** Puntos extra por completar las 3 misiones del día. */

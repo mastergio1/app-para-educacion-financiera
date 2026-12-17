@@ -3,7 +3,8 @@ import { useEffect, useRef, useState } from "react";
 import type { FormEvent } from "react";
 import { createRoot } from "react-dom/client";
 import { Fallo } from "./Fallo.tsx";
-import { netCents, parseCents, usd } from "./fees";
+import { netCents } from "./fees";
+import { dollarMoney, localizeStrings } from "./dollarMoney";
 import {
   bankMasteryKey,
   ratesMasteryKey,
@@ -62,6 +63,7 @@ import {
   retosRoute,
 } from "./game/GameUI";
 import { FirstLesson } from "./game/FirstLesson";
+import { allRetosRoute } from "./game/layers.ts";
 import { JoinScreen, TeacherScreen } from "./game/Classroom";
 import { CommunityScreen, useCommunitySync } from "./game/Community";
 import { communityRoute } from "./game/communityApi";
@@ -215,7 +217,7 @@ function SavingsLink() {
 function hashScreen(): Screen {
   if (location.hash in gameScreens) return gameScreens[location.hash];
   if (location.hash === "#planes") return "plans";
-  if (location.hash === retosRoute) return "retos";
+  if (location.hash === retosRoute || location.hash === allRetosRoute) return "retos";
   if (location.hash === plusRoute) return "plus";
   if (location.hash === routeRoute) return "route";
   if (location.hash === placementRoute) return "placement";
@@ -446,12 +448,13 @@ function App() {
     window.addEventListener("storage", sync);
     return () => window.removeEventListener("storage", sync);
   }, []);
-  function save(key: string, value = "1") {
+  /** `quiet`: guarda el avance sin sumar otra actividad (ya se sumó en otra pantalla). */
+  function save(key: string, value = "1", quiet = false) {
     const before = milestones.get(key);
     const isNew = diagnosticKeys.has(key)
       ? before !== "right" && before !== "wrong"
       : before !== "1" && value === "1";
-    if (isNew) {
+    if (isNew && !quiet) {
       const { kind, label } = activityOf(key);
       // El diagnóstico de cada módulo se responde una sola vez: cuenta como pregunta al primer intento.
       const pilot = diagnosticKeys.has(key) ? { asked: 1, firstTry: value === "right" ? 1 : 0 } : {};
@@ -477,6 +480,12 @@ function App() {
     setCanSave(pending.size === 0);
     setMilestones((previous) => new Map([...previous, ...updates]));
   }
+  // La primera lección («¿Dónde está mi dinero?») es la lección 1 del módulo 1.1:
+  // al terminarla, el módulo sigue en la lección 2 en vez de pedir repetirla.
+  const introDone = Boolean(game.state.introDone);
+  useEffect(() => {
+    if (introDone && milestones.get(ledgerLessonKeys[0]) !== "1") save(ledgerLessonKeys[0], "1", true);
+  }, [introDone]); // eslint-disable-line react-hooks/exhaustive-deps
   function openLesson(index: number) {
     setLesson(index);
     navigate("lesson");
@@ -499,9 +508,12 @@ function App() {
   const isDiagnostic = screen === "diagnostic";
   const item = isDiagnostic ? diagnosticFees : challenges[variant];
   const net = netCents(item.capital, item.rate, item.fee);
+  // El curso de comisiones va en la moneda del país, como los demás módulos en dólares.
+  const feeMoney = dollarMoney(game.state.country);
+  const feeLesson = localizeStrings(lessons[lesson], feeMoney.text);
   function submit(event: FormEvent) {
     event.preventDefault();
-    const cents = parseCents(answer);
+    const cents = feeMoney.parse(answer);
     if (cents === null || feeEvidence.missing) {
       setResult("invalid");
       return;
@@ -731,6 +743,7 @@ function App() {
             )}
             {screen === "decision" && (
               <DecisionModule
+                country={game.state.country}
                 titleRef={titleRef}
                 read={progress.decisionRead}
                 mastered={progress.decisionMastered}
@@ -758,6 +771,7 @@ function App() {
             )}
             {screen === "instruments" && (
               <InstrumentsModule
+                country={game.state.country}
                 titleRef={titleRef}
                 read={progress.instrumentRead}
                 mastered={progress.instrumentMastered}
@@ -785,6 +799,7 @@ function App() {
             )}
             {screen === "savings" && (
               <SavingsModule
+                country={game.state.country}
                 titleRef={titleRef}
                 read={progress.savingsRead}
                 mastered={progress.savingsMastered}
@@ -798,6 +813,7 @@ function App() {
             )}
             {screen === "commitments" && (
               <CommitmentsModule
+                country={game.state.country}
                 titleRef={titleRef}
                 read={progress.commitmentsRead}
                 mastered={progress.commitmentsMastered}
@@ -873,14 +889,14 @@ function App() {
             {screen === "lesson" && (
               <article>
                 <p className="eyebrow">MICROLECCIÓN 0{lesson + 1} / 03</p>
-                <h1 {...titleProps}>{lessons[lesson].title}</h1>
+                <h1 {...titleProps}>{feeLesson.title}</h1>
                 <LegacyLesson key={lesson} code="06" index={lesson}>
-                  <p className="dek">{lessons[lesson].body}</p>
+                  <p className="dek">{feeLesson.body}</p>
                   <div className="calculation">
-                    <span>{lessons[lesson].topic} · Caso ficticio</span>
-                    <strong>{lessons[lesson].equation}</strong>
+                    <span>{feeLesson.topic} · Caso ficticio</span>
+                    <strong>{feeLesson.equation}</strong>
                   </div>
-                  <p>{lessons[lesson].takeaway}</p>
+                  <p>{feeLesson.takeaway}</p>
 
                   <button className="primary" onClick={finishLesson}>
                     {lesson === 2 ? "Resolver el reto" : "Siguiente lección"}{" "}
@@ -909,7 +925,7 @@ function App() {
                 <dl className="figures">
                   <div>
                     <dt>Capital inicial</dt>
-                    <dd>{usd(item.capital)}</dd>
+                    <dd>{feeMoney.fmt(item.capital)}</dd>
                   </div>
                   <div>
                     <dt>Rendimiento</dt>
@@ -917,12 +933,12 @@ function App() {
                   </div>
                   <div>
                     <dt>Comisión fija</dt>
-                    <dd>{usd(item.fee)}</dd>
+                    <dd>{feeMoney.fmt(item.fee)}</dd>
                   </div>
                 </dl>
                 {result !== "right" && result !== "wrong" ? (
                   <form onSubmit={submit}>
-                    <label htmlFor="amount">Resultado neto en US$</label>
+                    <label htmlFor="amount">Resultado neto en {feeMoney.symbol}</label>
                     <input
                       id="amount"
                       type="text"
@@ -953,7 +969,7 @@ function App() {
                       <p>
                         <strong>
                           Cálculo ·{" "}
-                          {parseCents(answer) === net
+                          {feeMoney.parse(answer) === net
                             ? "correcto"
                             : "por revisar"}
                         </strong>
@@ -975,9 +991,9 @@ function App() {
                       </p>
                     )}
                     <p>
-                      El rendimiento bruto es {usd(net + item.fee)}. Al
-                      descontar {usd(item.fee)}, el resultado neto es{" "}
-                      <strong>{usd(net)}</strong>.
+                      El rendimiento bruto es {feeMoney.fmt(net + item.fee)}. Al
+                      descontar {feeMoney.fmt(item.fee)}, el resultado neto es{" "}
+                      <strong>{feeMoney.fmt(net)}</strong>.
                     </p>
                     <button
                       className="primary"

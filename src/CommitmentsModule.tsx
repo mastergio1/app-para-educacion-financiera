@@ -1,7 +1,12 @@
+import {
+  DollarMoneyContext,
+  dollarMoney,
+  localizeStrings,
+  useDollarMoney,
+} from "./dollarMoney";
 import { useCaseEvidence, evidenceChecks } from "./curriculum/CaseEvidence";
 import { useState } from "react";
 import type { FormEvent } from "react";
-import { parseCents, usd } from "./fees";
 import {
   diagnosticWeek,
   challengeWeeks,
@@ -57,6 +62,7 @@ const content: CourseContent = {
 };
 
 function WeekCover() {
+  const money = useDollarMoney();
   return (
     <section className="week-card" aria-label="Agenda del ejemplo">
       <p className="week-date">7–13 DIC · 2026</p>
@@ -71,25 +77,26 @@ function WeekCover() {
             <li key={b.label}>
               <time dateTime={b.due}>{day(b.due)}</time>
               <span>{b.label}</span>
-              <strong>{usd(b.cents)}</strong>
+              <strong>{money.fmt(b.cents)}</strong>
             </li>
           ))}
       </ol>
       <div className="week-total">
         Total necesario{" "}
-        <strong>{usd(planPayments(practiceWeek).required)}</strong>
+        <strong>{money.fmt(planPayments(practiceWeek).required)}</strong>
       </div>
     </section>
   );
 }
 
 function PaymentList({ week }: { week: Week }) {
+  const money = useDollarMoney();
   return (
     <section className="payment-list">
       <h2>Agenda de pagos</h2>
       <p className="meta">
-        Del {day(week.start)} al {day(week.end)} de {week.end.slice(0, 4)} · USD
-        ficticios
+        Del {day(week.start)} al {day(week.end)} de {week.end.slice(0, 4)} ·{" "}
+        {money.symbol} ficticios
       </p>
       <ul>
         {week.bills.map((b) => (
@@ -105,7 +112,7 @@ function PaymentList({ week }: { week: Week }) {
                     : "Aplazable · pendiente"}
               </small>
             </span>
-            <strong>{usd(b.cents)}</strong>
+            <strong>{money.fmt(b.cents)}</strong>
           </li>
         ))}
       </ul>
@@ -113,19 +120,20 @@ function PaymentList({ week }: { week: Week }) {
   );
 }
 function Funds({ week }: { week: Week }) {
+  const money = useDollarMoney();
   return (
     <dl className="payment-funds">
       <div>
         <dt>Saldo antes del cobro</dt>
-        <dd>{usd(week.opening)}</dd>
+        <dd>{money.fmt(week.opening)}</dd>
       </div>
       <div>
         <dt>Cobro previsto</dt>
-        <dd>{usd(week.expected)}</dd>
+        <dd>{money.fmt(week.expected)}</dd>
       </div>
       <div>
         <dt>Ya recibido de ese cobro</dt>
-        <dd>{usd(week.received)}</dd>
+        <dd>{money.fmt(week.received)}</dd>
       </div>
     </dl>
   );
@@ -137,6 +145,7 @@ const receiptOptions = [
   { label: "Cobro completo", cents: 6000 },
 ];
 function PlanPractice({ openCase }: { openCase: () => void }) {
+  const money = useDollarMoney();
   const [received, setReceived] = useState(0);
   const week = { ...practiceWeek, received };
   const plan = planPayments(week);
@@ -144,8 +153,8 @@ function PlanPractice({ openCase }: { openCase: () => void }) {
     <>
       <p>
         Compara tres desenlaces del mismo trabajo. Cada uno parte del mismo
-        saldo de US$95. Cambia el cobro y observa cómo se mueve el margen de
-        esta semana.
+        saldo de {money.text("US$95")}. Cambia el cobro y observa cómo se mueve
+        el margen de esta semana.
       </p>
       <fieldset className="payment-switch">
         <legend>¿Cuánto del cobro previsto llegó?</legend>
@@ -159,7 +168,7 @@ function PlanPractice({ openCase }: { openCase: () => void }) {
             />
             <span>
               {option.label}
-              <strong>{usd(option.cents)}</strong>
+              <strong>{money.fmt(option.cents)}</strong>
             </span>
           </label>
         ))}
@@ -172,26 +181,26 @@ function PlanPractice({ openCase }: { openCase: () => void }) {
         >
           <h2>
             {plan.gap
-              ? "Faltan " + usd(plan.gap)
-              : "Quedan " + usd(plan.free) + " libres"}
+              ? "Faltan " + money.fmt(plan.gap)
+              : "Quedan " + money.fmt(plan.free) + " libres"}
           </h2>
           <dl className="payment-funds">
             <div>
               <dt>Disponible hoy</dt>
-              <dd>{usd(plan.available)}</dd>
+              <dd>{money.fmt(plan.available)}</dd>
             </div>
             <div>
               <dt>Pagos necesarios</dt>
-              <dd>{usd(plan.required)}</dd>
+              <dd>{money.fmt(plan.required)}</dd>
             </div>
             <div>
               <dt>Puedes apartar</dt>
-              <dd>{usd(plan.reserved)}</dd>
+              <dd>{money.fmt(plan.reserved)}</dd>
             </div>
           </dl>
           <p>
             El primer pago sigue siendo el mercado. Vence el 8 de diciembre y
-            requiere {usd(3200)}.
+            requiere {money.fmt(3200)}.
           </p>
           <p>
             El margen cubre solo el período del ejercicio. Al planificar la
@@ -216,6 +225,7 @@ function PlanAssessment({
   onGraded: (correct: boolean) => void;
   onExit: () => void;
 }) {
+  const money = useDollarMoney();
   const [index, setIndex] = useState(0);
   const evidence = useCaseEvidence(evidenceChecks.payments, index, !diagnostic);
   const [payment, setPayment] = useState("");
@@ -227,7 +237,7 @@ function PlanAssessment({
   const plan = planPayments(week);
   function grade(event: FormEvent) {
     event.preventDefault();
-    const cents = parseCents(margin);
+    const cents = money.parse(margin);
     if (!payment || cents === null || evidence.missing) {
       setResult("invalid");
       return;
@@ -266,7 +276,7 @@ function PlanAssessment({
             <p>
               <strong>
                 Cálculo ·{" "}
-                {parseCents(margin) === plan.margin
+                {money.parse(margin) === plan.margin
                   ? "correcto"
                   : "por revisar"}
               </strong>
@@ -288,9 +298,10 @@ function PlanAssessment({
             próximo entre los compromisos de este período.
           </p>
           <p>
-            Con el saldo y el importe recibido dispones de {usd(plan.available)}
-            . Los pagos necesarios suman {usd(plan.required)}. El margen es{" "}
-            <strong>{usd(plan.margin)}</strong>.{" "}
+            Con el saldo y el importe recibido dispones de{" "}
+            {money.fmt(plan.available)}. Los pagos necesarios suman{" "}
+            {money.fmt(plan.required)}. El margen es{" "}
+            <strong>{money.fmt(plan.margin)}</strong>.{" "}
             {plan.gap
               ? "Ese déficit deja sin dinero libre para otro gasto."
               : plan.free
@@ -329,7 +340,7 @@ function PlanAssessment({
               <option key={b.label}>{b.label}</option>
             ))}
           </select>
-          <label htmlFor="weekly-margin">Margen en US$</label>
+          <label htmlFor="weekly-margin">Margen en {money.symbol}</label>
           <input
             id="weekly-margin"
             type="text"
@@ -359,22 +370,29 @@ function PlanAssessment({
   );
 }
 
-export function CommitmentsModule(props: CourseProgress) {
+/** `country`: con un país distinto de Venezuela, el caso va en su moneda (ver dollarMoney). */
+export function CommitmentsModule({
+  country,
+  ...props
+}: CourseProgress & { country?: string }) {
+  const money = dollarMoney(country);
   return (
-    <div className="payments-course">
-      <Course
-        {...props}
-        content={content}
-        cover={<WeekCover />}
-        practice={(openCase) => <PlanPractice openCase={openCase} />}
-        assessment={(diagnostic, grade, exit) => (
-          <PlanAssessment
-            diagnostic={diagnostic}
-            onGraded={grade}
-            onExit={exit}
-          />
-        )}
-      />
-    </div>
+    <DollarMoneyContext.Provider value={money}>
+      <div className="payments-course">
+        <Course
+          {...props}
+          content={localizeStrings(content, money.text)}
+          cover={<WeekCover />}
+          practice={(openCase) => <PlanPractice openCase={openCase} />}
+          assessment={(diagnostic, grade, exit) => (
+            <PlanAssessment
+              diagnostic={diagnostic}
+              onGraded={grade}
+              onExit={exit}
+            />
+          )}
+        />
+      </div>
+    </DollarMoneyContext.Provider>
   );
 }
