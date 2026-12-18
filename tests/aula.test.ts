@@ -16,7 +16,7 @@ import {
 import { dailyRound, weekPlan } from "../src/game/daily.ts";
 import { addDays, newGame, record } from "../src/game/engine.ts";
 import { csvColumns, exportCsv } from "../src/game/metrics.ts";
-import { classResult } from "../src/game/classroom.ts";
+import { classResult, classStart } from "../src/game/classroom.ts";
 
 test("el código de clase es corto y se acepta escrito de varias formas", () => {
   const code = newClassCode();
@@ -37,6 +37,22 @@ test("el enlace de la clase lleva código y nombre, sin caracteres que rompan el
   assert.deepEqual(back, { code: "AULA-7K3Q", name: "4.º año B" });
   assert.equal(parseJoin("?aula=no-es-un-codigo"), null);
   assert.equal(parseJoin("?aula=AULA-7K3Q")?.name, "");
+});
+
+test("el enlace lleva cómo empieza la clase; los enlaces anteriores no indican nada", () => {
+  const test1 = joinLink("https://rubicon.app/", { code: "AULA-7K3Q", name: "4.º B", start: "test" });
+  assert.match(test1, /inicio=test/);
+  assert.equal(parseJoin(new URL(test1).search)?.start, "test");
+  const together = joinLink("https://rubicon.app/", { code: "AULA-7K3Q", name: "4.º B", start: "together" });
+  assert.match(together, /inicio=junta/);
+  assert.equal(parseJoin(new URL(together).search)?.start, "together");
+  assert.equal(parseJoin("?aula=AULA-7K3Q&clase=4B")?.start, undefined);
+  assert.equal(parseJoin("?aula=AULA-7K3Q&inicio=otra")?.start, undefined);
+  // Solo cuenta la clase a la que se unió, nunca la propia del docente.
+  const joined = { ...newGame(), classroom: { code: "AULA-7K3Q", name: "4.º B", joined: "2026-12-15", start: "test" as const } };
+  assert.equal(classStart(joined), "test");
+  assert.equal(classStart({ ...joined, teacher: { code: "AULA-7K3Q", name: "4.º B" } }), null);
+  assert.equal(classStart(newGame()), null);
 });
 
 test("toda la clase juega las mismas tarjetas cada semana, y cambian a la semana siguiente", () => {

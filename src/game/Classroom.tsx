@@ -6,7 +6,9 @@ import {
   classFormat,
   classResult,
   classRoutes,
+  classStarts,
   isOwnClass,
+  validStart,
   cleanClassName,
   joinLink,
   maxClassName,
@@ -18,9 +20,10 @@ import {
   placementText,
   summarize,
 } from "./classroom.ts";
-import type { ClassInfo, Row } from "./classroom.ts";
+import type { ClassInfo, ClassStart, Row } from "./classroom.ts";
 import { exportCsv } from "./metrics.ts";
-import { readPlacement } from "../curriculum/placement.ts";
+import { readPlacement, savePlacement } from "../curriculum/placement.ts";
+import { placementRoute } from "../curriculum/Placement.tsx";
 import { whatsappLink } from "./social.ts";
 import { today } from "./useGame.ts";
 import type { Game } from "./useGame.ts";
@@ -62,6 +65,77 @@ async function copyText(text: string) {
 // ---------- Estudiante: unirse a una clase ----------
 
 /**
+ * Lo que eligió el docente para empezar, con la acción que toca: el test de ubicación,
+ * o volver al Nivel 1 si la persona ya se había ubicado más arriba. Nunca borra nada sin
+ * que la persona lo toque.
+ */
+export function ClassStartNote({ start, compact = false }: { start: ClassStart | undefined; compact?: boolean }) {
+  const [placement, setPlacement] = useState(readPlacement);
+  const roundLinks = (primary: boolean) => (
+    <>
+      <a className={primary ? "primary" : "ghost"} href={classRoutes.round}>
+        Jugar el reto de la clase {primary && <span aria-hidden="true">→</span>}
+      </a>
+      {!compact && (
+        <a className="ghost" href="#">
+          Ir a mi día
+        </a>
+      )}
+    </>
+  );
+  if (start === "test" && !placement)
+    return (
+      <>
+        <p className="class-start">
+          <strong>Tu docente pidió que empieces con el test de ubicación</strong>, para que cada quien arranque en su nivel.
+        </p>
+        <div className="round-next">
+          <a className="primary" href={placementRoute}>
+            Hacer el test de ubicación <span aria-hidden="true">→</span>
+          </a>
+          {roundLinks(false)}
+        </div>
+      </>
+    );
+  if (start === "together" && placement && placement.level > 1)
+    return (
+      <>
+        <p className="class-start">
+          <strong>Tu clase empieza junta desde el Nivel 1.</strong> El test te había ubicado en el Nivel {placement.level}:
+          puedes empezar con tu clase o seguir en tu nivel.
+        </p>
+        <div className="round-next">
+          <button
+            className="primary"
+            onClick={() => {
+              savePlacement(null);
+              setPlacement(null);
+            }}
+          >
+            Empezar desde el Nivel 1 con mi clase
+          </button>
+          {roundLinks(false)}
+        </div>
+      </>
+    );
+  return (
+    <>
+      {start === "together" && (
+        <p className="class-start">
+          <strong>Tu clase empieza junta desde el Nivel 1.</strong> Sigue la ruta en orden, al ritmo de tus clases.
+        </p>
+      )}
+      {start === "test" && placement && (
+        <p className="class-start">
+          Ya hiciste el test de ubicación: empiezas en el <strong>Nivel {placement.level}</strong>.
+        </p>
+      )}
+      <div className="round-next">{roundLinks(true)}</div>
+    </>
+  );
+}
+
+/**
  * Llega desde el enlace del docente (`?aula=AULA-XXXX&clase=…#unirse`) o se escribe el código.
  * Unirse es una decisión explícita: abrir el enlace no guarda nada.
  */
@@ -75,7 +149,10 @@ export function JoinScreen({ game, titleRef }: { game: Game; titleRef: TitleRef 
   const own = Boolean(offer && game.state.teacher?.code === offer.code);
 
   function join(info: ClassInfo) {
-    game.update((s) => ({ ...s, classroom: { code: info.code, name: info.name || "Mi clase", joined: today() } }));
+    game.update((s) => ({
+      ...s,
+      classroom: { code: info.code, name: info.name || "Mi clase", joined: today(), ...(info.start ? { start: info.start } : {}) },
+    }));
     // El enlace ya cumplió: se quita el código de la dirección (se conservan los demás datos, como ?hoy=).
     const params = new URLSearchParams(location.search);
     params.delete("aula");
@@ -87,6 +164,12 @@ export function JoinScreen({ game, titleRef }: { game: Game; titleRef: TitleRef 
   useEffect(() => {
     if (joined) titleRef.current?.focus();
   }, [joined, titleRef]);
+  // Si el docente cambió cómo empieza la clase y se vuelve a abrir su enlace, se toma lo nuevo.
+  const offeredStart = offer?.start;
+  useEffect(() => {
+    if (joined && offeredStart && current?.start !== offeredStart)
+      game.update((s) => (s.classroom ? { ...s, classroom: { ...s.classroom, start: offeredStart } } : s));
+  }, [joined, offeredStart]); // eslint-disable-line react-hooks/exhaustive-deps
 
   if (joined && current)
     return (
@@ -101,14 +184,7 @@ export function JoinScreen({ game, titleRef }: { game: Game; titleRef: TitleRef 
           Cada semana tu clase tiene un reto con las mismas tarjetas para todos. Tu primer intento es el que cuenta;
           después puedes practicarlo desde «Yo → Mi clase» las veces que quieras.
         </p>
-        <div className="round-next">
-          <a className="primary" href={classRoutes.round}>
-            Jugar el reto de la clase <span aria-hidden="true">→</span>
-          </a>
-          <a className="ghost" href="#">
-            Ir a mi día
-          </a>
-        </div>
+        <ClassStartNote start={validStart(current.start)} />
         <p className="small">
           Tu docente no ve nada de lo que haces en la app. Si le envías tus datos desde «Yo → Mis datos del piloto»,
           verá tus números (días de juego, aciertos, tu resultado del reto), no tus respuestas.
@@ -145,6 +221,13 @@ export function JoinScreen({ game, titleRef }: { game: Game; titleRef: TitleRef 
             Tu docente te invitó con el código <strong className="class-code">{offer.code}</strong>. Al unirte, juegas el
             mismo reto de la clase cada semana.
           </p>
+          {offer.start && (
+            <p className="class-start">
+              {offer.start === "together"
+                ? "La clase empieza junta desde el Nivel 1."
+                : "Al unirte, haces el test de ubicación para empezar en tu nivel."}
+            </p>
+          )}
           {current && (
             <p className="small">
               Ahora estás en «{current.name}». Si te unes a esta, dejas la anterior; tu racha y tus puntos no cambian.
@@ -308,6 +391,7 @@ export function ClassRoundNote({ game, first }: { game: Game; first: boolean }) 
 export function TeacherScreen({ game, titleRef }: { game: Game; titleRef: TitleRef }) {
   const teacher = game.state.teacher;
   const [name, setName] = useState("");
+  const [start, setStart] = useState<ClassStart>("together");
   const [nameError, setNameError] = useState("");
   const [note, setNote] = useState("");
   // Las filas pegadas se guardan en este teléfono: no se pierden al ir a WhatsApp o probar el reto.
@@ -369,7 +453,7 @@ export function TeacherScreen({ game, titleRef }: { game: Game; titleRef: TitleR
               setNameError("Escribe un nombre para la clase, por ejemplo «4.º año B».");
               return;
             }
-            game.update((s) => ({ ...s, teacher: { code: newClassCode(), name: clean } }));
+            game.update((s) => ({ ...s, teacher: { code: newClassCode(), name: clean, start } }));
           }}
         >
           <label htmlFor="class-name">Nombre de la clase</label>
@@ -387,6 +471,7 @@ export function TeacherScreen({ game, titleRef }: { game: Game; titleRef: TitleR
             {nameError ||
               "Lo verán tus estudiantes y viaja en el enlace para unirse. No pongas nombres de personas ni del colegio."}
           </p>
+          <StartChoice value={start} onChange={setStart} />
           <div className="pills">
             <button type="submit">Crear la clase</button>
           </div>
@@ -397,6 +482,13 @@ export function TeacherScreen({ game, titleRef }: { game: Game; titleRef: TitleR
           <p>
             Código: <strong className="class-code big">{teacher.code}</strong>
           </p>
+          <StartChoice
+            value={validStart(teacher.start)}
+            onChange={(value) => {
+              game.update((s) => (s.teacher ? { ...s, teacher: { ...s.teacher, start: value } } : s));
+              setNote("Listo. Comparte el enlace de nuevo: quien lo abra toma la opción nueva.");
+            }}
+          />
           <p className="small">
             Comparte el enlace por el grupo de la clase o escríbelo en la pizarra. Quien no tenga el enlace puede entrar en{" "}
             <strong>{base().replace(/^https?:\/\//, "")}#unirse</strong> y escribir el código.
@@ -488,6 +580,24 @@ export function TeacherScreen({ game, titleRef }: { game: Game; titleRef: TitleR
         )}
       </section>
     </article>
+  );
+}
+
+/** El docente elige cómo empieza la clase; la opción viaja en el enlace para unirse. */
+function StartChoice({ value, onChange }: { value: ClassStart | undefined; onChange: (value: ClassStart) => void }) {
+  return (
+    <fieldset className="class-start-choice">
+      <legend>¿Cómo empieza la clase?</legend>
+      {(Object.keys(classStarts) as ClassStart[]).map((key) => (
+        <label key={key}>
+          <input type="radio" name="class-start" value={key} checked={value === key} onChange={() => onChange(key)} />
+          <span>
+            <strong>{classStarts[key].label}</strong>
+            <small>{classStarts[key].help}</small>
+          </span>
+        </label>
+      ))}
+    </fieldset>
   );
 }
 

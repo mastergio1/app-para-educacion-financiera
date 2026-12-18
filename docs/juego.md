@@ -291,4 +291,10 @@ Motivo: en la prueba del dueño, la app no decía a nadie en qué nivel estaba y
 
 **Ubicación en el CSV del piloto.** La fila exportada suma la columna `ubicacion_nivel` (formato 3) y el resumen del grupo, en la app y en `scripts/piloto-resumen.mjs`, cuenta cuántas personas quedaron en cada nivel. Ver `docs/piloto.md`.
 
-Pendiente: que el docente elija si la clase empieza junta o por test.
+**El docente elige cómo empieza la clase.** Al crear la clase (y después, en «Invita a tu clase») el docente elige entre «Todos juntos desde el Nivel 1» (opción marcada al inicio) y «Cada quien en su nivel, con el test de ubicación». La opción viaja en el enlace para unirse (`inicio=junta` o `inicio=test`), sin servidor; los enlaces anteriores no indican nada y la app se comporta como antes.
+
+- **Por test:** al unirse, el estudiante ve «Tu docente pidió que empieces con el test de ubicación» con el botón para hacerlo, y en su primer inicio el test va primero.
+- **Todos juntos:** no se ofrece el test ni la prueba para saltar niveles en el inicio ni en Aprender. Si la persona ya se había ubicado más arriba, se le ofrece «Empezar desde el Nivel 1 con mi clase»; nada se borra sin que lo toque.
+- Si el docente cambia la opción, la app le pide compartir el enlace de nuevo; quien ya estaba en la clase toma la opción nueva al abrirlo.
+
+Pruebas: `tests/aula.test.ts` (enlace y opción) y `tests/modo-aula.spec.ts` (por test, y todos juntos con alguien ya ubicado).

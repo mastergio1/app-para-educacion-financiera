@@ -42,7 +42,7 @@ El archivo no lleva nombre, correo, fechas ni respuestas concretas. Solo lleva c
 
 En el teléfono del docente, abre **`/#docente`** (también hay un enlace al final de «Mis datos del piloto»).
 
-1. **Crea la clase.** Escribe un nombre, por ejemplo «4.º año B», sin nombres de personas. La app crea un código como `AULA-7K3Q`. La clase vive solo en tu teléfono: no hay cuenta ni servidor.
+1. **Crea la clase.** Escribe un nombre, por ejemplo «4.º año B», sin nombres de personas. La app crea un código como `AULA-7K3Q`. La clase vive solo en tu teléfono: no hay cuenta ni servidor. Elige también cómo empieza: **todos juntos desde el Nivel 1** o **cada quien en su nivel, con el test de ubicación**. Puedes cambiarlo después; si lo haces, comparte el enlace de nuevo.
 2. **Invita.** Comparte el enlace por el grupo de la clase (hay un botón para WhatsApp) o escribe el código en la pizarra; quien no tenga el enlace entra en `/#unirse` y lo escribe. Abrir el enlace no une a nadie: cada estudiante confirma con «Unirme a la clase» y puede salir cuando quiera desde «Yo».
 3. **El reto de la semana.** Cada semana (de lunes a domingo) la clase tiene un reto con las mismas tarjetas para todos, en «Tu día», en «Yo → Mi clase» y en `/#reto-clase`. El primer intento de cada estudiante es el que cuenta; después puede practicar sin cambiar su resultado. Al terminar, el estudiante puede tocar «Enviar mi resultado a mi docente» y te llega por WhatsApp con su fila lista para pegar. Puedes probar el reto desde el modo docente: tu prueba no cuenta para la clase. Un teléfono pertenece a una sola clase a la vez.
 

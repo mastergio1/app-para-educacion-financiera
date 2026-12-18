@@ -12,9 +12,33 @@ import { accuracyRange } from "./metrics.ts";
 
 export const classRoutes = { join: "#unirse", teacher: "#docente", round: "#reto-clase", pilot: "#yo/piloto" } as const;
 
+/**
+ * Cómo empieza la clase, lo elige el docente: todos juntos desde el Nivel 1, o cada
+ * estudiante en su nivel tras el test de ubicación. Viaja en el enlace para unirse.
+ */
+export type ClassStart = "together" | "test";
+export const classStarts: Record<ClassStart, { label: string; help: string; param: string }> = {
+  together: {
+    label: "Todos juntos desde el Nivel 1",
+    help: "Siguen la ruta en orden, al ritmo de tus clases. No se les ofrece el test de ubicación.",
+    param: "junta",
+  },
+  test: {
+    label: "Cada quien en su nivel, con el test de ubicación",
+    help: "Al unirse, cada estudiante hace el test y empieza donde le corresponde.",
+    param: "test",
+  },
+};
+const startOfParam = (raw: string | null): ClassStart | undefined =>
+  raw === classStarts.together.param ? "together" : raw === classStarts.test.param ? "test" : undefined;
+export const validStart = (raw: unknown): ClassStart | undefined =>
+  raw === "together" || raw === "test" ? raw : undefined;
+
 export interface ClassInfo {
   code: string;
   name: string;
+  /** Sin dato (enlaces anteriores), la clase no indica cómo empezar. */
+  start?: ClassStart;
 }
 
 /** Sin letras que se confunden (0/O, 1/I/L): se puede dictar o escribir en la pizarra. */
@@ -46,6 +70,7 @@ export function normalizeCode(raw: string) {
 /** Enlace para unirse: lleva el código y el nombre; abrirlo no une a nadie sin confirmar. */
 export function joinLink(base: string, info: ClassInfo) {
   const params = new URLSearchParams({ aula: info.code, clase: info.name });
+  if (info.start) params.set("inicio", classStarts[info.start].param);
   return `${base}?${params}#unirse`;
 }
 
@@ -54,7 +79,14 @@ export function parseJoin(search: string): ClassInfo | null {
   const code = normalizeCode(params.get("aula") ?? "");
   if (!code) return null;
   // Sin nombre, la pantalla muestra el código («Unirte a la clase AULA-7K3Q»).
-  return { code, name: cleanClassName(params.get("clase") ?? "") };
+  const start = startOfParam(params.get("inicio"));
+  return { code, name: cleanClassName(params.get("clase") ?? ""), ...(start ? { start } : {}) };
+}
+
+/** Cómo empieza la clase a la que se unió este teléfono (nunca la propia del docente). */
+export function classStart(state: GameState): ClassStart | null {
+  if (!state.classroom || isOwnClass(state)) return null;
+  return validStart(state.classroom.start) ?? null;
 }
 
 /** El reto de clase cambia cada semana, pero es igual para toda la clase. */

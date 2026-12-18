@@ -14,10 +14,13 @@ export function RoutePage({
   marks,
   available,
   titleRef,
+  together = false,
 }: {
   marks: Marks;
   available: Entry[];
   titleRef: RefObject<HTMLHeadingElement | null>;
+  /** La clase va junta desde el Nivel 1 (lo eligió el docente): no se ofrece saltar niveles. */
+  together?: boolean;
 }) {
   const placement = usePlacement();
   const current = currentLevel(marks, available, placement?.level ?? null);
@@ -59,6 +62,8 @@ export function RoutePage({
             </>
           )}
         </p>
+      ) : together ? (
+        <p className="route-placement">Tu clase va junta desde el Nivel 1, en el orden de la ruta.</p>
       ) : (
         <p className="route-placement">
           ¿Ya sabes algo de finanzas? <a href={placementRoute}>Haz el test de ubicación</a> y salta lo que ya dominas.
@@ -97,7 +102,7 @@ export function RoutePage({
                 </span>
               </summary>
               <p className="level-promise">{level.promise}</p>
-              {here && !done && !pillar && level.number < levels.length && <LevelSkipLink level={level.number} />}
+              {here && !done && !pillar && !together && level.number < levels.length && <LevelSkipLink level={level.number} />}
               <ol>
                 {modules.map((id) => {
                   const entry = entryOf(id);

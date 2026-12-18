@@ -110,3 +110,53 @@ test("sin clase, el reto de clase pide unirse con un código", async ({ page }) 
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Unirte a la clase AULA-7K3Q");
   await expect(page.locator(".class-code")).toHaveText("AULA-7K3Q");
 });
+
+test("el docente elige que cada quien empiece por el test, y el estudiante lo ve al unirse", async ({ browser }) => {
+  const phone = { viewport: { width: 390, height: 844 }, isMobile: true, baseURL: "http://127.0.0.1:4173" };
+  const teacher = await (await browser.newContext(phone)).newPage();
+  await teacher.goto("/?hoy=2026-12-15#docente");
+  const choice = teacher.getByRole("group", { name: "¿Cómo empieza la clase?" });
+  await expect(choice.getByRole("radio", { name: /Todos juntos desde el Nivel 1/ })).toBeChecked();
+  await choice.getByRole("radio", { name: /Cada quien en su nivel/ }).check();
+  await teacher.getByLabel("Nombre de la clase").fill("5.º A");
+  await teacher.getByRole("button", { name: "Crear la clase" }).click();
+  const link = (await teacher.locator(".class-link").textContent())!;
+  expect(link).toContain("inicio=test");
+
+  const student = await (await browser.newContext(phone)).newPage();
+  await student.goto(`/${new URL(link).search}&hoy=2026-12-15#unirse`);
+  await expect(student.locator("main")).toContainText("Al unirte, haces el test de ubicación");
+  await student.getByRole("button", { name: "Unirme a la clase" }).click();
+  await expect(student.locator("main")).toContainText("Tu docente pidió que empieces con el test de ubicación");
+  // En el inicio, el test va primero.
+  await student.goto("/?hoy=2026-12-15");
+  await expect(student.locator(".today-main")).toContainText("Tu docente pidió: test de ubicación");
+  await student.locator(".today-main").click();
+  await expect(student.getByRole("heading", { level: 1 })).toHaveText("¿Por qué nivel empiezas?");
+
+  // Si el docente cambia a «todos juntos», el enlace cambia y el estudiante lo toma al abrirlo.
+  await teacher.getByRole("group", { name: "¿Cómo empieza la clase?" }).getByRole("radio", { name: /Todos juntos/ }).check();
+  await expect(teacher.locator("main")).toContainText("Comparte el enlace de nuevo");
+  const newLink = (await teacher.locator(".class-link").textContent())!;
+  expect(newLink).toContain("inicio=junta");
+  await student.goto(`/${new URL(newLink).search}&hoy=2026-12-15#unirse`);
+  await expect(student.locator("main")).toContainText("Tu clase empieza junta desde el Nivel 1");
+});
+
+test("con la clase junta, quien ya se ubicó más arriba puede volver al Nivel 1 y Aprender no ofrece saltar", async ({ page }) => {
+  await page.goto("/?hoy=2026-12-15");
+  await page.evaluate(() => {
+    localStorage.setItem("rubicon:ubicacion:v1", JSON.stringify({ version: 1, date: "2026-12-14", level: 3, skipped: [1, 2], byLevel: {}, start: null }));
+  });
+  await page.goto("/?aula=AULA-7K3Q&clase=4B&inicio=junta&hoy=2026-12-15#unirse");
+  await page.getByRole("button", { name: "Unirme a la clase" }).click();
+  await expect(page.locator("main")).toContainText("El test te había ubicado en el Nivel 3");
+  await page.getByRole("button", { name: "Empezar desde el Nivel 1 con mi clase" }).click();
+  expect(await page.evaluate(() => localStorage.getItem("rubicon:ubicacion:v1"))).toBeNull();
+  await expect(page.locator("main")).toContainText("Tu clase empieza junta desde el Nivel 1");
+  await page.goto("/?hoy=2026-12-15#ruta");
+  await expect(page.locator(".route-page .dek")).toContainText("Nivel 1 · Mi dinero hoy");
+  await expect(page.locator("main")).toContainText("Tu clase va junta desde el Nivel 1");
+  await expect(page.getByRole("link", { name: /Haz la prueba y salta/ })).toHaveCount(0);
+  await expect(page.getByRole("link", { name: "Haz el test de ubicación" })).toHaveCount(0);
+});

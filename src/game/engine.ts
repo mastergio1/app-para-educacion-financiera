@@ -158,9 +158,9 @@ export interface GameState {
   /** Código anónimo al azar para el piloto: evita contar dos veces la misma fila exportada. */
   pilotCode: string | null;
   /** Clase a la que se unió (modo aula): código y nombre que puso el docente. */
-  classroom: { code: string; name: string; joined: string } | null;
-  /** Clase que este teléfono creó como docente. */
-  teacher: { code: string; name: string } | null;
+  classroom: { code: string; name: string; joined: string; start?: "together" | "test" } | null;
+  /** Clase que este teléfono creó como docente, con cómo empieza (todos juntos o por test). */
+  teacher: { code: string; name: string; start?: "together" | "test" } | null;
   /** Primer intento del reto de clase de la semana (lunes): es el que cuenta para el grupo. */
   classWeek: { code: string; week: string; right: number; total: number } | null;
 }

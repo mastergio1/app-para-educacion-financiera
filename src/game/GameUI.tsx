@@ -63,7 +63,7 @@ import { appVersion, sendReport } from "../report.ts";
 import { CommunityCard } from "./Community.tsx";
 import { communityEnabled } from "./communityApi.ts";
 import { accuracyRange, exportCsv, minAsked, newPilotCode, pilotMetrics } from "./metrics.ts";
-import { classFormat, classResult, classRoundKey, classRoutes, isOwnClass } from "./classroom.ts";
+import { classFormat, classResult, classRoundKey, classRoutes, classStart, isOwnClass } from "./classroom.ts";
 import { ClassRoundNote, MyClass } from "./Classroom.tsx";
 import type { Returned } from "./metrics.ts";
 import type { Game, Toast } from "./useGame.ts";
@@ -240,30 +240,49 @@ export function TodayCard({ game, marks, available }: { game: Game; marks: Marks
       <span aria-hidden="true">→</span>
     </a>
   );
-  if (firstVisit)
+  if (firstVisit) {
+    // El docente decide cómo empieza su clase: por el test, o todos juntos desde el Nivel 1.
+    const start = classStart(state);
+    const byTest = start === "test" && !placement;
+    const introLink = (
+      <a className={`${byTest ? "today-next" : "today-main"} first-lesson-link`} href={gameRoutes.intro}>
+        <span className="big-icon" aria-hidden="true">👋</span>
+        <span>
+          <strong>Empieza aquí: ¿Dónde está mi dinero?</strong>
+          <small>Empiezo desde cero · tu primera lección · 4 minutos</small>
+        </span>
+        <span aria-hidden="true">→</span>
+      </a>
+    );
+    const testLink = (
+      <a className={`${byTest ? "today-main" : "today-next"} placement-link`} href={placementRoute}>
+        <span className="big-icon" aria-hidden="true">🧭</span>
+        <span>
+          <strong>{byTest ? "Tu docente pidió: test de ubicación" : "Ya sé algo: test de ubicación"}</strong>
+          <small>Unas preguntas y te decimos tu nivel · 5 minutos</small>
+        </span>
+        <span aria-hidden="true">→</span>
+      </a>
+    );
     return (
       <section className="today" aria-labelledby="today-title">
         <p className="eyebrow">
           <i /> BIENVENIDA
         </p>
         <h1 id="today-title">¿Por dónde empiezas?</h1>
+        {start === "together" && <p className="class-start">Tu clase empieza junta desde el Nivel 1.</p>}
         <div className="today-actions">
-          <a className="today-main first-lesson-link" href={gameRoutes.intro}>
-            <span className="big-icon" aria-hidden="true">👋</span>
-            <span>
-              <strong>Empieza aquí: ¿Dónde está mi dinero?</strong>
-              <small>Empiezo desde cero · tu primera lección · 4 minutos</small>
-            </span>
-            <span aria-hidden="true">→</span>
-          </a>
-          <a className="today-next placement-link" href={placementRoute}>
-            <span className="big-icon" aria-hidden="true">🧭</span>
-            <span>
-              <strong>Ya sé algo: test de ubicación</strong>
-              <small>Unas preguntas y te decimos tu nivel · 5 minutos</small>
-            </span>
-            <span aria-hidden="true">→</span>
-          </a>
+          {byTest ? (
+            <>
+              {testLink}
+              {introLink}
+            </>
+          ) : (
+            <>
+              {introLink}
+              {start !== "together" && testLink}
+            </>
+          )}
           {classCard}
         </div>
         <p className="small today-explore">
@@ -272,6 +291,7 @@ export function TodayCard({ game, marks, available }: { game: Game; marks: Marks
         </p>
       </section>
     );
+  }
   const steps = upcomingSteps(game, marks, available, next, day);
   const progress = next ? courseProgress(next, marks) : null;
   // Una sola tarjeta de contexto a la vez, en este orden.

@@ -1,3 +1,4 @@
+import { classStart } from "./game/classroom";
 import { useCaseEvidence, evidenceChecks } from "./curriculum/CaseEvidence";
 import { useEffect, useRef, useState } from "react";
 import type { FormEvent } from "react";
@@ -682,7 +683,12 @@ function App() {
               </button>
             )}
             {screen === "route" && (
-              <RoutePage marks={milestones} available={availableModules} titleRef={titleRef} />
+              <RoutePage
+                marks={milestones}
+                available={availableModules}
+                titleRef={titleRef}
+                together={classStart(game.state) === "together"}
+              />
             )}
             {screen === "placement" && (
               <PlacementScreen game={game} marks={milestones} available={availableModules} titleRef={titleRef} />
