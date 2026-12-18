@@ -7,6 +7,8 @@ import { levels } from "./levels.ts";
  * Pasa el nivel con 3 de 4; con 2 fallos el nivel se cierra sin hacer las demás.
  * «No lo sé» cuenta como fallo y no se corrige pregunta a pregunta.
  * El test nunca escribe marcas de lección, diagnóstico ni dominio.
+ * Hay dos juegos de preguntas equivalentes (mismos módulos y dificultad): al repetir el
+ * test se alterna, para que nadie se ubique solo por recordar las respuestas.
  */
 export const dontKnow = "No lo sé";
 export interface PlacementQuestion {
@@ -16,7 +18,7 @@ export interface PlacementQuestion {
 }
 const item = (level: number, module: string, question: Question): PlacementQuestion => ({ level, module, question });
 
-export const placementBank: PlacementQuestion[] = [
+const bankA: PlacementQuestion[] = [
   item(1, "saldos", q(
     "Tienes Bs 600 y US$10. La tasa del caso es Bs 50 por dólar. ¿Cuánto tienes en total, en dólares?",
     "US$22",
@@ -139,6 +141,140 @@ export const placementBank: PlacementQuestion[] = [
   )),
 ];
 
+/** Segundo juego: los mismos módulos, en el mismo orden, con otros casos. */
+const bankB: PlacementQuestion[] = [
+  item(1, "saldos", q(
+    "Tienes US$8 en efectivo y Bs 1.000 en la cuenta. La tasa del caso es Bs 50 por dólar. ¿Cuánto tienes en total, en dólares?",
+    "US$28",
+    ["US$1.008", "US$20"],
+    "Convierte los bolívares a dólares antes de sumar.",
+  )),
+  item(1, "compromisos", q(
+    "Cobras US$120 el viernes. Ya vencen la luz (US$25), el teléfono (US$15) y la cuota del colegio (US$70). Unos audífonos de US$20 son un antojo. ¿Qué haces con el cobro?",
+    "Pago lo necesario: quedan US$10 y los audífonos esperan",
+    ["Compro los audífonos: todavía quedan US$100", "Guardo los US$120 hasta que llegue el último aviso"],
+    "Primero lo que ya tiene dueño; después lo opcional.",
+  )),
+  item(1, "presupuesto-mensual", q(
+    "Luis fijó US$40 al mes para comer fuera de casa. A mitad de mes ya gastó US$28. ¿Cuánto puede gastar por semana en las dos semanas que quedan sin pasarse?",
+    "US$6",
+    ["US$14", "US$20"],
+    "Resta lo gastado del límite y reparte lo que queda.",
+  )),
+  item(1, "pagos-seguros", q(
+    "Te llega un mensaje con el logo de tu banco: «Tu cuenta se bloquea hoy. Entra a este enlace y confirma tu clave». ¿Qué haces?",
+    "No toco el enlace y entro al banco por la app o la dirección que ya uso",
+    ["Entro rápido para que no me bloqueen la cuenta", "Respondo el mensaje para preguntar si es real"],
+    "La prisa y el enlace son señales de estafa.",
+  )),
+  item(2, "ahorro", q(
+    "Quieres una bicicleta de US$90. Ya tienes US$30 y apartas US$12 cada dos semanas. ¿En cuántas semanas llegas?",
+    "10 semanas",
+    ["5 semanas", "8 semanas"],
+    "Cuenta cuántos aportes faltan y cada cuánto llegan.",
+  )),
+  item(2, "imprevistos", q(
+    "Tienes Bs 2.000 apartados, pero Bs 800 ya son para la cuota que pagas mañana. Hoy se rompe el teléfono y arreglarlo cuesta Bs 1.400. ¿Cuánto te falta hoy?",
+    "Bs 200",
+    ["Nada, porque tienes Bs 2.000", "Bs 1.400"],
+    "Cuenta solo lo que no tiene otro destino.",
+  )),
+  item(2, "monedas", q(
+    "Un kilo de arroz costaba Bs 40 y ahora cuesta Bs 50. Tu mesada sigue en Bs 400. ¿Cuántos kilos menos puedes comprar con ella?",
+    "2 kilos menos",
+    ["10 kilos menos", "Ninguno: la mesada es la misma"],
+    "Compara cuántos kilos compras antes y ahora.",
+  )),
+  item(2, "disciplina", q(
+    "Marco vende postres. Esta semana cobró US$150, pero US$60 son los ingredientes del próximo pedido. Quiere ahorrar el 10 % de lo que de verdad ganó. ¿Cuánto aparta?",
+    "US$9",
+    ["US$15", "US$6"],
+    "Primero separa lo que no es ganancia.",
+  )),
+  item(3, "tiempo-dinero", q(
+    "Te ofrecen US$100 hoy o US$100 dentro de un año. Puedes guardar el dinero al 6 % anual sin riesgo. ¿Qué conviene?",
+    "Hoy: en un año tendría US$106",
+    ["Da igual: son los mismos US$100", "Dentro de un año, así no lo gasto"],
+    "El dinero de hoy puede crecer.",
+  )),
+  item(3, "deudas", q(
+    "Un celular cuesta US$300 al contado o 12 cuotas de US$30. ¿Cuánto pagas de más si eliges las cuotas?",
+    "US$60",
+    ["US$30", "Nada: es el mismo celular"],
+    "Suma todas las cuotas y compara.",
+  )),
+  item(3, "comisiones", q(
+    "Depositas US$100 ficticios por un año. La cuenta A rinde 5 % sin comisión. La cuenta B rinde 7 % y cobra US$3 fijos al año. ¿Cuál deja más?",
+    "A: deja US$5 contra US$4",
+    ["B, porque rinde más", "Dejan lo mismo"],
+    "Compara lo que queda después de la comisión.",
+  )),
+  item(3, "patrimonio", q(
+    "Tienes bienes por US$200 y deudas por US$50. Pides prestados US$30 y los guardas en efectivo. ¿Qué pasa con tu patrimonio?",
+    "Sigue en US$150",
+    ["Sube a US$180", "Baja a US$120"],
+    "Sube lo que tienes y sube lo que debes.",
+  )),
+  item(4, "instrumentos", q(
+    "Compras una acción de una panadería. ¿Qué tienes?",
+    "Una pequeña parte de la empresa: gano o pierdo con ella",
+    ["Un préstamo que la panadería me devuelve con interés", "Un depósito con el monto garantizado"],
+    "Una acción es propiedad, no deuda.",
+  )),
+  item(4, "fondos", q(
+    "Un fondo reparte tu dinero en partes iguales entre 100 empresas. Una quiebra y sus acciones pierden todo su valor; las demás no cambian. ¿Cuánto baja tu inversión?",
+    "1 %",
+    ["100 %", "10 %"],
+    "Cada empresa pesa una parte pequeña.",
+  )),
+  item(4, "economia", q(
+    "En un año los precios subieron 10 % y tu sueldo subió 4 %. ¿Qué pasó con lo que puedes comprar con tu sueldo?",
+    "Bajó: el sueldo creció menos que los precios",
+    ["Subió, porque el sueldo aumentó", "Quedó igual"],
+    "Compara la subida del sueldo con la de los precios.",
+  )),
+  item(4, "noticias", q(
+    "Un titular dice «Las ventas se dispararon 300 %». El registro muestra que pasaron de 2 a 8 unidades. ¿Qué te dice ese dato?",
+    "Que el porcentaje es grande porque se parte de muy poco",
+    ["Que es un gran negocio, porque 300 % es mucho", "Que el titular es falso, porque el cálculo está mal"],
+    "Un porcentaje grande puede venir de números pequeños.",
+  )),
+  item(5, "decision", q(
+    "Tienes US$200 para una matrícula que pagas en dos meses. Te ofrecen una inversión que «podría duplicarse», puede perder valor y no permite retirar el dinero durante un año. ¿Qué haces?",
+    "No la tomo: necesito ese dinero antes y no puedo arriesgarlo",
+    ["La tomo: si se duplica pago la matrícula y sobra", "Invierto la mitad para equilibrar"],
+    "Primero el plazo y el uso del dinero.",
+  )),
+  item(5, "empresa", q(
+    "Un puesto de jugos vende Bs 900 al día. Cada jugo se vende a Bs 10 y la fruta de cada uno cuesta Bs 6. ¿Cuánto queda al día después de pagar la fruta?",
+    "Bs 360",
+    ["Bs 900", "Bs 540"],
+    "Ingreso menos el costo de lo vendido.",
+  )),
+  item(5, "sesgos", q(
+    "Ana ve en redes a diez personas que ganaron con una moneda digital. ¿Qué la ayuda a juzgar mejor?",
+    "Preguntar cuántos perdieron y no lo publicaron",
+    ["Seguir a más personas que ganaron", "Entrar ya, antes de que suba más"],
+    "Solo ves a quienes ganaron.",
+  )),
+  item(5, "cartera", q(
+    "Tu cartera tiene US$80 en acciones y US$20 en efectivo. Las acciones suben a US$120 y no haces nada. ¿Qué parte de la cartera está ahora en acciones?",
+    "Cerca del 86 %",
+    ["Sigue en 80 %", "100 %"],
+    "Divide las acciones entre el total nuevo.",
+  )),
+];
+
+/** Los dos juegos de preguntas; el primero es el de la primera vez. */
+export const placementBanks = [bankA, bankB] as const;
+export const placementBank = bankA;
+export type PlacementSet = 0 | 1;
+/** El juego que toca: el primero la primera vez; al repetir, el otro. */
+export function nextSet(previous: { set?: number } | null): PlacementSet {
+  if (!previous) return 0;
+  return previous.set === 1 ? 0 : 1;
+}
+
 export const passMark = 3;
 export const perLevel = 4;
 
@@ -154,11 +290,11 @@ export interface PlacementStep {
 }
 
 /** Recorre las respuestas dadas y decide la siguiente pregunta o el final. */
-export function step(answers: Answers): PlacementStep {
+export function step(answers: Answers, set: PlacementSet = 0): PlacementStep {
   const byLevel: Record<number, [number, number]> = {};
   let i = 0;
   for (const level of levels) {
-    const bank = placementBank.filter((p) => p.level === level.number);
+    const bank = placementBanks[set].filter((p) => p.level === level.number);
     let right = 0;
     let asked = 0;
     for (const question of bank) {
@@ -191,11 +327,13 @@ export interface PlacementResult {
   byLevel: Record<number, [number, number]>;
   /** Módulo sugerido para empezar dentro del nivel, si alguno falló. */
   start: string | null;
+  /** Juego de preguntas usado (0 o 1); los resultados antiguos no lo traen. */
+  set?: PlacementSet;
 }
 
 /** Resultado final a partir de las respuestas dadas, en el orden en que se hicieron. */
-export function result(answers: Answers, date: string): PlacementResult {
-  const { byLevel } = step(answers);
+export function result(answers: Answers, date: string, set: PlacementSet = 0): PlacementResult {
+  const { byLevel } = step(answers, set);
   const skipped = levels.map((l) => l.number).filter((n) => (byLevel[n]?.[0] ?? 0) >= passMark);
   let level = 1;
   while (skipped.includes(level) && level < levels.length) level++;
@@ -204,13 +342,13 @@ export function result(answers: Answers, date: string): PlacementResult {
   let i = 0;
   for (const l of levels) {
     const asked = byLevel[l.number]?.[1] ?? 0;
-    const bank = placementBank.filter((p) => p.level === l.number).slice(0, asked);
+    const bank = placementBanks[set].filter((p) => p.level === l.number).slice(0, asked);
     for (const p of bank) {
       if (l.number === level && start === null && !answers[i]) start = p.module;
       i++;
     }
   }
-  return { version: 1, date, level, skipped: skipped.filter((n) => n < level), byLevel, start };
+  return { version: 1, date, level, skipped: skipped.filter((n) => n < level), byLevel, start, set };
 }
 
 export const placementKey = "rubicon:ubicacion:v1";
@@ -228,6 +366,7 @@ export function parsePlacement(raw: string | null): PlacementResult | null {
       skipped: Array.isArray(data.skipped) ? data.skipped.filter((n) => typeof n === "number" && n < data.level!) : [],
       byLevel: data.byLevel && typeof data.byLevel === "object" ? data.byLevel : {},
       start: typeof data.start === "string" && modules.has(data.start) ? data.start : null,
+      set: data.set === 1 ? 1 : 0,
     };
   } catch {
     return null;

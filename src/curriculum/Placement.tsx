@@ -6,6 +6,7 @@ import { levels, recommended, placeLabel } from "./levels.ts";
 import type { Entry } from "./catalog.ts";
 import {
   dontKnow,
+  nextSet,
   placementEvent,
   placementKey,
   readPlacement,
@@ -13,7 +14,7 @@ import {
   savePlacement,
   step as placementStep,
 } from "./placement.ts";
-import type { Answers, PlacementResult } from "./placement.ts";
+import type { Answers, PlacementResult, PlacementSet } from "./placement.ts";
 import { today } from "../game/useGame.ts";
 import type { Game } from "../game/useGame.ts";
 
@@ -55,8 +56,10 @@ export function PlacementScreen({
   const [started, setStarted] = useState(false);
   const [answers, setAnswers] = useState<Answers>([]);
   const [final, setFinal] = useState<PlacementResult | null>(null);
+  // Al repetir el test toca el otro juego de preguntas.
+  const [set, setSet] = useState<PlacementSet>(() => nextSet(readPlacement()));
   const awarded = useRef(false);
-  const current = placementStep(answers);
+  const current = placementStep(answers, set);
   const asked = answers.length;
 
   useEffect(() => {
@@ -67,8 +70,8 @@ export function PlacementScreen({
   function answer(right: boolean) {
     const next = [...answers, right];
     setAnswers(next);
-    if (placementStep(next).done) {
-      const outcome = placementResult(next, today());
+    if (placementStep(next, set).done) {
+      const outcome = placementResult(next, today(), set);
       savePlacement(outcome);
       setFinal(outcome);
       if (!awarded.current) {
@@ -80,6 +83,7 @@ export function PlacementScreen({
   }
 
   function restart() {
+    setSet(nextSet(final));
     setAnswers([]);
     setFinal(null);
     setStarted(true);
@@ -118,7 +122,7 @@ export function PlacementScreen({
           <a href={routeRoute}>Ver mi ruta completa</a>
         </p>
         <p className="small">
-          Esto es una sugerencia: todos los módulos siguen abiertos. Puedes repetir el test cuando quieras.{" "}
+          Esto es una sugerencia: todos los módulos siguen abiertos. Puedes repetir el test cuando quieras, con otras preguntas.{" "}
           <button type="button" className="textbtn" onClick={restart}>
             Repetir el test
           </button>
@@ -145,7 +149,7 @@ export function PlacementScreen({
         <ul className="placement-rules">
           <li>Elige «No lo sé» si no estás seguro: así te ubicamos mejor.</li>
           <li>No hay tiempo límite y no ves la corrección en cada pregunta.</li>
-          <li>No da ni quita puntos y puedes repetirlo cuando quieras.</li>
+          <li>No da ni quita puntos. Puedes repetirlo cuando quieras y verás otras preguntas.</li>
         </ul>
         <button type="button" className="primary" onClick={() => setStarted(true)}>
           Empezar el test <span aria-hidden="true">→</span>

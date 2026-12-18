@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { catalog } from "../src/curriculum/catalog.ts";
 import { currentLevel, levels, recommended, allowedModules, placeLabel } from "../src/curriculum/levels.ts";
-import { parsePlacement, placementBank, result, step } from "../src/curriculum/placement.ts";
+import { nextSet, parsePlacement, placementBanks, result, step } from "../src/curriculum/placement.ts";
 
 const published = catalog.filter((e) => e.status === "beta");
 const done = (...ids: string[]) =>
@@ -20,8 +20,8 @@ test("los cinco niveles reparten los 24 módulos sin repetir ni dejar ninguno", 
   }
 });
 
-test("el banco del test tiene cuatro preguntas por nivel, cada una de un módulo de ese nivel", () => {
-  for (const level of levels) {
+test("cada juego del test tiene cuatro preguntas por nivel, cada una de un módulo de ese nivel", () => {
+  for (const level of levels) for (const placementBank of placementBanks) {
     const bank = placementBank.filter((p) => p.level === level.number);
     assert.equal(bank.length, 4);
     for (const p of bank) {
@@ -30,6 +30,27 @@ test("el banco del test tiene cuatro preguntas por nivel, cada una de un módulo
       assert.ok(!p.question.alternatives.includes(p.question.correct[0]));
     }
   }
+});
+
+test("los dos juegos miden los mismos módulos en el mismo orden, con preguntas distintas", () => {
+  const [a, b] = placementBanks;
+  assert.deepEqual(b.map((p) => [p.level, p.module]), a.map((p) => [p.level, p.module]));
+  for (let i = 0; i < a.length; i++) assert.notEqual(b[i].question.prompt, a[i].question.prompt);
+  assert.equal(new Set(b.map((p) => p.question.prompt)).size, b.length);
+});
+
+test("la primera vez toca el primer juego y al repetir se alterna", () => {
+  assert.equal(nextSet(null), 0);
+  assert.equal(nextSet({ set: 0 }), 1);
+  assert.equal(nextSet({ set: 1 }), 0);
+  // Un resultado guardado antes de existir el segundo juego cuenta como el primero.
+  assert.equal(nextSet(parsePlacement(JSON.stringify({ version: 1, level: 2 }))), 1);
+  assert.equal(step([], 1).next?.question.prompt, placementBanks[1][0].question.prompt);
+  const r = result([true, true, true, false, false], "2026-12-18", 1);
+  assert.equal(r.set, 1);
+  assert.equal(r.level, 2);
+  assert.equal(r.start, "ahorro");
+  assert.equal(parsePlacement(JSON.stringify(r))?.set, 1);
 });
 
 test("el test empieza por el nivel 1 y corta con dos fallos", () => {

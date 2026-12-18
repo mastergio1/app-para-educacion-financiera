@@ -68,6 +68,25 @@ test("el test de ubicación sugiere un nivel y el inicio muestra la siguiente le
   await expect(page.locator(".route-page .dek")).toContainText("Nivel 1 · Mi dinero hoy");
 });
 
+test("al repetir el test de ubicación salen otras preguntas", async ({ page }) => {
+  await page.goto("/?hoy=2026-12-14#ubicacion");
+  await page.getByRole("button", { name: "Empezar el test" }).click();
+  await expect(page.locator(".placement-question")).toContainText("Tienes 600 pesos y US$10");
+  for (let i = 0; i < 2; i++) await page.getByRole("button", { name: "No lo sé" }).click();
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Empiezas en el Nivel 1: Mi dinero hoy");
+  await page.getByRole("button", { name: "Repetir el test" }).click();
+  await expect(page.locator(".placement-question")).toContainText("Tienes US$8 en efectivo");
+  // Acierta el nivel 1 del segundo juego y no sabe el nivel 2.
+  for (const answer of ["US$28", "Pago lo necesario: quedan US$10 y los audífonos esperan", "US$6"])
+    await page.getByRole("button", { name: answer, exact: true }).click();
+  for (let i = 0; i < 2; i++) await page.getByRole("button", { name: "No lo sé" }).click();
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Empiezas en el Nivel 2: Ahorro sin sustos");
+  // La tercera vez vuelve el primer juego, también tras recargar.
+  await page.reload();
+  await page.getByRole("button", { name: "Empezar el test" }).click();
+  await expect(page.locator(".placement-question")).toContainText("Tienes 600 pesos y US$10");
+});
+
 test("el reto del día suma puntos, enciende la racha y otorga el primer logro", async ({ page }) => {
   await page.goto("/?hoy=2026-12-14");
   // La personalización aparece después de la primera actividad, no antes.

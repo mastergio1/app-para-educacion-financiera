@@ -285,4 +285,6 @@ Motivo: en la prueba del dueño, la app no decía a nadie en qué nivel estaba y
 - El nivel de puntos pasa a llamarse **rango** («Rango 1: Curioso»), para no confundirlo con el nivel del temario.
 - El reto del día alcanza hasta el nivel ubicado (`reachOf`), sin cambiar el formato de los duelos.
 
-Pendiente: prueba para saltar un nivel desde la Ruta, segundo juego de preguntas, columna `ubicacion_nivel` en el CSV del piloto, y que el docente elija si la clase empieza junta o por test.
+**Segundo juego de preguntas.** El test tiene dos juegos equivalentes de 20 preguntas: los mismos módulos, en el mismo orden y con dificultad parecida, pero con otros casos y otras cifras. La primera vez toca el primero; cada vez que se repite, se alterna, también después de recargar o en otro día. Así nadie se ubica solo por recordar las respuestas. El resultado guarda qué juego se usó (`set`); los resultados guardados antes cuentan como el primero. Los textos de la pantalla avisan que al repetir salen otras preguntas. Pruebas: `tests/niveles.test.ts` (ambos juegos, alternancia) y `tests/juego.spec.ts` («al repetir el test de ubicación salen otras preguntas»).
+
+Pendiente: prueba para saltar un nivel desde la Ruta, columna `ubicacion_nivel` en el CSV del piloto, y que el docente elija si la clase empieza junta o por test.
