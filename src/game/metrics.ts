@@ -113,16 +113,21 @@ export const csvColumns = [
   "retos_de_clase",
   "reto_clase",
   "reto_clase_total",
+  "ubicacion_nivel",
 ] as const;
 
 /** Versión del formato exportado: súbela si cambian las columnas. */
-export const exportFormat = 2;
+export const exportFormat = 3;
 
 const cell = (value: boolean | number | string | null) =>
   value === null ? "" : typeof value === "boolean" ? (value ? "1" : "0") : String(value);
 
-/** Una fila anónima: sin fechas, sin nombres, sin respuestas concretas. */
-export function exportRow(state: GameState, today: string) {
+/**
+ * Una fila anónima: sin fechas, sin nombres, sin respuestas concretas.
+ * placedLevel es el nivel donde quedó por el test de ubicación (o por saltar niveles),
+ * que se guarda aparte del juego; vacío si nunca hizo el test.
+ */
+export function exportRow(state: GameState, today: string, placedLevel: number | null = null) {
   const m = pilotMetrics(state, today);
   const thisWeek = classResult(state, today);
   return {
@@ -151,11 +156,12 @@ export function exportRow(state: GameState, today: string) {
     // Solo el reto de clase de esta semana: es el que el docente compara con el resto del grupo.
     reto_clase: thisWeek ? thisWeek.right : null,
     reto_clase_total: thisWeek ? thisWeek.total : null,
+    ubicacion_nivel: placedLevel,
   } satisfies Record<(typeof csvColumns)[number], boolean | number | string | null>;
 }
 
-export function exportCsv(state: GameState, today: string) {
-  const row = exportRow(state, today);
+export function exportCsv(state: GameState, today: string, placedLevel: number | null = null) {
+  const row = exportRow(state, today, placedLevel);
   return `${csvColumns.join(",")}\n${csvColumns.map((k) => cell(row[k])).join(",")}\n`;
 }
 

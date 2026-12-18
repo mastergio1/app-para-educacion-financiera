@@ -30,11 +30,13 @@ Dos métricas de la propuesta no se miden en el teléfono:
 **Copiar mis datos** o **Descargar archivo** produce una sola fila CSV:
 
 ```
-formato,codigo,aula,pais,meta,dias_desde_inicio,primera_leccion,volvio_d1,volvio_d7,volvio_d30,dias_activos,mejor_racha,racha_7,preguntas,aciertos_primer_intento,protectores_usados,dias_descanso,siguio_tras_protector,lecciones,retos_del_dia,repasos_rescatados,retos_de_clase,reto_clase,reto_clase_total
-1,R-7K3Q,AULA-4F9M,ve,2,12,1,1,1,,8,6,0,64,47,1,0,,3,7,2,2,4,5
+formato,codigo,aula,pais,meta,dias_desde_inicio,primera_leccion,volvio_d1,volvio_d7,volvio_d30,dias_activos,mejor_racha,racha_7,preguntas,aciertos_primer_intento,protectores_usados,dias_descanso,siguio_tras_protector,lecciones,retos_del_dia,repasos_rescatados,retos_de_clase,reto_clase,reto_clase_total,ubicacion_nivel
+3,R-7K3Q,AULA-4F9M,ve,2,12,1,1,1,,8,6,0,64,47,1,0,,3,7,2,2,4,5,2
 ```
 
 El archivo no lleva nombre, correo, fechas ni respuestas concretas. Solo lleva conteos, días contados desde el primer día de uso, el código al azar, el código de la clase (`aula`, si se unió a una), el país elegido y `meta`, que es la meta diaria elegida (1, 2 o 3 actividades al día), no la meta del piloto. Si el archivo llega por mensaje, quien lo recibe sabe de quién es: para un análisis anónimo, que una persona del grupo junte los archivos y entregue solo el resumen. En las celdas de sí o no, `1` es sí, `0` es no y la celda vacía significa que todavía es pronto.
+
+`ubicacion_nivel` es el nivel (1 a 5) donde quedó la persona por el test de ubicación o por las pruebas para saltar un nivel; vacío si nunca hizo el test. El resumen del grupo lo cuenta por nivel («Ubicación por test: Nivel 1: 3 · Nivel 2: 1 · sin test: 4»). Las filas del formato anterior (sin esa columna) se siguen leyendo y cuentan como sin test.
 
 ## Modo aula: crear la clase
 

@@ -11,6 +11,7 @@ import {
   parseJoin,
   parseRows,
   summarize,
+  placementText,
 } from "../src/game/classroom.ts";
 import { dailyRound, weekPlan } from "../src/game/daily.ts";
 import { addDays, newGame, record } from "../src/game/engine.ts";
@@ -126,6 +127,20 @@ test("se leen filas pegadas desde WhatsApp o guardadas por una hoja de cálculo 
   const sheet = `"${header}"\r\n"${row}"\r\n`;
   assert.equal(parseRows("\ufeff" + sheet)[0].reto_clase, "4");
   // Una fila con el total del reto en 0 no rompe el promedio.
-  const zero = parseRows(csv.replace(/,4,5$/, ",0,0"));
+  const zero = parseRows(csv.replace(/,4,5,$/, ",0,0,"));
   assert.equal(summarize(zero).classChallenge, null);
+});
+
+test("la fila lleva el nivel de ubicación y el resumen cuenta cuántos hay en cada nivel", () => {
+  const today = "2026-12-15";
+  const row = (code: string, level: number | null) => exportCsv(student(code, "AULA-7K3Q", [0], null), today, level);
+  assert.equal(parseRows(row("R-AAAA", 3))[0].ubicacion_nivel, "3");
+  assert.equal(parseRows(row("R-BBBB", null))[0].ubicacion_nivel, "");
+  // Sin nadie con test, no hay línea de ubicación.
+  assert.deepEqual(summarize(parseRows(row("R-BBBB", null))).placement, []);
+  // Una fila del formato anterior, sin la columna, cuenta como sin test.
+  const old = row("R-DDDD", null).replace(",ubicacion_nivel", "").replace(/,$/m, "");
+  const s = summarize(parseRows([row("R-AAAA", 2), row("R-CCCC", 2), row("R-EEEE", 1), old].join("\n")));
+  assert.deepEqual(s.placement, [[1, 1], [2, 2], [0, 1]]);
+  assert.equal(placementText(s), "Nivel 1: 1 · Nivel 2: 2 · sin test: 1");
 });

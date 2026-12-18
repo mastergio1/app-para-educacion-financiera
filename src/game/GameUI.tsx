@@ -5,6 +5,7 @@ import type { Entry } from "../curriculum/catalog.ts";
 import { allRetosRoute, layersPaused, leagueAfterDays, pausedAchievements } from "./layers.ts";
 import { allowedModules, currentLevel, levelDone, levels, openModules, placeLabel, recommended } from "../curriculum/levels.ts";
 import { placementRoute, routeRoute, usePlacement } from "../curriculum/Placement.tsx";
+import { readPlacement } from "../curriculum/placement.ts";
 import {
   achievementById,
   achievements,
@@ -1007,7 +1008,7 @@ function PilotPanel({ game, day }: { game: Game; day: string }) {
     const timer = window.setTimeout(() => box.current?.scrollIntoView({ block: "start" }), 50);
     return () => window.clearTimeout(timer);
   }, []);
-  const csv = () => exportCsv(game.state, day);
+  const csv = () => exportCsv(game.state, day, readPlacement()?.level ?? null);
   async function copy() {
     try {
       await navigator.clipboard.writeText(csv());

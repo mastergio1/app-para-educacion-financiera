@@ -4,7 +4,7 @@
 // También acepta una sola hoja con muchas filas (las cabeceras repetidas se ignoran).
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
-import { normalizeCode, parseRows, percentText, summarize } from "../src/game/classroom.ts";
+import { normalizeCode, parseRows, percentText, placementText, summarize } from "../src/game/classroom.ts";
 
 const args = process.argv.slice(2);
 const at = args.indexOf("--aula");
@@ -48,3 +48,4 @@ if (s.classChallenge)
     `\nReto de la clase (de la semana en que cada quien copió su fila): ${s.classChallenge.played} lo jugaron · ${s.classChallenge.right} de ${s.classChallenge.total} aciertos (${percentText(s.classChallenge.right / s.classChallenge.total)})`,
   );
 console.log(`\nPor país: ${s.countries.map(([k, n]) => `${k}: ${n}`).join(" · ")}`);
+if (s.placement.length) console.log(`Ubicación por test: ${placementText(s)}`);

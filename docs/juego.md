@@ -289,4 +289,6 @@ Motivo: en la prueba del dueño, la app no decía a nadie en qué nivel estaba y
 
 **Prueba para saltar un nivel.** En Aprender, dentro del nivel actual, aparece «¿Ya dominas este nivel? Haz la prueba y salta al Nivel N+1» (pantalla `#saltar-nivel`). Son las 4 preguntas de ese nivel del test, con la misma regla: 3 aciertos pasan y 2 fallos cierran la prueba. Si aprueba, la ubicación sube un nivel y el nivel queda como «saltado por test», sin perder lo que ya tenía. Si no, sigue donde estaba, sin perder nada, y se le sugiere el primer módulo que falló; puede intentarlo de nuevo con el otro juego de preguntas. Como el test, no marca lecciones ni logros de módulo. En el Nivel 5 no aparece, porque no hay un nivel siguiente. Pruebas: `tests/niveles.test.ts` y `tests/juego.spec.ts` («desde Aprender se puede saltar el nivel actual…»).
 
-Pendiente: columna `ubicacion_nivel` en el CSV del piloto, y que el docente elija si la clase empieza junta o por test.
+**Ubicación en el CSV del piloto.** La fila exportada suma la columna `ubicacion_nivel` (formato 3) y el resumen del grupo, en la app y en `scripts/piloto-resumen.mjs`, cuenta cuántas personas quedaron en cada nivel. Ver `docs/piloto.md`.
+
+Pendiente: que el docente elija si la clase empieza junta o por test.

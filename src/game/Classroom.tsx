@@ -15,10 +15,12 @@ import {
   parseJoin,
   parseRows,
   percentText,
+  placementText,
   summarize,
 } from "./classroom.ts";
 import type { ClassInfo, Row } from "./classroom.ts";
 import { exportCsv } from "./metrics.ts";
+import { readPlacement } from "../curriculum/placement.ts";
 import { whatsappLink } from "./social.ts";
 import { today } from "./useGame.ts";
 import type { Game } from "./useGame.ts";
@@ -45,7 +47,7 @@ export function sendToTeacherLink(game: Game) {
       ? `Mi resultado del reto de «${klass.name}» (${klass.code}): ${result.right}/${result.total}.`
       : `Mis datos de Rubicon para «${klass.name}» (${klass.code}).`
     : "Mis datos de Rubicon.";
-  return whatsappLink(`${intro} Datos para el resumen:\n${exportCsv(game.state, day)}`);
+  return whatsappLink(`${intro} Datos para el resumen:\n${exportCsv(game.state, day, readPlacement()?.level ?? null)}`);
 }
 
 async function copyText(text: string) {
@@ -499,6 +501,7 @@ function GroupSummary({ summary }: { summary: ReturnType<typeof summarize> }) {
         {summary.otherClasses > 0 && ` · ${summary.otherClasses} de otras clases o sin clase quedaron fuera`}
         {summary.countries.length > 1 && ` · ${summary.countries.map(([k, n]) => `${k.toUpperCase()}: ${n}`).join(", ")}`}
       </p>
+      {summary.placement.length > 0 && <p className="placement-summary">Ubicación por test: {placementText(summary)}</p>}
       {summary.classChallenge && (
         <p className="class-challenge">
           Reto de la clase (de la semana en que cada quien copió su fila):{" "}

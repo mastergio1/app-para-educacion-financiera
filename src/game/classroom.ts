@@ -143,6 +143,8 @@ export interface Summary {
   otherClasses: number;
   metrics: Metric[];
   countries: [string, number][];
+  /** Personas por nivel de ubicación (1 a 5); 0 cuenta a quienes no hicieron el test. Vacío si nadie lo hizo. */
+  placement: [number, number][];
   /** Reto de clase de esta semana: cuántas personas lo jugaron y aciertos promedio. */
   classChallenge: { played: number; right: number; total: number } | null;
 }
@@ -171,6 +173,14 @@ export function summarize(all: Row[], classCode: string | null = null): Summary 
   const played = rows.filter((r) => r.reto_clase && Number(r.reto_clase_total) > 0);
   const countries = new Map<string, number>();
   for (const r of rows) countries.set(r.pais || "—", (countries.get(r.pais || "—") ?? 0) + 1);
+  // Las filas antiguas no traen la columna: cuentan como sin test.
+  const placed = new Map<number, number>();
+  for (const r of rows) {
+    const n = Number(r.ubicacion_nivel);
+    const level = Number.isInteger(n) && n >= 1 && n <= 5 ? n : 0;
+    placed.set(level, (placed.get(level) ?? 0) + 1);
+  }
+  const anyPlaced = [...placed.keys()].some((k) => k > 0);
   return {
     people: rows.length,
     otherClasses: latest.length - rows.length,
@@ -196,6 +206,7 @@ export function summarize(all: Row[], classCode: string | null = null): Summary 
       },
     ],
     countries: [...countries.entries()].sort((a, b) => b[1] - a[1]),
+    placement: anyPlaced ? [...placed.entries()].sort((a, b) => (a[0] || 9) - (b[0] || 9)) : [],
     classChallenge: played.length
       ? {
           played: played.length,
@@ -204,6 +215,11 @@ export function summarize(all: Row[], classCode: string | null = null): Summary 
         }
       : null,
   };
+}
+
+/** «Nivel 1: 3 · Nivel 2: 1 · sin test: 4». */
+export function placementText(summary: Pick<Summary, "placement">) {
+  return summary.placement.map(([level, n]) => `${level ? `Nivel ${level}` : "sin test"}: ${n}`).join(" · ");
 }
 
 export const percentText = (v: number | null) => (v === null ? "—" : `${Math.round(v * 100)} %`);
