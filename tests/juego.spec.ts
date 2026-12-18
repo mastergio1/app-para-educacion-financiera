@@ -68,6 +68,33 @@ test("el test de ubicación sugiere un nivel y el inicio muestra la siguiente le
   await expect(page.locator(".route-page .dek")).toContainText("Nivel 1 · Mi dinero hoy");
 });
 
+test("desde Aprender se puede saltar el nivel actual con una prueba de 4 preguntas", async ({ page }) => {
+  await page.goto("/?hoy=2026-12-14#ruta");
+  const here = page.locator("details.level.here");
+  await expect(here).toContainText("Nivel 1 · Mi dinero hoy");
+  await here.getByRole("link", { name: "Haz la prueba y salta al Nivel 2" }).click();
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("¿Saltas el Nivel 1: Mi dinero hoy?");
+  await page.getByRole("button", { name: "Empezar la prueba" }).click();
+  // Falla dos: se queda en el nivel 1 y se le sugiere por dónde seguir.
+  for (let i = 0; i < 2; i++) await page.getByRole("button", { name: "No lo sé" }).click();
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Todavía no: te conviene hacer el Nivel 1");
+  await expect(page.getByRole("link", { name: /Seguir con: ¿Dónde está mi dinero\?/ })).toBeVisible();
+  expect(await page.evaluate(() => localStorage.getItem("rubicon:ubicacion:v1"))).toBeNull();
+  // Al intentar otra vez salen otras preguntas; con tres aciertos salta.
+  await page.getByRole("button", { name: "Intentar otra vez" }).click();
+  await expect(page.locator(".placement-question")).toContainText("Tienes US$8 en efectivo");
+  for (const answer of ["US$28", "Pago lo necesario: quedan US$10 y los audífonos esperan", "US$6"])
+    await page.getByRole("button", { name: answer, exact: true }).click();
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("¡Saltaste el Nivel 1!");
+  await expect(page.getByRole("link", { name: /Empezar: Una meta que sí puedo sostener/ })).toBeVisible();
+  // El salto no regala logros de módulo y Aprender ya muestra el nivel 2.
+  expect(await page.evaluate(() => localStorage.getItem("rubicon:saldos:v1:mastered"))).toBeNull();
+  await page.getByRole("link", { name: "Ver mi ruta completa" }).click();
+  await expect(page.locator(".route-page .dek")).toContainText("Nivel 2 · Ahorro sin sustos");
+  await expect(page.getByText("Nivel 1 saltado por test.", { exact: false })).toBeVisible();
+  await expect(page.locator("details.level.here").getByRole("link", { name: "Haz la prueba y salta al Nivel 3" })).toBeVisible();
+});
+
 test("al repetir el test de ubicación salen otras preguntas", async ({ page }) => {
   await page.goto("/?hoy=2026-12-14#ubicacion");
   await page.getByRole("button", { name: "Empezar el test" }).click();

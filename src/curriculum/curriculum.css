@@ -508,3 +508,7 @@ a.primary.placement-go small {
 .curriculum a.primary {
   color: #fff;
 }
+.level-skip {
+  margin: 0 0 12px;
+  font-size: 0.95rem;
+}

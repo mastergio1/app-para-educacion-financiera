@@ -317,6 +317,60 @@ export function step(answers: Answers, set: PlacementSet = 0): PlacementStep {
   return { done: true, next: null, byLevel };
 }
 
+/**
+ * Prueba para saltar un nivel desde Aprender: las 4 preguntas de ese nivel, con la
+ * misma regla del test (3 aciertos pasan; 2 fallos cierran la prueba).
+ */
+export interface LevelTestStep {
+  done: boolean;
+  next: PlacementQuestion | null;
+  right: number;
+  asked: number;
+  passed: boolean;
+}
+export function levelStep(answers: Answers, level: number, set: PlacementSet = 0): LevelTestStep {
+  const bank = placementBanks[set].filter((p) => p.level === level);
+  let right = 0;
+  let asked = 0;
+  for (const answer of answers) {
+    if (asked >= bank.length) break;
+    asked++;
+    if (answer) right++;
+    if (right >= passMark) return { done: true, next: null, right, asked, passed: true };
+    if (asked - right > perLevel - passMark) return { done: true, next: null, right, asked, passed: false };
+  }
+  if (asked >= bank.length) return { done: true, next: null, right, asked, passed: right >= passMark };
+  return { done: false, next: bank[asked], right, asked, passed: false };
+}
+
+/** Primer módulo fallado en la prueba de nivel: por ahí conviene empezar. */
+export function levelTestStart(answers: Answers, level: number, set: PlacementSet = 0): string | null {
+  const bank = placementBanks[set].filter((p) => p.level === level);
+  const miss = answers.findIndex((a, i) => !a && i < bank.length);
+  return miss >= 0 ? bank[miss].module : null;
+}
+
+/** Ubicación nueva tras aprobar la prueba de un nivel: se pasa al siguiente. */
+export function skipLevel(
+  previous: PlacementResult | null,
+  level: number,
+  outcome: { right: number; asked: number },
+  date: string,
+  set: PlacementSet = 0,
+): PlacementResult {
+  const skipped = [...new Set([...(previous?.skipped ?? []), level])].sort((a, b) => a - b);
+  const placed = Math.min(levels.length, Math.max(previous?.level ?? 1, level + 1));
+  return {
+    version: 1,
+    date,
+    level: placed,
+    skipped: skipped.filter((n) => n < placed),
+    byLevel: { ...(previous?.byLevel ?? {}), [level]: [outcome.right, outcome.asked] },
+    start: null,
+    set,
+  };
+}
+
 export interface PlacementResult {
   version: 1;
   date: string;

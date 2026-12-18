@@ -4,7 +4,7 @@ import { courseProgress, pillars } from "./catalog.ts";
 import type { Entry } from "./catalog.ts";
 import { canOpen, CourseSummary, reviewMode } from "./Curriculum.tsx";
 import { currentLevel, entryOf, levelDone, levels, openModules, recommended } from "./levels.ts";
-import { LevelSteps, placementRoute, usePlacement } from "./Placement.tsx";
+import { LevelSkipLink, LevelSteps, placementRoute, usePlacement } from "./Placement.tsx";
 import { savePlacement } from "./placement.ts";
 import { pulseCatalog, pulseRoute } from "../pulseCatalog.ts";
 
@@ -97,6 +97,7 @@ export function RoutePage({
                 </span>
               </summary>
               <p className="level-promise">{level.promise}</p>
+              {here && !done && !pillar && level.number < levels.length && <LevelSkipLink level={level.number} />}
               <ol>
                 {modules.map((id) => {
                   const entry = entryOf(id);

@@ -2,11 +2,14 @@ import { useEffect, useRef, useState } from "react";
 import type { RefObject } from "react";
 import { options } from "./model.ts";
 import { localizeStandalone, storedMoney } from "./localize.ts";
-import { levels, recommended, placeLabel } from "./levels.ts";
+import { currentLevel, entryOf, levels, recommended, placeLabel } from "./levels.ts";
 import type { Entry } from "./catalog.ts";
 import {
   dontKnow,
+  levelStep,
+  levelTestStart,
   nextSet,
+  skipLevel,
   placementEvent,
   placementKey,
   readPlacement,
@@ -14,12 +17,14 @@ import {
   savePlacement,
   step as placementStep,
 } from "./placement.ts";
-import type { Answers, PlacementResult, PlacementSet } from "./placement.ts";
+import type { Answers, PlacementQuestion, PlacementResult, PlacementSet } from "./placement.ts";
+import type { ModuleMoney } from "../localMoney.ts";
 import { today } from "../game/useGame.ts";
 import type { Game } from "../game/useGame.ts";
 
 export const placementRoute = "#ubicacion";
 export const routeRoute = "#ruta";
+export const levelSkipRoute = "#saltar-nivel";
 
 /** Ubicación guardada, al día con otras pestañas y con un test recién hecho. */
 export function usePlacement() {
@@ -164,41 +169,256 @@ export function PlacementScreen({
   }
 
   const next = current.next!;
-  const question = localizeStandalone(next.question, money);
   const level = levels[next.level - 1];
+  return (
+    <QuestionView
+      item={next}
+      money={money}
+      number={asked + 1}
+      titleRef={titleRef}
+      onAnswer={answer}
+      progress={{ now: level.number - 1, max: levels.length, text: `Nivel ${level.number} de ${levels.length}`, label: "Avance del test" }}
+      eyebrow={`NIVEL ${level.number} DE ${levels.length} · ${level.name.toUpperCase()}`}
+    />
+  );
+}
+
+/** Una pregunta del test, con «No lo sé» y sin corrección inmediata. */
+function QuestionView({
+  item,
+  money,
+  number,
+  titleRef,
+  onAnswer,
+  progress,
+  eyebrow,
+}: {
+  item: PlacementQuestion;
+  money: ModuleMoney;
+  number: number;
+  titleRef: RefObject<HTMLHeadingElement | null>;
+  onAnswer: (right: boolean) => void;
+  progress: { now: number; max: number; text: string; label: string };
+  eyebrow: string;
+}) {
+  const question = localizeStandalone(item.question, money);
   return (
     <article className="round placement">
       <div className="round-head">
         <p className="eyebrow">
-          <i /> NIVEL {level.number} DE {levels.length} · {level.name.toUpperCase()}
+          <i /> {eyebrow}
         </p>
         <div
           className="roundbar"
           role="progressbar"
           aria-valuemin={0}
-          aria-valuemax={levels.length}
-          aria-valuenow={level.number - 1}
-          aria-valuetext={`Nivel ${level.number} de ${levels.length}`}
-          aria-label="Avance del test"
+          aria-valuemax={progress.max}
+          aria-valuenow={progress.now}
+          aria-valuetext={progress.text}
+          aria-label={progress.label}
         >
-          <span style={{ width: `${((level.number - 1) / levels.length) * 100}%` }} />
+          <span style={{ width: `${(progress.now / progress.max) * 100}%` }} />
         </div>
       </div>
-      <p className="small">Pregunta {asked + 1}</p>
+      <p className="small">Pregunta {number}</p>
       <h1 ref={titleRef} tabIndex={-1} className="placement-question">
         {question.prompt}
       </h1>
       <div className="choices">
         {options(question).map((choice) => (
-          <button key={choice} type="button" onClick={() => answer(question.correct.includes(choice))}>
+          <button key={choice} type="button" onClick={() => onAnswer(question.correct.includes(choice))}>
             {choice}
           </button>
         ))}
-        <button type="button" className="dont-know" onClick={() => answer(false)}>
+        <button type="button" className="dont-know" onClick={() => onAnswer(false)}>
           {dontKnow}
         </button>
       </div>
     </article>
+  );
+}
+
+/**
+ * Prueba para saltar el nivel actual desde Aprender: 4 preguntas de ese nivel.
+ * Con 3 aciertos se pasa al siguiente; si no, la persona sigue donde estaba y no
+ * pierde nada. Como el test, no escribe marcas de lección ni de dominio.
+ */
+export function LevelSkipScreen({
+  game,
+  marks,
+  available,
+  titleRef,
+}: {
+  game: Game;
+  marks: Marks;
+  available: Entry[];
+  titleRef: RefObject<HTMLHeadingElement | null>;
+}) {
+  const [money] = useState(storedMoney);
+  // El nivel se fija al entrar, para que no cambie mientras se responde.
+  const [level] = useState(() => currentLevel(marks, available, readPlacement()?.level ?? null));
+  const [set, setSet] = useState<PlacementSet>(() => nextSet(readPlacement()));
+  const [started, setStarted] = useState(false);
+  const [answers, setAnswers] = useState<Answers>([]);
+  const [saved, setSaved] = useState<PlacementResult | null>(null);
+  const awarded = useRef(false);
+  const current = levelStep(answers, level.number, set);
+  const last = level.number >= levels.length;
+
+  useEffect(() => {
+    titleRef.current?.focus({ preventScroll: true });
+    window.scrollTo(0, 0);
+  }, [started, answers.length, titleRef]);
+
+  function answer(right: boolean) {
+    const next = [...answers, right];
+    setAnswers(next);
+    const outcome = levelStep(next, level.number, set);
+    if (!outcome.done) return;
+    if (outcome.passed) {
+      const placed = skipLevel(readPlacement(), level.number, outcome, today(), set);
+      savePlacement(placed);
+      setSaved(placed);
+    }
+    if (!awarded.current) {
+      awarded.current = true;
+      game.award("diagnostic", "Prueba de nivel");
+    }
+  }
+
+  function retry() {
+    setSet(set === 0 ? 1 : 0);
+    setAnswers([]);
+    setStarted(true);
+    awarded.current = false;
+  }
+
+  if (last) {
+    return (
+      <article className="round placement">
+        <p className="eyebrow">
+          <i /> PRUEBA DE NIVEL
+        </p>
+        <h1 ref={titleRef} tabIndex={-1}>
+          Ya estás en el último nivel
+        </h1>
+        <p className="pitch">El Nivel {level.number} se completa con sus módulos: no hay un nivel siguiente al que saltar.</p>
+        <p>
+          <a href={routeRoute}>Volver a Aprender</a>
+        </p>
+      </article>
+    );
+  }
+
+  const following = levels[level.number];
+  if (current.done) {
+    if (current.passed) {
+      const start = recommended(marks, available, saved);
+      return (
+        <article className="round done placement">
+          <p className="eyebrow">
+            <i /> PRUEBA DE NIVEL
+          </p>
+          <h1 ref={titleRef} tabIndex={-1}>
+            ¡Saltaste el Nivel {level.number}!
+          </h1>
+          <p className="pitch">
+            Acertaste {current.right} de {current.asked}. Ahora estás en el Nivel {following.number}: {following.name}.
+          </p>
+          <LevelSteps current={following.number} />
+          {start && (
+            <a className="primary placement-go" href={start.route}>
+              Empezar: {start.title} <span aria-hidden="true">→</span>
+              <small>{placeLabel(start.id)}</small>
+            </a>
+          )}
+          <p>
+            <a href={routeRoute}>Ver mi ruta completa</a>
+          </p>
+          <p className="small">Los módulos del Nivel {level.number} siguen abiertos para repasar cuando quieras.</p>
+        </article>
+      );
+    }
+    const startId = levelTestStart(answers, level.number, set);
+    const start = startId && available.some((e) => e.id === startId) ? entryOf(startId) : recommended(marks, available, readPlacement());
+    return (
+      <article className="round done placement">
+        <p className="eyebrow">
+          <i /> PRUEBA DE NIVEL
+        </p>
+        <h1 ref={titleRef} tabIndex={-1}>
+          Todavía no: te conviene hacer el Nivel {level.number}
+        </h1>
+        <p className="pitch">
+          Acertaste {current.right} de {current.asked}. Sigues en el Nivel {level.number}: {level.name}, sin perder nada de lo
+          que ya hiciste.
+        </p>
+        {start && (
+          <a className="primary placement-go" href={start.route}>
+            Seguir con: {start.title} <span aria-hidden="true">→</span>
+            <small>{placeLabel(start.id)}</small>
+          </a>
+        )}
+        <p>
+          <a href={routeRoute}>Volver a Aprender</a>
+        </p>
+        <p className="small">
+          Puedes intentarlo de nuevo, con otras preguntas.{" "}
+          <button type="button" className="textbtn" onClick={retry}>
+            Intentar otra vez
+          </button>
+        </p>
+      </article>
+    );
+  }
+
+  if (!started) {
+    return (
+      <article className="round placement">
+        <p className="eyebrow">
+          <i /> PRUEBA DE NIVEL · 2 MINUTOS
+        </p>
+        <h1 ref={titleRef} tabIndex={-1}>
+          ¿Saltas el Nivel {level.number}: {level.name}?
+        </h1>
+        <p className="pitch">
+          Son 4 preguntas de este nivel. Con 3 aciertos pasas al Nivel {following.number}: {following.name}.
+        </p>
+        <LevelSteps current={level.number} />
+        <ul className="placement-rules">
+          <li>Elige «No lo sé» si no estás seguro.</li>
+          <li>Si no la apruebas, sigues donde estás y no pierdes nada.</li>
+          <li>No da ni quita puntos.</li>
+        </ul>
+        <button type="button" className="primary" onClick={() => setStarted(true)}>
+          Empezar la prueba <span aria-hidden="true">→</span>
+        </button>
+        <p className="small">
+          <a href={routeRoute}>Volver a Aprender</a>
+        </p>
+      </article>
+    );
+  }
+
+  return (
+    <QuestionView
+      item={current.next!}
+      money={money}
+      number={answers.length + 1}
+      titleRef={titleRef}
+      onAnswer={answer}
+      progress={{ now: answers.length, max: 4, text: `Pregunta ${answers.length + 1} de 4`, label: "Avance de la prueba" }}
+      eyebrow={`PRUEBA · NIVEL ${level.number} · ${level.name.toUpperCase()}`}
+    />
+  );
+}
+
+/** Acceso a la prueba de nivel, dentro del nivel actual en Aprender. */
+export function LevelSkipLink({ level }: { level: number }) {
+  return (
+    <p className="level-skip">
+      ¿Ya dominas este nivel? <a href={levelSkipRoute}>Haz la prueba y salta al Nivel {level + 1}</a>
+    </p>
   );
 }
 

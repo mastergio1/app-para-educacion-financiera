@@ -77,7 +77,7 @@ import { BankLab } from "./BankLab";
 
 import { LegacyLesson } from "./curriculum/LegacyLesson";
 import { RoutePage } from "./curriculum/RoutePage";
-import { PlacementScreen, placementRoute, routeRoute } from "./curriculum/Placement";
+import { LevelSkipScreen, PlacementScreen, levelSkipRoute, placementRoute, routeRoute } from "./curriculum/Placement";
 import { PlusScreen } from "./plus/PlusScreen";
 import { plusRoute, usePlusSync } from "./plus/plusApi";
 import {
@@ -94,6 +94,7 @@ type Screen =
   | "plus"
   | "route"
   | "placement"
+  | "levelSkip"
   | "fees"
   | "plans"
   | "curriculum"
@@ -222,6 +223,7 @@ function hashScreen(): Screen {
   if (location.hash === plusRoute) return "plus";
   if (location.hash === routeRoute) return "route";
   if (location.hash === placementRoute) return "placement";
+  if (location.hash === levelSkipRoute) return "levelSkip";
   if (location.hash === feesRoute) return "fees";
   if (location.hash === "#pensum") return "curriculum";
   if (location.hash.startsWith("#curso/") || location.hash === "#el-enjambre")
@@ -335,7 +337,7 @@ function UpdateBanner() {
 /** Pestaña a la que pertenece cada pantalla (Inicio, Aprender, Retos o Yo). */
 const retosScreens = new Set<Screen>(["retos", "daily", "chest", "review", "event", "season", "classRound", "community"]);
 /** En una ronda o en la primera lección no hay pestañas: solo la tarea. */
-const focusScreens = new Set<Screen>(["intro", "placement", "daily", "chest", "review", "event", "season", "classRound"]);
+const focusScreens = new Set<Screen>(["intro", "placement", "levelSkip", "daily", "chest", "review", "event", "season", "classRound"]);
 const meScreens = new Set<Screen>(["me", "join", "teacher", "plus", "plans"]);
 function tab(screen: Screen): "home" | "route" | "retos" | "me" {
   if (screen === "home") return "home";
@@ -684,6 +686,9 @@ function App() {
             )}
             {screen === "placement" && (
               <PlacementScreen game={game} marks={milestones} available={availableModules} titleRef={titleRef} />
+            )}
+            {screen === "levelSkip" && (
+              <LevelSkipScreen game={game} marks={milestones} available={availableModules} titleRef={titleRef} />
             )}
             {screen === "intro" && (
               <FirstLesson game={game} titleRef={titleRef} />

@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { catalog } from "../src/curriculum/catalog.ts";
 import { currentLevel, levels, recommended, allowedModules, placeLabel } from "../src/curriculum/levels.ts";
-import { nextSet, parsePlacement, placementBanks, result, step } from "../src/curriculum/placement.ts";
+import { levelStep, levelTestStart, nextSet, parsePlacement, placementBanks, result, skipLevel, step } from "../src/curriculum/placement.ts";
 
 const published = catalog.filter((e) => e.status === "beta");
 const done = (...ids: string[]) =>
@@ -51,6 +51,31 @@ test("la primera vez toca el primer juego y al repetir se alterna", () => {
   assert.equal(r.level, 2);
   assert.equal(r.start, "ahorro");
   assert.equal(parsePlacement(JSON.stringify(r))?.set, 1);
+});
+
+test("la prueba de nivel usa las 4 preguntas de ese nivel: 3 aciertos pasan, 2 fallos cortan", () => {
+  assert.equal(levelStep([], 2).next?.module, "ahorro");
+  assert.equal(levelStep([], 2, 1).next?.question.prompt, placementBanks[1][4].question.prompt);
+  const pass = levelStep([true, false, true, true], 2);
+  assert.deepEqual([pass.done, pass.passed, pass.right, pass.asked], [true, true, 3, 4]);
+  const quick = levelStep([true, true, true], 2);
+  assert.deepEqual([quick.done, quick.passed, quick.asked], [true, true, 3]);
+  const fail = levelStep([true, false, false], 2);
+  assert.deepEqual([fail.done, fail.passed], [true, false]);
+  assert.equal(levelTestStart([true, false, false], 2), "imprevistos");
+  assert.equal(levelStep([true, false], 2).done, false);
+});
+
+test("aprobar la prueba sube un nivel y suma el saltado sin perder lo anterior", () => {
+  const first = skipLevel(null, 1, { right: 3, asked: 3 }, "2026-12-18", 1);
+  assert.deepEqual([first.level, first.skipped, first.start, first.set], [2, [1], null, 1]);
+  const placed = result([true, true, true, true, false, true, true, false, true, false], "2026-12-16");
+  const later = skipLevel(placed, 3, { right: 4, asked: 4 }, "2026-12-18");
+  assert.deepEqual([later.level, later.skipped], [4, [1, 2, 3]]);
+  assert.deepEqual(later.byLevel[3], [4, 4]);
+  assert.deepEqual(later.byLevel[1], placed.byLevel[1]);
+  // Saltar el nivel 4 deja en el 5, el último.
+  assert.equal(skipLevel(later, 4, { right: 3, asked: 3 }, "2026-12-18").level, 5);
 });
 
 test("el test empieza por el nivel 1 y corta con dos fallos", () => {
