@@ -521,7 +521,7 @@ export const practica: CourseUnit[] = [
         ),
         q(
           "¿Qué dato sostiene la elección?",
-          "El rescate de B llega al día 45, 25 días después del próximo gasto.",
+          "B libera el dinero el día 45 y podría hacer falta el día 20.",
           [
             "Mario puede contar desde hoy con el pago del otro encargo prometido.",
             "B permite retirar al día 20, justo cuando lo necesita.",

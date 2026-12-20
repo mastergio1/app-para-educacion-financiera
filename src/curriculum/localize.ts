@@ -10,6 +10,7 @@
  * Con Venezuela (o con Internacional, que en los módulos usa bolívares) el texto
  * sale idéntico, salvo las plantillas {tasa:N}, que quedan como el número.
  */
+import { deviceCountry } from "../game/firstRun.ts";
 import { moduleMoney, unscaled } from "../localMoney.ts";
 import { formatNumber } from "../game/locale.ts";
 import type { ModuleMoney } from "../localMoney.ts";
@@ -195,7 +196,7 @@ export function localizeCourse(unit: CourseUnit, m: ModuleMoney): CourseUnit {
 /** Moneda de los módulos según el país elegido en el juego (Internacional usa bolívares). */
 export function storedMoney(): ModuleMoney {
   try {
-    return moduleMoney(packById(parseGame(localStorage.getItem(gameKey)).country));
+    return moduleMoney(packById(storedCountry()));
   } catch {
     return moduleMoney();
   }
@@ -204,7 +205,8 @@ export function storedMoney(): ModuleMoney {
 /** País elegido en el juego («neutro» si no hay ninguno). */
 export function storedCountry(): string {
   try {
-    return parseGame(localStorage.getItem(gameKey)).country;
+    const raw = localStorage.getItem(gameKey);
+    return raw === null && import.meta.env?.MODE === "candidato" ? deviceCountry() : parseGame(raw).country;
   } catch {
     return "neutro";
   }

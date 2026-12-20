@@ -1,6 +1,6 @@
 import { classStart } from "./game/classroom";
 import { useCaseEvidence, evidenceChecks } from "./curriculum/CaseEvidence";
-import { useEffect, useRef, useState } from "react";
+import { Component, type ReactNode, useEffect, useRef, useState } from "react";
 import type { FormEvent } from "react";
 import { createRoot } from "react-dom/client";
 import { Fallo } from "./Fallo.tsx";
@@ -68,7 +68,7 @@ import { FirstLesson } from "./game/FirstLesson";
 import { allRetosRoute } from "./game/layers.ts";
 import { JoinScreen, TeacherScreen } from "./game/Classroom";
 import { CommunityScreen, useCommunitySync } from "./game/Community";
-import { communityRoute } from "./game/communityApi";
+import { communityEnabled, communityRoute } from "./game/communityApi";
 import { RatesLab, FxLab, LabNavigation, labRoutes } from "./MarketScenarios";
 import { PulsePage } from "./PulsePage";
 import { pulseRoute } from "./pulseCatalog";
@@ -87,6 +87,7 @@ import {
   AdditionalProgress,
   CourseSummary,
   RelatedLabs,
+  candidate,
   reviewMode,
 } from "./curriculum/Curriculum";
 
@@ -218,6 +219,8 @@ function SavingsLink() {
   );
 }
 function hashScreen(): Screen {
+  if (candidate && ([plusRoute, "#planes"].includes(location.hash) ||
+      (!communityEnabled && location.hash === communityRoute))) return "home";
   if (location.hash in gameScreens) return gameScreens[location.hash];
   if (location.hash === "#planes") return "plans";
   if (location.hash === retosRoute || location.hash === allRetosRoute) return "retos";
@@ -246,7 +249,7 @@ function hashScreen(): Screen {
   if (location.hash === reserveRoute) return "reserve";
   if (location.hash === savingsRoute) return "savings";
   if (location.hash === commitmentsRoute) return "commitments";
-  if (location.hash === ledgerRoute) return "ledger";
+  if (location.hash === ledgerRoute || location.hash === gameRoutes.resumeLedger) return "ledger";
   return location.hash === bankRoute ? "bank" : "home";
 }
 function CommitmentsLink() {
@@ -292,6 +295,17 @@ function storedMilestones() {
   }
   return values;
 }
+// Una edición defectuosa no debe impedir abrir el caso local que está fuera del lector.
+class PulseBoundary extends Component<{ children: ReactNode }> {
+  state = { failed: false };
+  static getDerivedStateFromError() { return { failed: true }; }
+  render() {
+    return this.state.failed
+      ? <h1 tabIndex={-1}>El Pulso no está disponible. Puedes seguir con el caso local.</h1>
+      : this.props.children;
+  }
+}
+
 function Banknote() {
   return (
     <div
@@ -555,6 +569,7 @@ function App() {
       </header>
       <main className="shell">
         <UpdateBanner />
+        {candidate && <p className="small">{communityEnabled ? "Versión beta" : "Prueba privada"} · Casos ficticios · Pendiente de revisión humana</p>}
         {(!canSave || game.saveFailed) && (
           <p role="status">
             Tu navegador bloqueó el guardado. Tu avance está disponible durante
@@ -839,6 +854,7 @@ function App() {
             )}
             {screen === "ledger" && (
               <LedgerModule
+                resume={location.hash === gameRoutes.resumeLedger}
                 country={game.state.country}
                 titleRef={titleRef}
                 read={progress.ledgerRead}
@@ -856,7 +872,14 @@ function App() {
             )}
             {screen === "pulse" && (
               <>
-                <PulsePage titleRef={titleRef} />
+                {reviewMode && (
+                  <aside className="course-links">
+                    <p>Caso ficticio local · Una taquilla registró 80 pasajes en octubre y 100 en noviembre. Seis mensajes citan esa misma hoja. ¿Cuántas fuentes tienes?</p>
+                    <a href="#el-enjambre">Contrastar la fuente en El Enjambre</a>
+                    <a href="#curso/proyecto-final/reto/a">Continuar al reto final sin noticia</a>
+                  </aside>
+                )}
+                <PulseBoundary><PulsePage titleRef={titleRef} /></PulseBoundary>
                 <div className="course-links">
                   <a href="#aprende-noticias">Volver al módulo de noticias</a>
                   {reviewMode && (
@@ -869,9 +892,12 @@ function App() {
             )}
             {screen === "news" && <RelatedLabs number={19} />}
             {screen === "radar" && reviewMode && (
-              <a className="curriculum-jump" href="#curso/cartera">
-                Aplicar el Radar al módulo de carteras
-              </a>
+              <div className="course-links">
+                <a className="curriculum-jump" href="#curso/cartera">
+                  Aplicar el Radar al módulo de carteras
+                </a>
+                <a href="#curso/proyecto-final/reto/a">Resolver el proyecto final</a>
+              </div>
             )}
             {screen === "radar" && (
               <RadarLab

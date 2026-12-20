@@ -4,8 +4,9 @@ import { catalog, courseProgress, pillars } from "./catalog";
 import type { Entry } from "./catalog";
 import "./curriculum.css";
 
+export const candidate = import.meta.env.MODE === "candidato";
 export const reviewMode =
-  import.meta.env.DEV || import.meta.env.MODE === "editorial";
+  candidate || import.meta.env.DEV || import.meta.env.MODE === "editorial";
 type TitleRef = RefObject<HTMLHeadingElement | null>;
 type Marks = ReadonlyMap<string, string>;
 export type CourseProps = {
@@ -24,6 +25,21 @@ export function canOpen(item: Entry) {
   return item.status === "beta" || reviewMode;
 }
 
+export function allLessons(marks: Marks) {
+  return catalog.length === 24 && catalog.every(item => courseProgress(item, marks).read === 3);
+}
+
+export function InvestorLink({ marks }: { marks: Marks }) {
+  if (!reviewMode) return null;
+  return <div>
+    {allLessons(marks)
+    ? <a className="curriculum-jump" href="#curso/proyecto-final/inversor">Test del inversor · Simular una primera orden</a>
+    : <p>Test del inversor · Se abre al completar las 72 lecciones.</p>}
+    <p><a href="#curso/proyecto-final/perfil">Perfil de inversionista · Explorar mi reacción al riesgo</a></p>
+    <small>Opcional y gratis. No cambia tu progreso ni el test de conocimientos.</small>
+  </div>;
+}
+
 export function CourseSummary({ marks }: { marks: Marks }) {
   const active = catalog.filter(canOpen);
   const states = active.map((c) => courseProgress(c, marks));
@@ -37,6 +53,7 @@ export function CourseSummary({ marks }: { marks: Marks }) {
         {states.reduce((n, x) => n + x.read, 0)} de {active.length * 3}{" "}
         lecciones completadas
       </span>
+      <InvestorLink marks={marks} />
     </div>
   );
 }
@@ -45,7 +62,7 @@ export function AdditionalProgress({ marks }: { marks: Marks }) {
   if (!reviewMode) return null;
   return (
     <details className="curriculum-progress">
-      <summary>Avance de los módulos en revisión</summary>
+      <summary>{candidate ? "Avance de los módulos adicionales" : "Avance de los módulos en revisión"}</summary>
       <ul>
         {catalog
           .filter((c) => c.status === "review")
@@ -82,7 +99,7 @@ export function Curriculum({
       </p>
       <CourseSummary marks={marks} />
       <p>
-        {reviewMode
+        {candidate ? "24 módulos · 72 lecciones · 24 retos" : reviewMode
           ? `En esta vista de revisión puedes probar los ${catalog.length} módulos.`
           : `Hoy puedes cursar ${catalog.filter((c) => c.status === "beta").length} módulos.`}
       </p>
@@ -104,7 +121,7 @@ export function Curriculum({
                           <strong>{c.title}</strong>
                         )}
                         <small>
-                          {reviewMode &&
+                          {reviewMode && !candidate &&
                             c.status === "review" &&
                             "En revisión · "}
                           {canOpen(c)
@@ -204,9 +221,9 @@ export function CourseRoute({
 }
 export function RelatedLabs({ number }: { number: number }) {
   const tools: { href: string; name: string }[] = [];
-  if ([18, 19, 22].includes(number))
+  if ([18, 19, 22, 24].includes(number))
     tools.push({ href: "#el-pulso", name: "El Pulso" });
-  if (reviewMode && [15, 19, 22, 23].includes(number))
+  if (reviewMode && [15, 19, 22, 23, 24].includes(number))
     tools.push({ href: "#el-enjambre", name: "El Enjambre" });
   if ([17, 22, 23, 24].includes(number))
     tools.push({ href: "#radar-carteras", name: "Radar de Carteras" });

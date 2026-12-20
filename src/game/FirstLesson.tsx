@@ -75,12 +75,12 @@ function RateLine({ pack }: { pack: CountryPack }) {
   if (!pack.symbol || pack.caseRate === 1) return null;
   return (
     <p className="small rate-line">
-      Tasa ficticia del caso: <strong>US$1 = {local(1, pack)}</strong>
+      Tasa ficticia del 18 de diciembre de 2026: <strong>US$1 = {local(1, pack)}</strong>
     </p>
   );
 }
 
-/** La primera lección: «¿Dónde está mi dinero?»: elegir el país y 7 tarjetas, unos 4 minutos. */
+/** La primera lección: «¿Dónde está mi dinero?»: presupuesto breve y 7 tarjetas, unos 4 minutos. */
 export function FirstLesson({ game, titleRef }: { game: Game; titleRef: RefObject<HTMLHeadingElement | null> }) {
   const day = today();
   const pack = packById(game.state.country);
@@ -99,14 +99,17 @@ export function FirstLesson({ game, titleRef }: { game: Game; titleRef: RefObjec
   const [tries, setTries] = useState(saved?.tries ?? 0);
   // El cierre va en dos pantallas: lo que ganaste y lo que sigue mañana.
   const [closing, setClosing] = useState(0);
-  const suggested = useRef(deviceCountry());
+  const [detected] = useState(deviceCountry);
+  const suggested = detected === "neutro" ? "ve" : detected;
+  const [budget, setBudget] = useState<number>();
+  const [variant, setVariant] = useState<number>();
   const awarded = useRef(false);
   const alreadyDone = useRef(Boolean(game.state.introDone));
 
   // El país sugerido queda elegido de entrada, una sola vez: al pulsar «Empezar» la elección queda hecha.
   useEffect(() => {
     if (!game.state.onboarded && game.state.country === "neutro" && game.state.activeDays.length === 0)
-      game.update((s) => ({ ...s, country: suggested.current }));
+      game.update((s) => ({ ...s, country: suggested }));
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
@@ -144,7 +147,7 @@ export function FirstLesson({ game, titleRef }: { game: Game; titleRef: RefObjec
     setTapped([]);
     if (step === 0) game.update((s) => ({ ...s, onboarded: true }));
     setStep(to);
-    if (to === lastCard && !awarded.current) {
+    if (to === lastCard && !awarded.current && !game.state.introDone) {
       awarded.current = true;
       const perfect = right === graded;
       // El caso final acertado en la segunda oportunidad no cuenta como acierto al primer intento.
@@ -173,7 +176,7 @@ export function FirstLesson({ game, titleRef }: { game: Game; titleRef: RefObjec
         </h1>
         <p>Sigue con el módulo completo o con el reto del día.</p>
         <div className="round-next">
-          <a className="primary" href="#organiza-saldos">
+          <a className="primary" href={gameRoutes.resumeLedger}>
             Seguir con la lección 2 del módulo <span aria-hidden="true">→</span>
           </a>
           <a className="ghost" href={gameRoutes.daily}>
@@ -259,7 +262,7 @@ export function FirstLesson({ game, titleRef }: { game: Game; titleRef: RefObjec
         )}
         <div className="round-next">
           {goal.met ? (
-            <a className="primary" href="#organiza-saldos">
+            <a className="primary" href={gameRoutes.resumeLedger}>
               Seguir con la lección 2 del módulo <span aria-hidden="true">→</span>
             </a>
           ) : (
@@ -267,7 +270,7 @@ export function FirstLesson({ game, titleRef }: { game: Game; titleRef: RefObjec
               Cumplir mi meta: reto del día <span aria-hidden="true">→</span>
             </a>
           )}
-          <a className="ghost" href={goal.met ? "#" : "#organiza-saldos"}>
+          <a className="ghost" href={goal.met ? "#" : gameRoutes.resumeLedger}>
             {goal.met ? "Ir al inicio" : "Seguir con la lección 2 del módulo"}
           </a>
         </div>
@@ -291,13 +294,6 @@ export function FirstLesson({ game, titleRef }: { game: Game; titleRef: RefObjec
       : value === options[1]
         ? `Contaste dos veces lo que sacaste del cajero (${converts ? `${local(introMove, pack)}, ${usd(introMove, pack)}` : usd(introMove, pack)}): ya está en tu efectivo y ya no en el banco.`
         : "";
-  // Con «Internacional» todo está en dólares y en España la tasa del caso es 1: no hay conversión que enseñar.
-  const top = introOrder()[0];
-  const guessNote = !guess
-    ? undefined
-    : guess === top
-      ? `Apostaste por «${places[guess].name}»: ¡acertaste!`
-      : `Apostaste por «${places[guess].name}»; donde hay más es en la ${places[top].name.toLowerCase()}.`;
   return (
     <article className="round first-lesson">
       <div className="round-head">
@@ -322,20 +318,37 @@ export function FirstLesson({ game, titleRef }: { game: Game; titleRef: RefObjec
           <h1 ref={titleRef} tabIndex={-1}>
             ¿Dónde está mi dinero?
           </h1>
-          <p className="pitch">7 tarjetas, unos 4 minutos. Primero, ¿dónde vives? Así ves los montos en tu moneda.</p>
-          {suggested.current !== "neutro" && (
-            <p className="small">
-              Elegimos {packById(suggested.current).flag} {packById(suggested.current).name} por la configuración de tu
-              teléfono. Puedes cambiarlo.
-            </p>
+          <p className="question">Tienes US$10 y apartaste US$6 para el bus. ¿Cuánto puedes usar sin tocar el pasaje?</p>
+          <div className="choices three">
+            {[6, 4, 10].map(n => (
+              <button key={n} disabled={budget !== undefined} onClick={() => setBudget(n)}>US${n}</button>
+            ))}
+          </div>
+          {budget !== undefined && (
+            <>
+              <p role="status">
+                {budget === 4 ? "Bien." : budget === 6 ? "Los US$6 ya tienen destino." : "El total incluye el pasaje."}
+                {" "}US$10 − US$6 = US$4 disponibles.
+              </p>
+              <p className="question">Otro día tienes US$12 y reservas US$5 para el transporte. ¿Cuánto queda libre?</p>
+              <div className="choices three">
+                {[12, 5, 7].map(n => (
+                  <button key={n} disabled={variant === 7} onClick={() => setVariant(n)}>US${n}</button>
+                ))}
+              </div>
+              {variant !== undefined && <p role="status">
+                {variant === 7 ? "Correcto. Quedan US$7 disponibles." : "Resta el pasaje del total y vuelve a intentarlo."}
+              </p>}
+            </>
           )}
-          <CountryPicker game={game} />
-          <p className="question">¿Cuánto quieres practicar cada día?</p>
-          <GoalPicker game={game} />
-          <p className="small">
-            Las tasas de cambio de los casos son ficticias, solo para practicar. Puedes cambiar el país y la meta cuando
-            quieras en «Yo».
-          </p>
+          {variant === 7 && (
+            <details>
+              <summary>{pack.name} · Cambiar país o meta diaria</summary>
+              <CountryPicker game={game} />
+              <GoalPicker game={game} />
+              <p className="small">También puedes cambiarlos en «Yo».</p>
+            </details>
+          )}
         </>
       )}
 
@@ -381,6 +394,12 @@ export function FirstLesson({ game, titleRef }: { game: Game; titleRef: RefObjec
           </h1>
           <p className="question">Toca los saldos de mayor a menor{converts ? ", en dólares. Ojo: la billetera ya está en dólares; los demás, no" : ""}.</p>
           <RateLine pack={pack} />
+          {converts && (
+            <details>
+              <summary>¿Cómo convierto a dólares?</summary>
+              <p>Divide el monto local entre la tasa ficticia. Por ejemplo, {local(3, pack)} ÷ {local(1, pack)} = US$3. La billetera ya está en dólares.</p>
+            </details>
+          )}
           <ol className="places pick" aria-label="Saldos para ordenar">
             {order.map((p) => {
               const at = tapped.indexOf(p);
@@ -414,7 +433,6 @@ export function FirstLesson({ game, titleRef }: { game: Game; titleRef: RefObjec
           {answered !== null && (
             <Feedback
               correct={answered}
-              extra={guessNote}
               title={`De mayor a menor, en dólares: banco ${usd(introOpening.bank, pack)}, billetera ${usd(introOpening.wallet, pack)} y efectivo ${usd(introOpening.cash, pack)}.`}
               text={
                 converts
@@ -426,6 +444,9 @@ export function FirstLesson({ game, titleRef }: { game: Game; titleRef: RefObjec
         </>
       )}
 
+      {step === 3 && guess && (
+        <p className="small">Tu predicción inicial fue «{places[guess].name}». El saldo mayor estaba en la cuenta del banco.</p>
+      )}
       {step === 3 && (
         <>
           <h1 ref={titleRef} tabIndex={-1}>
@@ -581,7 +602,7 @@ export function FirstLesson({ game, titleRef }: { game: Game; titleRef: RefObjec
       )}
 
       <LiveFeedback watch={`${step}:${answered}:${guess}:${tries}:${typedNote}`} />
-      {step === 0 || step === 5 || answered !== null ? (
+      {(step === 0 && variant === 7) || step === 5 || answered !== null ? (
         <button className="primary next" autoFocus={step > 0} onClick={next}>
           {step === 0 ? "Empezar" : step === 5 ? "Entendido" : step === 7 ? "Ver resultado" : "Siguiente"}{" "}
           <span aria-hidden="true">→</span>

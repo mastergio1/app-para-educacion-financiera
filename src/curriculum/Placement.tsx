@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import type { RefObject } from "react";
 import { options } from "./model.ts";
 import { localizeStandalone, storedMoney } from "./localize.ts";
-import { currentLevel, entryOf, levels, recommended, placeLabel } from "./levels.ts";
+import { routeLevel, entryOf, levels, recommended, placeLabel } from "./levels.ts";
 import type { Entry } from "./catalog.ts";
 import {
   dontKnow,
@@ -10,6 +10,7 @@ import {
   levelTestStart,
   nextSet,
   skipLevel,
+  placementBanks,
   placementEvent,
   placementKey,
   readPlacement,
@@ -98,7 +99,8 @@ export function PlacementScreen({
   if (final) {
     const level = levels[final.level - 1];
     const start = recommended(marks, available, final);
-    const mastered = levels.filter((l) => final.skipped.includes(l.number));
+    const missed = placementBanks[set].find(p => p.module === final.start);
+    const skipped = levels.filter((l) => final.skipped.includes(l.number));
     return (
       <article className="round done placement">
         <p className="eyebrow">
@@ -109,9 +111,11 @@ export function PlacementScreen({
         </h1>
         <p className="pitch">{level.promise}</p>
         <LevelSteps current={level.number} />
-        {mastered.length > 0 ? (
+        {missed && <p>{localizeStandalone(missed.question, money).hint} {available.some(e => e.id === missed.module) ? `Puedes practicar en «${entryOf(missed.module).title}».` : "Ese tema sigue en revisión. Te sugerimos una práctica disponible."}</p>}
+        <p>La ubicación orienta tu recorrido. Solo los retos de módulo acreditan competencias.</p>
+        {skipped.length > 0 ? (
           <p>
-            <strong>Ya dominas:</strong> {mastered.map((l) => `Nivel ${l.number} · ${l.name}`).join(", ")}. Puedes repasarlos
+            <strong>Niveles que puedes repasar</strong> {skipped.map((l) => `Nivel ${l.number} · ${l.name}`).join(", ")}. Puedes repasarlos
             cuando quieras.
           </p>
         ) : (
@@ -127,7 +131,7 @@ export function PlacementScreen({
           <a href={routeRoute}>Ver mi ruta completa</a>
         </p>
         <p className="small">
-          Esto es una sugerencia: todos los módulos siguen abiertos. Puedes repetir el test cuando quieras, con otras preguntas.{" "}
+          Puedes elegir otro módulo en Aprender. Puedes repetir el test cuando quieras, con otras preguntas.{" "}
           <button type="button" className="textbtn" onClick={restart}>
             Repetir el test
           </button>
@@ -256,7 +260,7 @@ export function LevelSkipScreen({
 }) {
   const [money] = useState(storedMoney);
   // El nivel se fija al entrar, para que no cambie mientras se responde.
-  const [level] = useState(() => currentLevel(marks, available, readPlacement()?.level ?? null));
+  const [level] = useState(() => routeLevel(marks, available, readPlacement()));
   const [set, setSet] = useState<PlacementSet>(() => nextSet(readPlacement()));
   const [started, setStarted] = useState(false);
   const [answers, setAnswers] = useState<Answers>([]);
@@ -335,7 +339,7 @@ export function LevelSkipScreen({
           <p>
             <a href={routeRoute}>Ver mi ruta completa</a>
           </p>
-          <p className="small">Los módulos del Nivel {level.number} siguen abiertos para repasar cuando quieras.</p>
+          <p className="small">El salto solo cambia tu ubicación. Puedes practicar el cierre del nivel en Aprender.</p>
         </article>
       );
     }
@@ -417,7 +421,7 @@ export function LevelSkipScreen({
 export function LevelSkipLink({ level }: { level: number }) {
   return (
     <p className="level-skip">
-      ¿Ya dominas este nivel? <a href={levelSkipRoute}>Haz la prueba y salta al Nivel {level + 1}</a>
+      ¿Quieres avanzar? <a href={levelSkipRoute}>Haz la prueba y salta al Nivel {level + 1}</a>
     </p>
   );
 }

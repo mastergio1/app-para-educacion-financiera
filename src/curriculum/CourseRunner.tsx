@@ -5,7 +5,9 @@ import { courses } from "./courses";
 import { gradeCase, options } from "./model";
 import type { Question, StudyCase, Lesson, Response, Visual } from "./model";
 import { courseProgress } from "./catalog";
-import { RelatedLabs } from "./Curriculum";
+import { InvestorProfile } from "./InvestorProfile";
+import { InvestorTest } from "./InvestorTest";
+import { candidate, RelatedLabs, InvestorLink, allLessons } from "./Curriculum";
 import type { CourseProps } from "./Curriculum";
 import { parseCents } from "../fees";
 import { localizeCourse, localizeStandalone, storedCountry, storedMoney } from "./localize";
@@ -491,11 +493,22 @@ export function CourseRunner({
     titleRef.current?.focus({ preventScroll: true });
     window.scrollTo(0, 0);
   }, [titleRef]);
+  if (entry.id === "proyecto-final" && section === "perfil")
+    return <InvestorProfile titleRef={titleRef} />;
+  if (entry.id === "proyecto-final" && section === "inversor") {
+    return allLessons(marks) ? <InvestorTest titleRef={titleRef} /> : (
+      <article className="course-work">
+        <h1 tabIndex={-1} ref={titleRef}>Test del inversor</h1>
+        <InvestorLink marks={marks} />
+        <a href="#ruta">Volver a Aprender</a>
+      </article>
+    );
+  }
   return (
     <article className="course-work">
       <a href="#pensum">← Pensum completo</a>
       <p className="eyebrow">
-        {entry.pillar} · Módulo {entry.number} · Revisión
+        {entry.pillar} · Módulo {entry.number}{!candidate && " · Revisión"}
         {section && " · Caso ficticio"}
       </p>
       <h1 tabIndex={-1} ref={titleRef}>
@@ -571,6 +584,7 @@ export function CourseRunner({
           <RelatedLabs number={entry.number} />
         </>
       ) : null}
+      {entry.id === "proyecto-final" && <InvestorLink marks={marks} />}
       {section && (
         <p>
           <a href={entry.route}>Índice del módulo</a>

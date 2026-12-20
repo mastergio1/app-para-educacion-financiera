@@ -20,10 +20,10 @@ const item = (level: number, module: string, question: Question): PlacementQuest
 
 const bankA: PlacementQuestion[] = [
   item(1, "saldos", q(
-    "Tienes Bs 600 y US$10. La tasa del caso es Bs 50 por dólar. ¿Cuánto tienes en total, en dólares?",
+    "Tienes US$30. Apartaste US$8 para transporte. ¿Cuánto queda libre?",
     "US$22",
-    ["US$610", "US$12"],
-    "Convierte los bolívares a dólares antes de sumar.",
+    ["US$30", "US$8"],
+    "Distingue el saldo total del dinero disponible.",
   )),
   item(1, "compromisos", q(
     "Tienes US$95. Esta semana vencen el mercado (US$32), el transporte (US$18) y el alquiler (US$55). Una salida al cine de US$12 es opcional. ¿Cuánto te queda libre?",
@@ -62,10 +62,10 @@ const bankA: PlacementQuestion[] = [
     "Divide tu dinero entre el precio nuevo.",
   )),
   item(2, "disciplina", q(
-    "Inés hace repartos con una app. En tres meses cobró US$420, US$510 y US$360 (ya sin costos) y sus gastos necesarios son US$330. ¿Con qué ingreso arma el presupuesto del mes próximo?",
+    "Inés hace repartos con una app. En tres meses cobró US$420, US$510 y US$360 (ya sin costos) y sus gastos necesarios son US$330. ¿Qué base de las propuestas habría podido cubrir en los tres meses?",
     "US$360, su mes más bajo",
     ["US$510, su mejor mes", "US$430, el promedio"],
-    "Con ingresos variables se planifica con el mes flojo.",
+    "Compara cada base con el menor cobro observado. El próximo puede ser menor.",
   )),
   item(3, "tiempo-dinero", q(
     "Tienes US$80 al 5 % anual compuesto: el interés se suma al saldo una vez por año. ¿Sobre qué monto se calcula el interés del segundo año?",
@@ -144,10 +144,10 @@ const bankA: PlacementQuestion[] = [
 /** Segundo juego: los mismos módulos, en el mismo orden, con otros casos. */
 const bankB: PlacementQuestion[] = [
   item(1, "saldos", q(
-    "Tienes US$8 en efectivo y Bs 1.000 en la cuenta. La tasa del caso es Bs 50 por dólar. ¿Cuánto tienes en total, en dólares?",
+    "Tienes US$8 en efectivo y US$20 en la cuenta. ¿Cuánto tienes en total?",
     "US$28",
-    ["US$1.008", "US$20"],
-    "Convierte los bolívares a dólares antes de sumar.",
+    ["US$8", "US$20"],
+    "Suma los saldos de los dos lugares una sola vez.",
   )),
   item(1, "compromisos", q(
     "Cobras US$120 el viernes. Ya vencen la luz (US$25), el teléfono (US$15) y la cuota del colegio (US$70). Unos audífonos de US$20 son un antojo. ¿Qué haces con el cobro?",
@@ -186,13 +186,13 @@ const bankB: PlacementQuestion[] = [
     "Compara cuántos kilos compras antes y ahora.",
   )),
   item(2, "disciplina", q(
-    "Marco vende postres. Esta semana cobró US$150, pero US$60 son los ingredientes del próximo pedido. Quiere ahorrar el 10 % de lo que de verdad ganó. ¿Cuánto aparta?",
+    "Marco vende postres. Esta semana cobró US$150, y necesita reservar US$60 para el próximo pedido. Quiere ahorrar el 10 % de lo que queda después de esa reserva. ¿Cuánto aparta?",
     "US$9",
     ["US$15", "US$6"],
-    "Primero separa lo que no es ganancia.",
+    "Resta la reserva al cobro antes de calcular el 10 %.",
   )),
   item(3, "tiempo-dinero", q(
-    "Te ofrecen US$100 hoy o US$100 dentro de un año. Puedes guardar el dinero al 6 % anual sin riesgo. ¿Qué conviene?",
+    "Te ofrecen US$100 hoy o US$100 dentro de un año. En esta simulación, si recibes hoy el dinero y lo guardas un año, se suma un 6 % sin cargos. ¿Qué opción deja más al final del año?",
     "Hoy: en un año tendría US$106",
     ["Da igual: son los mismos US$100", "Dentro de un año, así no lo gasto"],
     "El dinero de hoy puede crecer.",
@@ -383,6 +383,7 @@ export interface PlacementResult {
   start: string | null;
   /** Juego de preguntas usado (0 o 1); los resultados antiguos no lo traen. */
   set?: PlacementSet;
+  manual?: boolean;
 }
 
 /** Resultado final a partir de las respuestas dadas, en el orden en que se hicieron. */
@@ -420,6 +421,7 @@ export function parsePlacement(raw: string | null): PlacementResult | null {
       skipped: Array.isArray(data.skipped) ? data.skipped.filter((n) => typeof n === "number" && n < data.level!) : [],
       byLevel: data.byLevel && typeof data.byLevel === "object" ? data.byLevel : {},
       start: typeof data.start === "string" && modules.has(data.start) ? data.start : null,
+      ...(data.manual === true ? { manual: true } : {}),
       set: data.set === 1 ? 1 : 0,
     };
   } catch {
@@ -428,10 +430,12 @@ export function parsePlacement(raw: string | null): PlacementResult | null {
 }
 
 let memory: PlacementResult | null | undefined;
+let pending = false;
+export const placementUnsaved = () => pending;
 export function readPlacement(): PlacementResult | null {
   try {
-    const stored = parsePlacement(localStorage.getItem(placementKey));
-    return stored ?? memory ?? null;
+    if (pending) return memory ?? null;
+    return parsePlacement(localStorage.getItem(placementKey));
   } catch {
     return memory ?? null;
   }
@@ -443,8 +447,9 @@ export function savePlacement(value: PlacementResult | null) {
   try {
     if (value) localStorage.setItem(placementKey, JSON.stringify(value));
     else localStorage.removeItem(placementKey);
+    pending = false;
   } catch {
-    /* Sin guardado, la ubicación vale para esta sesión. */
+    pending = true;
   }
   window.dispatchEvent(new CustomEvent(placementEvent, { detail: value }));
 }

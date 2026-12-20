@@ -34,7 +34,8 @@ export function suggestCountry(timeZone: string | undefined, languages: readonly
 
 export function deviceCountry(): string {
   try {
-    return suggestCountry(Intl.DateTimeFormat().resolvedOptions().timeZone, navigator.languages ?? [navigator.language]);
+    const detected = suggestCountry(Intl.DateTimeFormat().resolvedOptions().timeZone, navigator.languages ?? [navigator.language]);
+    return detected === "neutro" && import.meta.env?.MODE === "candidato" ? "ve" : detected;
   } catch {
     return "neutro";
   }

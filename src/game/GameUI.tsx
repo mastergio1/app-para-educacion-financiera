@@ -3,7 +3,7 @@ import type { ReactNode, RefObject } from "react";
 import { catalog, courseProgress } from "../curriculum/catalog.ts";
 import type { Entry } from "../curriculum/catalog.ts";
 import { allRetosRoute, layersPaused, leagueAfterDays, pausedAchievements } from "./layers.ts";
-import { allowedModules, currentLevel, levelDone, levels, openModules, placeLabel, recommended } from "../curriculum/levels.ts";
+import { allowedModules, routeLevel, levelDone, levels, openModules, placeLabel, recommended } from "../curriculum/levels.ts";
 import { placementRoute, routeRoute, usePlacement } from "../curriculum/Placement.tsx";
 import { readPlacement } from "../curriculum/placement.ts";
 import {
@@ -72,7 +72,7 @@ import { usePlusStatus } from "../plus/plusApi.ts";
 import "./game.css";
 
 type TitleRef = RefObject<HTMLHeadingElement | null>;
-export const gameRoutes = { me: "#yo", daily: "#reto", chest: "#cofre", review: "#repaso", event: "#evento", season: "#temporada", intro: "#empieza", pilot: classRoutes.pilot, join: classRoutes.join, teacher: classRoutes.teacher, classRound: classRoutes.round };
+export const gameRoutes = { resumeLedger: "#organiza-saldos/continuar", me: "#yo", daily: "#reto", chest: "#cofre", review: "#repaso", event: "#evento", season: "#temporada", intro: "#empieza", pilot: classRoutes.pilot, join: classRoutes.join, teacher: classRoutes.teacher, classRound: classRoutes.round };
 
 // ---------- Barra del juego (cabecera) ----------
 
@@ -221,10 +221,10 @@ export function TodayCard({ game, marks, available }: { game: Game; marks: Marks
   const goal = todayProgress(state, day);
   const placement = usePlacement();
   const next = recommended(marks, available, placement);
-  const level = currentLevel(marks, available, placement?.level ?? null);
+  const level = routeLevel(marks, available, placement);
   const levelOpen = openModules(level, available);
   const levelMastered = levelOpen.filter((id) => marks.get(catalog.find((e) => e.id === id)!.prefix + "mastered") === "1").length;
-  const firstVisit = !state.introDone && state.activeDays.length === 0;
+  const firstVisit = !placement?.manual && !state.introDone && state.activeDays.length === 0;
   const classDone = classResult(state, day);
   const { isClosed, close } = useDismissed(day);
   const classPending = state.classroom && !isOwnClass(state) && !classDone;
@@ -338,10 +338,12 @@ export function TodayCard({ game, marks, available }: { game: Game; marks: Marks
         <p className="small">
           Nivel {level.number} · {level.name}:{" "}
           {levelDone(level, marks, available)
-            ? "¡completado!"
+            ? "Completaste lo disponible"
             : `${levelMastered} de ${levelOpen.length} ${levelOpen.length === 1 ? "módulo logrado" : "módulos logrados"}`}
         </p>
-        <a className="primary today-continue" href={next ? next.route : retosRoute}>
+        <a className="primary today-continue" href={next?.id === "saldos" && progress!.read > 0 && progress!.read < 3
+          ? gameRoutes.resumeLedger
+          : next?.route ?? retosRoute}>
           {next
             ? progress!.read > 0 && progress!.read < 3
               ? `Continuar con la lección ${progress!.read + 1}`
@@ -810,7 +812,7 @@ export function MeScreen({
     if (state.unseen.length) game.update((s) => ({ ...s, unseen: [] }));
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
   const placement = usePlacement();
-  const level = currentLevel(marks, available, placement?.level ?? null);
+  const level = routeLevel(marks, available, placement);
   const won = achievements.filter((a) => state.achievements[a.id]);
   const upcoming = nextAchievement(state, day, marks);
   const plus = usePlusStatus(day);

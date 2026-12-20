@@ -5,6 +5,7 @@ import { curriculumNumber } from "./curriculum/catalog";
 import { LegacyLesson } from "./curriculum/LegacyLesson";
 
 export interface CourseProgress {
+  resume?: boolean;
   titleRef: RefObject<HTMLHeadingElement | null>;
   read: boolean[];
   mastered: boolean;
@@ -35,6 +36,7 @@ export interface CourseContent {
 }
 type Stage = "overview" | "lesson" | "practice" | "assessment" | "diagnostic";
 export function Course({
+  resume = false,
   titleRef,
   read,
   mastered,
@@ -59,9 +61,10 @@ export function Course({
   ) => ReactNode;
 }) {
   const { lessons } = content;
-  const [stage, setStage] = useState<Stage>("overview");
-  const [lesson, setLesson] = useState(0);
   const next = read.indexOf(false);
+  const continuing = resume && next > 0;
+  const [stage, setStage] = useState<Stage>(continuing ? "lesson" : "overview");
+  const [lesson, setLesson] = useState(continuing ? next : 0);
   const count = read.filter(Boolean).length;
   useEffect(() => {
     titleRef.current?.focus({ preventScroll: true });

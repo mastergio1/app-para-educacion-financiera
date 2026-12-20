@@ -180,7 +180,7 @@ export const ahorra: CourseUnit[] = [
               "¿Descontaste los US$3 de comisión antes de convertir?",
           },
         ),
-        "A entrega (100 − 3) × {tasa:50} = Bs 4.850 y B, 100 × {tasa:46} = Bs 4.600. La «comisión cero» de B esconde un margen de Bs 400 en la tasa, es decir, US$8, frente a los US$3 visibles de A.",
+        "A entrega (100 − 3) × {tasa:50} = Bs 4.850 y B, 100 × {tasa:46} = Bs 4.600. Frente a los Bs 5.000 de referencia, B entrega Bs 400 menos, equivalentes a US$8. La diferencia entre A y B es Bs 250.",
       ),
         {
           caption: "Los dos servicios, para US$100",
@@ -193,7 +193,7 @@ export const ahorra: CourseUnit[] = [
         },
         {
           figure: "US$8",
-          text: "es lo que cobra de verdad el servicio «sin comisión», escondido en la tasa: casi tres veces los US$3 visibles de A.",
+          text: "es la diferencia frente al cambio de referencia con B. La tasa permite comparar cuánto recibe Rosa, pero no revela cuánto gana el servicio.",
         },
       ),
     ],
@@ -295,7 +295,7 @@ export const ahorra: CourseUnit[] = [
         "Presupuestar con ingresos de apps",
         "Inés hace repartos con una app. En los últimos tres meses cobró US$420, US$510 y US$360, ya descontados combustible, mantenimiento y lo que aparta para impuestos o aportes. Sus gastos necesarios suman US$330 al mes y va a armar el presupuesto del mes próximo.",
         q(
-          "¿Qué ingreso usa como base para ese presupuesto?",
+          "¿Qué base puede usar si quiere que el presupuesto quepa en cualquiera de esos tres meses?",
           "US$360, su mes más bajo.",
           ["US$510, su mejor mes.", "US$430, el promedio de los tres meses."],
           "Busca una cifra que haya llegado en los tres meses, no solo en algunos.",
@@ -306,7 +306,7 @@ export const ahorra: CourseUnit[] = [
               "¿En cuántos de los tres meses cobró menos que US$430?",
           },
         ),
-        "Con una base de US$360 cubre los US$330 necesarios y deja US$30 de margen aunque el mes sea flojo. Lo que entre por encima de la base, como US$150 en un mes de US$510, va primero a un colchón para los meses bajos y después a sus metas.",
+        "Si cobra US$360, tras cubrir US$330 quedan US$30. Es el mínimo observado, no una garantía para el mes próximo. Si cobra US$510, puede reservar los US$150 por encima de la base para un mes con menos pedidos.",
       ),
         {
           caption: "Lo que cobró Inés, ya descontados sus costos",

@@ -325,7 +325,7 @@ export const organiza: CourseUnit[] = [
           ["B", "Ambos cuestan igual."],
           "Calcula 2 × Bs 540 y 4 × Bs 280.",
         ),
-        "B cuesta Bs 1.120 en total frente a Bs 1.080 de A. Con Bs 300 solo B cabe. Con Bs 550 puede escoger A y ahorrarse Bs 40.",
+        "B suma Bs 1.120, es decir, Bs 120 por encima del capital. A suma Bs 1.080. Con Bs 300 solo B cabe. Con Bs 550 puede escoger A y ahorrarse Bs 40.",
         amount(
           "Costo de B por encima del capital, en Bs",
           120,
@@ -557,7 +557,7 @@ export const organiza: CourseUnit[] = [
           ],
           "Usa un comprobante independiente de quien quiere retirar.",
         ),
-        "Se conserva el código y se verifica el movimiento en el canal conocido. Un abono confirmado y coincidente permite cerrar el cobro.",
+        "No compartas el código. Verifica el movimiento en la aplicación oficial. Un abono confirmado y coincidente permite cerrar el cobro.",
       ),
       exercise(
         "Una devolución inesperada",

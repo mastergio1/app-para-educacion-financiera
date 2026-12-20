@@ -1,5 +1,5 @@
 import { otherReadings, useCaseEvidence } from "./curriculum/CaseEvidence";
-import { reviewMode } from "./curriculum/Curriculum";
+import { candidate, reviewMode } from "./curriculum/Curriculum";
 import { useRef, useState } from "react";
 import type { FormEvent } from "react";
 import { Course } from "./Course";
@@ -92,6 +92,22 @@ function ArchiveCover() {
     </figure>
   );
 }
+function LocalPractice({ openCase }: { openCase: () => void }) {
+  const [answer, choose] = useState<string>();
+  return (
+    <>
+      <p>El registro de una feria ficticia muestra 40 pedidos en abril y 50 en mayo. Una nota de la feria atribuye el aumento a un anuncio nuevo.</p>
+      <h2>¿Qué puedes verificar con el registro?</h2>
+      <div className="choices">
+        <button onClick={() => choose("Revisa si hay datos para aislar el efecto del anuncio. ¿Qué otra cosa pudo cambiar?")}>El anuncio causó el aumento</button>
+        <button onClick={() => choose("Correcto. Hubo 10 pedidos más. La nota propone una causa, pero el registro solo permite comparar cantidades.")}>Hubo un 25 % más de pedidos</button>
+      </div>
+      {answer && <p role="status">{answer}</p>}
+      <button className="primary" onClick={openCase}>Resolver un caso nuevo</button>
+    </>
+  );
+}
+
 function ArchivePractice({ openCase }: { openCase: () => void }) {
   const [index, setIndex] = useState(0);
   const [choice, setChoice] = useState<keyof typeof claimKinds | null>(null);
@@ -316,14 +332,14 @@ export function NewsModule({
     <div className="news-course">
       <Course
         {...props}
-        content={content}
-        cover={<ArchiveCover />}
+        content={candidate ? { ...content, contextLabel: "Documentos ficticios", practiceTitle: "Contrasta dos versiones de una feria" } : content}
+        cover={candidate ? <p>Una feria registró más pedidos. ¿Qué pruebas necesitarías para explicar por qué?</p> : <ArchiveCover />}
         extraPractice={
           <a className="reason-entry" href={practiceRoutes.news}>
             Practicar con repreguntas
           </a>
         }
-        practice={(openCase) => <ArchivePractice openCase={openCase} />}
+        practice={(openCase) => candidate ? <LocalPractice openCase={openCase} /> : <ArchivePractice openCase={openCase} />}
         assessment={(diagnostic, grade, exit) => (
           <ReadingCase
             m={m}

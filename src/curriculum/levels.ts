@@ -127,12 +127,20 @@ export function currentLevel(marks: Marks, available: readonly Entry[], placed: 
  * por el sugerido por el test); si el nivel está completo, lo pendiente de los
  * siguientes y después lo de niveles anteriores.
  */
+type Placement = { level: number; start: string | null; manual?: boolean } | null;
+
+export function routeLevel(marks: Marks, available: readonly Entry[], placed: Placement) {
+  if (placed?.manual && placed.start && available.some(e => e.id === placed.start) && !mastered(marks, placed.start))
+    return levelOfModule(placed.start);
+  return currentLevel(marks, available, placed?.level ?? null);
+}
+
 export function recommended(
   marks: Marks,
   available: readonly Entry[],
-  placed: { level: number; start: string | null } | null,
+  placed: Placement,
 ): Entry | null {
-  const current = currentLevel(marks, available, placed?.level ?? null);
+  const current = routeLevel(marks, available, placed);
   const open = new Set(available.map((e) => e.id));
   const pending = (id: string) => open.has(id) && !mastered(marks, id);
   if (placed?.start && levelOfModule(placed.start).number === current.number && pending(placed.start))

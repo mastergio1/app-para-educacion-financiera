@@ -201,7 +201,7 @@ export const aprende: CourseUnit[] = [
     cases: [
       exercise(
         "Un pago en tres meses",
-        "Dispones de US$100 y debes pagar US$104 el día 100. Un papel comercial paga US$106 al día 90 si cumple, sin reventa. Un bono paga US$112 al día 180. Una acción no promete pago ni precio de venta. Supón cumplimiento para calcular los importes, pero identifica el riesgo.",
+        "Dispones de US$100 y debes pagar US$104 el día 100. Cada alternativa cuesta US$100 y no hay reventa ni cargos. Un papel comercial paga US$106 al día 90 si cumple. Un bono paga US$112 al día 180 si cumple. Una acción no promete pago ni precio de venta. Supón cumplimiento para calcular los importes, pero identifica el riesgo.",
         q(
           "¿Qué instrumento tiene un pago pactado suficiente antes del vencimiento del gasto?",
           "El papel comercial.",
@@ -287,7 +287,7 @@ export const aprende: CourseUnit[] = [
             "10 %": "¿Qué parte del índice quedó intacta cuando cayó Telar?",
           },
         ),
-        "0,80 × (−10 %) + 0,20 × 0 % = −8 %. El índice resume una regla de medición. Replicarlo en un fondo puede introducir costos y diferencias.",
+        "La variación es 0,80 × (−10 %) + 0,20 × 0 % = −8 %. La caída es del 8 %. El índice resume una regla de medición. Replicarlo en un fondo puede introducir costos y diferencias.",
       ),
       l(
         "Qué contiene un fondo o ETF",
