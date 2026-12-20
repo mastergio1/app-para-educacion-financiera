@@ -50,13 +50,13 @@ const bankA: PlacementQuestion[] = [
     "Resta lo que ya tienes y divide entre el aporte.",
   )),
   item(2, "imprevistos", q(
-    "Apartaste Bs 1.500 para emergencias, pero Bs 600 se liberan recién en tres días. Una reparación de Bs 1.200 vence hoy. ¿Cuánto te falta hoy?",
-    "Bs 300",
-    ["Nada, porque tienes Bs 1.500", "Bs 1.200"],
+    "Apartaste US$30 para emergencias, pero US$12 se liberan recién en tres días. Una reparación de US$24 vence hoy. ¿Cuánto te falta hoy?",
+    "US$6",
+    ["Nada, porque tienes US$30", "US$24"],
     "Cuenta solo lo que puedes usar hoy.",
   )),
   item(2, "monedas", q(
-    "Una cesta cuesta Bs 100 y tienes Bs 500. El mes siguiente la cesta cuesta Bs 125 y tus Bs 500 siguen iguales. ¿Cuántas cestas completas puedes pagar?",
+    "Una cesta cuesta US$4 y tienes US$20. El mes siguiente la cesta cuesta US$5 y tus US$20 siguen iguales. ¿Cuántas cestas completas puedes pagar?",
     "4",
     ["5", "6"],
     "Divide tu dinero entre el precio nuevo.",
@@ -122,9 +122,9 @@ const bankA: PlacementQuestion[] = [
     "Falta un dato clave del costo.",
   )),
   item(5, "empresa", q(
-    "Un negocio tiene Bs 500 en caja, Bs 300 en mercancía y Bs 650 de deudas. Hoy debe pagar Bs 600. ¿Qué problema puede tener aunque su patrimonio sea positivo?",
-    "Le faltan Bs 100 en efectivo para pagar hoy",
-    ["Su patrimonio ya es negativo en Bs 150", "Ninguno: la mercancía se convierte en caja sola"],
+    "Un negocio tiene US$50 en caja, US$30 en mercancía y US$65 de deudas. Hoy debe pagar US$60. ¿Qué problema puede tener aunque su patrimonio sea positivo?",
+    "Le faltan US$10 en efectivo para pagar hoy",
+    ["Su patrimonio ya es negativo en US$15", "Ninguno: la mercancía se convierte en caja sola"],
     "Liquidez no es lo mismo que patrimonio.",
   )),
   item(5, "sesgos", q(
@@ -174,13 +174,13 @@ const bankB: PlacementQuestion[] = [
     "Cuenta cuántos aportes faltan y cada cuánto llegan.",
   )),
   item(2, "imprevistos", q(
-    "Tienes Bs 2.000 apartados, pero Bs 800 ya son para la cuota que pagas mañana. Hoy se rompe el teléfono y arreglarlo cuesta Bs 1.400. ¿Cuánto te falta hoy?",
-    "Bs 200",
-    ["Nada, porque tienes Bs 2.000", "Bs 1.400"],
+    "Tienes US$40 apartados, pero US$16 ya son para la cuota que pagas mañana. Hoy se rompe el teléfono y arreglarlo cuesta US$28. ¿Cuánto te falta hoy?",
+    "US$4",
+    ["Nada, porque tienes US$40", "US$28"],
     "Cuenta solo lo que no tiene otro destino.",
   )),
   item(2, "monedas", q(
-    "Un kilo de arroz costaba Bs 40 y ahora cuesta Bs 50. Tu mesada sigue en Bs 400. ¿Cuántos kilos menos puedes comprar con ella?",
+    "Un kilo de queso costaba US$4 y ahora cuesta US$5. Tu mesada sigue en US$40. ¿Cuántos kilos menos puedes comprar con ella?",
     "2 kilos menos",
     ["10 kilos menos", "Ninguno: la mesada es la misma"],
     "Compara cuántos kilos compras antes y ahora.",
@@ -246,9 +246,9 @@ const bankB: PlacementQuestion[] = [
     "Primero el plazo y el uso del dinero.",
   )),
   item(5, "empresa", q(
-    "Un puesto de jugos vende Bs 900 al día. Cada jugo se vende a Bs 10 y la fruta de cada uno cuesta Bs 6. ¿Cuánto queda al día después de pagar la fruta?",
-    "Bs 360",
-    ["Bs 900", "Bs 540"],
+    "Un puesto de jugos vende US$90 al día. Cada jugo se vende a US$3 y la fruta de cada uno cuesta US$2. ¿Cuánto queda al día después de pagar la fruta?",
+    "US$30",
+    ["US$90", "US$60"],
     "Ingreso menos el costo de lo vendido.",
   )),
   item(5, "sesgos", q(

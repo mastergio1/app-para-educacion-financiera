@@ -426,7 +426,7 @@ export function RetosScreen({ game, marks, titleRef }: { game: Game; marks: Mark
           </span>
           <span aria-hidden="true">→</span>
         </a>
-        {reviews > 0 && (
+        {reviews > 0 ? (
           <a className="today-next" href={gameRoutes.review}>
             <span className="big-icon" aria-hidden="true">🔁</span>
             <span>
@@ -437,6 +437,14 @@ export function RetosScreen({ game, marks, titleRef }: { game: Game; marks: Mark
             </span>
             <span aria-hidden="true">→</span>
           </a>
+        ) : (
+          <p className="today-next review-empty">
+            <span className="big-icon" aria-hidden="true">🔁</span>
+            <span>
+              <strong>Repaso exprés</strong>
+              <small>Nada por repasar hoy. Las preguntas que falles vuelven aquí al día siguiente.</small>
+            </span>
+          </p>
         )}
         {state.classroom && !isOwnClass(state) && (
           <a className={classDone ? "today-next" : "today-next today-class"} href={gameRoutes.classRound}>
@@ -1807,7 +1815,7 @@ export function RoundScreen({ game, mode, titleRef, marks }: { game: Game; mode:
             </li>
           )}
           {summary.right < summary.total && mode !== "review" && (
-            <li>🔁 Tus errores vuelven en el Repaso exprés, con otras cifras cuando hay números. Así se aprende.</li>
+            <li>🔁 Tus errores vuelven mañana en el Repaso exprés, con otras cifras cuando hay números. Así se aprende.</li>
           )}
           {mode === "review" && summary.right < summary.total && <li>🔁 Las que fallaste vuelven mañana.</li>}
           {mode === "review" && summary.right > 0 && <li>🦉 Cada tarjeta que aciertas vuelve más adelante, hasta 30 días.</li>}

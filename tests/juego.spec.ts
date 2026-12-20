@@ -234,6 +234,14 @@ test("el cofre de un usuario nuevo trae un protector de premio", async ({ page }
   await expect(page.locator(".round-head")).toContainText("COFRE SEMANAL");
 });
 
+test("el repaso exprés se ve en Retos aunque todavía no haya tarjetas", async ({ page }) => {
+  await page.goto("/?hoy=2026-12-14#retos");
+  const empty = page.locator(".review-empty");
+  await expect(empty).toContainText("Repaso exprés");
+  await expect(empty).toContainText("Las preguntas que falles vuelven aquí al día siguiente.");
+  await expect(page.getByRole("link", { name: /Repaso exprés/ })).toHaveCount(0);
+});
+
 test("las misiones del día se ven en el inicio y avanzan al jugar", async ({ page }) => {
   await page.goto("/?hoy=2026-12-14#retos");
   const toggle = page.getByRole("button", { name: /Misiones de hoy/ });

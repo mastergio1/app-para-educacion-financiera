@@ -132,3 +132,19 @@ test("el reto del día alcanza hasta el nivel ubicado y uno más", () => {
   assert.ok(allowedModules(3).has(19));
   assert.equal(placeLabel("comisiones"), "Nivel 3 · 3 de 4");
 });
+
+test("el test de ubicación y la prueba de nivel no mezclan monedas en ningún país", async () => {
+  const { placementBanks } = await import("../src/curriculum/placement.ts");
+  const { localizeStandalone } = await import("../src/curriculum/localize.ts");
+  const { moduleMoney } = await import("../src/localMoney.ts");
+  const { packs } = await import("../src/game/locale.ts");
+  for (const pack of packs) {
+    const m = moduleMoney(pack);
+    for (const bank of placementBanks)
+      for (const item of bank) {
+        const text = JSON.stringify(localizeStandalone(item.question, m));
+        // Todo el test va en dólares: con Chile no aparece una pregunta en CLP junto a otras en US$.
+        assert.doesNotMatch(text, /\bBs\b|\b(CLP|COP|PEN|MXN|ARS|EUR)\b|€/, `${pack.id}: ${item.question.prompt}`);
+      }
+  }
+});
