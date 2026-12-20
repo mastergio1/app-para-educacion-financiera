@@ -407,7 +407,7 @@ export const practica: CourseUnit[] = [
   {
     id: "proyecto-final",
     objective:
-      "Construir un plan completo con ingreso variable, obligaciones, liquidez, costo y una condición verificable para revisarlo.",
+      "Arma un plan para un mes con ingresos que cambian: qué pagas primero, qué guardas y cuándo lo revisas.",
     lessons: [
       l(
         "Organizar el caso y sus restricciones",

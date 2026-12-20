@@ -85,7 +85,7 @@ test("el diagnóstico y los logros anteriores se guardan por separado", async ({
     localStorage.setItem("rubicon:imprevistos:v1:mastered", "1"),
   );
   await page.goto("/#aprende-instrumentos");
-  await page.getByRole("button", { name: "Hacer diagnóstico inicial" }).click();
+  await page.getByRole("button", { name: "¿Cuánto sé de este tema?" }).click();
   await answer(page, "stock", "company", "stock");
   await expect(
     page.getByRole("heading", { name: "Diagnóstico completado" }),
@@ -103,20 +103,20 @@ test("el diagnóstico y los logros anteriores se guardan por separado", async ({
   await expect(page.getByText("Manejo de la reserva logrado")).toBeVisible();
   await page.evaluate(() => { location.hash = "#aprende-instrumentos"; });
   await expect(
-    page.getByRole("button", { name: "Hacer diagnóstico inicial" }),
+    page.getByRole("button", { name: "¿Cuánto sé de este tema?" }),
   ).toHaveCount(0);
 });
 test("reconoce cuándo conservar el efectivo y cuándo comparar deuda y participaciones", async ({
   page,
 }) => {
   await page.goto("/#aprende-instrumentos");
-  await page.getByRole("button", { name: "Ir al reto" }).click();
+  await page.getByRole("button", { name: "Ir a la prueba del módulo" }).click();
   await answer(page, "bond", "default", "wait");
   await expect(
     page.getByRole("heading", { name: "Comparación lograda" }),
   ).toBeVisible();
   await page.getByRole("button", { name: "Volver al módulo" }).click();
-  await page.getByRole("button", { name: "Ir al reto" }).click();
+  await page.getByRole("button", { name: "Ir a la prueba del módulo" }).click();
   await answer(page, "stock", "default", "wait");
   await page.getByRole("button", { name: "Intentar otro caso" }).click();
   await answer(page, "stock", "basket", "etf");

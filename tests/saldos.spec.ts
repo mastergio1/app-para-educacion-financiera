@@ -102,7 +102,7 @@ test("el diagnóstico inicial da orientación y persiste separado de la competen
   page,
 }) => {
   await page.goto("/#organiza-saldos");
-  await page.getByRole("button", { name: "Hacer diagnóstico inicial" }).click();
+  await page.getByRole("button", { name: "¿Cuánto sé de este tema?" }).click();
   await page.getByLabel("Saldo final del banco en Bs").fill("320");
   await page.getByLabel("Total equivalente en US$").fill("0");
   await page.getByRole("button", { name: "Comprobar saldos" }).click();

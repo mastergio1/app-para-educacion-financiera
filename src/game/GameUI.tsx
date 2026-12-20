@@ -69,6 +69,7 @@ import type { Returned } from "./metrics.ts";
 import type { Game, Toast } from "./useGame.ts";
 import { PlusBadge } from "../plus/PlusGate.tsx";
 import { usePlusStatus } from "../plus/plusApi.ts";
+import { SaveProgress } from "./SaveProgress.tsx";
 import "./game.css";
 
 type TitleRef = RefObject<HTMLHeadingElement | null>;
@@ -338,7 +339,7 @@ export function TodayCard({ game, marks, available }: { game: Game; marks: Marks
         <p className="small">
           Nivel {level.number} · {level.name}:{" "}
           {levelDone(level, marks, available)
-            ? "Completaste lo disponible"
+            ? "¡nivel completo!"
             : `${levelMastered} de ${levelOpen.length} ${levelOpen.length === 1 ? "módulo logrado" : "módulos logrados"}`}
         </p>
         <a className="primary today-continue" href={next?.id === "saldos" && progress!.read > 0 && progress!.read < 3
@@ -930,6 +931,8 @@ export function MeScreen({
           )}
         </ul>
       </section>
+
+      <SaveProgress />
 
       <section aria-labelledby="settings-title">
         <h2 id="settings-title">Ajustes</h2>

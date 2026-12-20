@@ -82,7 +82,7 @@ export function Course({
           <div>
             <p className="eyebrow">
               {content.pillar.toUpperCase()} · MÓDULO{" "}
-              {curriculumNumber(content.number)}
+              {Number(curriculumNumber(content.number))} DE 24
             </p>
             <h1 {...titleProps}>{content.title}</h1>
             <p className="dek">{content.intro}</p>
@@ -103,7 +103,7 @@ export function Course({
                   className="textbtn"
                   onClick={() => setStage("diagnostic")}
                 >
-                  Hacer diagnóstico inicial
+                  ¿Cuánto sé de este tema?
                 </button>
               </div>
             )}
@@ -131,11 +131,11 @@ export function Course({
             <h2>{content.skill}</h2>
             <p>
               {mastered
-                ? "Ya resolviste correctamente el caso práctico."
+                ? "Aprobaste la prueba: módulo logrado."
                 : content.rubric}
             </p>
             <button className="textbtn" onClick={() => setStage("assessment")}>
-              Ir al reto →
+              Ir a la prueba del módulo →
             </button>
           </aside>
         </div>
@@ -151,8 +151,8 @@ export function Course({
           : stage === "practice"
             ? "PRÁCTICA GUIADA"
             : stage === "diagnostic"
-              ? "DIAGNÓSTICO INICIAL"
-              : "RETO PRÁCTICO"}
+              ? "¿CUÁNTO SÉ DE ESTE TEMA?"
+              : "PRUEBA DEL MÓDULO"}
       </p>
       <h1 {...titleProps}>
         {stage === "lesson"

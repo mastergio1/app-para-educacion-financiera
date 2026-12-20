@@ -97,7 +97,7 @@ export function InvestorTest({ titleRef }: Pick<CourseProps, "titleRef">) {
       <p>Tienes Bs {cash}. Debes guardar Bs {rent} para el alquiler de mañana. Te deben Bs 100, todavía sin cobrar.</p>
       {amount("free", "¿Cuánto está libre hoy?")}
       <h2>2. Lee el mercado</h2>
-      <p>El 18 de diciembre de 2026 a las 10:00, hay {qty} acciones de {company} en venta a Bs {price} cada una. Puedes guardar el efectivo o evaluar esas acciones.</p>
+      <p>El 7 de diciembre de 2026 a las 10:00, hay {qty} acciones de {company} en venta a Bs {price} cada una. Puedes guardar el efectivo o evaluar esas acciones.</p>
       {select("asset", "¿Qué representa cada acción?", ["Un préstamo a Faro", "Una parte de la empresa", "Un ingreso fijo mensual"])}
       {select("risk", "¿Qué cambia frente a guardar efectivo?", ["Puede bajar y costar venderla", "Puedo vender al mismo precio", "El límite evita pérdidas futuras"])}
       <p>Un desconocido escribe «Ganancia segura hoy. Págame en mi cuenta personal». Es una oferta aparte.</p>

@@ -468,7 +468,7 @@ export function CourseRunner({
   const extra =
     section === "profundizar" && deepen[entry.id] ? localizeStandalone(deepen[entry.id], money) : null;
   const title = extra
-    ? "Profundizar con otro supuesto"
+    ? "¿Y si cambia algo?"
     : lesson
       ? lesson.title
       : assessment
@@ -508,7 +508,7 @@ export function CourseRunner({
     <article className="course-work">
       <a href="#pensum">← Pensum completo</a>
       <p className="eyebrow">
-        {entry.pillar} · Módulo {entry.number}{!candidate && " · Revisión"}
+        {entry.pillar} · Módulo {entry.number} de 24{!candidate && " · Revisión"}
         {section && " · Caso ficticio"}
       </p>
       <h1 tabIndex={-1} ref={titleRef}>
@@ -554,7 +554,7 @@ export function CourseRunner({
           <p className="dek">{course.objective}</p>
           <p>
             {progress.read} de 3 lecciones ·{" "}
-            {progress.mastered ? "¡Lo lograste!" : "Reto pendiente"}
+            {progress.mastered ? "Módulo logrado" : "Prueba pendiente"}
           </p>
           <h2>Lecciones</h2>
           <ol className="lesson-index">
@@ -566,19 +566,19 @@ export function CourseRunner({
               </li>
             ))}
           </ol>
-          <h2>Reto práctico</h2>
+          <h2>Prueba del módulo</h2>
           <p>
             Elige una decisión, identifica el dato que la sostiene y comprueba
             qué ocurriría si cambia una condición.
             {course.cases[0].numeric
-              ? " En este reto también debes calcular una cifra."
+              ? " En esta prueba también calculas una cifra."
               : ""}
           </p>
           <div className="course-links">
-            <a href={entry.route + "/reto/a"}>Resolver el reto</a>
-            <a href={entry.route + "/reto/b"}>Probar otra variante</a>
+            <a href={entry.route + "/reto/a"}>Hacer la prueba</a>
+            <a href={entry.route + "/reto/b"}>Otro caso parecido</a>
             <a href={entry.route + "/profundizar"}>
-              Profundizar con otro supuesto
+              ¿Y si cambia algo?
             </a>
           </div>
           <RelatedLabs number={entry.number} />

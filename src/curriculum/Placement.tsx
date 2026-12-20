@@ -22,6 +22,7 @@ import type { Answers, PlacementQuestion, PlacementResult, PlacementSet } from "
 import type { ModuleMoney } from "../localMoney.ts";
 import { today } from "../game/useGame.ts";
 import type { Game } from "../game/useGame.ts";
+import { SaveHint } from "../game/SaveProgress.tsx";
 
 export const placementRoute = "#ubicacion";
 export const routeRoute = "#ruta";
@@ -111,11 +112,12 @@ export function PlacementScreen({
         </h1>
         <p className="pitch">{level.promise}</p>
         <LevelSteps current={level.number} />
+        <SaveHint />
         {missed && <p>{localizeStandalone(missed.question, money).hint} {available.some(e => e.id === missed.module) ? `Puedes practicar en «${entryOf(missed.module).title}».` : "Ese tema sigue en revisión. Te sugerimos una práctica disponible."}</p>}
-        <p>La ubicación orienta tu recorrido. Solo los retos de módulo acreditan competencias.</p>
+        <p>El test te dice por dónde empezar. Un módulo cuenta como logrado cuando apruebas su prueba.</p>
         {skipped.length > 0 ? (
           <p>
-            <strong>Niveles que puedes repasar</strong> {skipped.map((l) => `Nivel ${l.number} · ${l.name}`).join(", ")}. Puedes repasarlos
+            <strong>Te saltaste:</strong> {skipped.map((l) => `Nivel ${l.number} · ${l.name}`).join(", ")}. Puedes repasarlos
             cuando quieras.
           </p>
         ) : (

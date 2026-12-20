@@ -14,13 +14,13 @@
     "preview": "vite preview",
     "test:e2e": "playwright test",
     "piloto": "node scripts/piloto-resumen.mjs",
-    "build:candidato": "npm run typecheck && node scripts/candidato.mjs",
-    "test:candidato": "playwright test -c playwright.candidato.config.ts",
     "build:editorial": "npm run typecheck && vite build --mode editorial --outDir dist-editorial && node scripts/offline.mjs dist-editorial",
     "build:comunidad": "npm run typecheck && VITE_API_URL=/api vite build --mode candidato --outDir dist-comunidad && node scripts/offline.mjs dist-comunidad",
     "servidor": "node server/index.ts",
     "servidor:claves": "node server/keys.ts",
-    "plus:codigos": "node server/codigos.ts"
+    "plus:codigos": "node server/codigos.ts",
+    "build:comunidad-completa": "npm run typecheck && VITE_API_URL=/api vite build --outDir dist-comunidad && node scripts/offline.mjs dist-comunidad",
+    "build:candidato-local": "VITE_API_URL=/api vite build --mode candidato --outDir dist-candidato"
   },
   "dependencies": {
     "@fontsource-variable/dm-sans": "^5.3.1",

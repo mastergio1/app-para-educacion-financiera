@@ -21,7 +21,7 @@ test("el diagnóstico de comisiones registra un intento válido sin conceder el 
   page,
 }) => {
   await page.goto("/#aprende-comisiones");
-  await page.getByRole("button", { name: "Hacer diagnóstico inicial" }).click();
+  await page.getByRole("button", { name: "¿Cuánto sé de este tema?" }).click();
   await page.getByRole("button", { name: "Comprobar respuesta" }).click();
   await expect(page.getByRole("alert")).toBeVisible();
   await page.getByLabel("Resultado neto en US$").fill("0,25");
@@ -31,7 +31,7 @@ test("el diagnóstico de comisiones registra un intento válido sin conceder el 
   ).toBeVisible();
   await page.reload();
   await expect(
-    page.getByRole("button", { name: "Hacer diagnóstico inicial" }),
+    page.getByRole("button", { name: "¿Cuánto sé de este tema?" }),
   ).toHaveCount(0);
   await page.evaluate(() => { location.hash = "#progreso"; });
   await expect(
@@ -56,7 +56,7 @@ test("la cifra resuelta en la lección no aprueba por sí sola el primer caso nu
   await page.getByRole("button", { name: "Comenzar módulo" }).click();
   await page.getByRole("button", { name: "Siguiente lección" }).click();
   await page.getByRole("button", { name: "Siguiente lección" }).click();
-  await page.getByRole("button", { name: "Resolver el reto" }).click();
+  await page.getByRole("button", { name: "Ir a la prueba del módulo" }).click();
   await page.getByLabel("Resultado neto en US$").fill("-0,50");
   await page.getByRole("button", { name: "Comprobar respuesta" }).click();
   await expect(
@@ -156,7 +156,7 @@ test("el diagnóstico guardado desde otra pestaña resuelve el aviso de guardado
     };
   });
   await page.goto("/#aprende-comisiones");
-  await page.getByRole("button", { name: "Hacer diagnóstico inicial" }).click();
+  await page.getByRole("button", { name: "¿Cuánto sé de este tema?" }).click();
   await page.getByLabel("Resultado neto en US$").fill("0,25");
   await page.getByRole("button", { name: "Comprobar respuesta" }).click();
   await page.evaluate(() => { location.hash = "#progreso"; });
@@ -170,7 +170,7 @@ test("el diagnóstico guardado desde otra pestaña resuelve el aviso de guardado
   const other = await context.newPage();
   await other.goto("/#aprende-comisiones");
   await other
-    .getByRole("button", { name: "Hacer diagnóstico inicial" })
+    .getByRole("button", { name: "¿Cuánto sé de este tema?" })
     .click();
   await other.getByLabel("Resultado neto en US$").fill("-0,25");
   await other.getByRole("button", { name: "Comprobar respuesta" }).click();

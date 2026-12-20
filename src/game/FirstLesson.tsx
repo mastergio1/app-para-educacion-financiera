@@ -75,12 +75,12 @@ function RateLine({ pack }: { pack: CountryPack }) {
   if (!pack.symbol || pack.caseRate === 1) return null;
   return (
     <p className="small rate-line">
-      Tasa ficticia del 18 de diciembre de 2026: <strong>US$1 = {local(1, pack)}</strong>
+      Tasa ficticia del 7 de diciembre de 2026: <strong>US$1 = {local(1, pack)}</strong>
     </p>
   );
 }
 
-/** La primera lección: «¿Dónde está mi dinero?»: presupuesto breve y 7 tarjetas, unos 4 minutos. */
+/** La primera lección: «¿Dónde está mi dinero?»: 7 tarjetas, unos 4 minutos. */
 export function FirstLesson({ game, titleRef }: { game: Game; titleRef: RefObject<HTMLHeadingElement | null> }) {
   const day = today();
   const pack = packById(game.state.country);
@@ -101,8 +101,6 @@ export function FirstLesson({ game, titleRef }: { game: Game; titleRef: RefObjec
   const [closing, setClosing] = useState(0);
   const [detected] = useState(deviceCountry);
   const suggested = detected === "neutro" ? "ve" : detected;
-  const [budget, setBudget] = useState<number>();
-  const [variant, setVariant] = useState<number>();
   const awarded = useRef(false);
   const alreadyDone = useRef(Boolean(game.state.introDone));
 
@@ -318,37 +316,13 @@ export function FirstLesson({ game, titleRef }: { game: Game; titleRef: RefObjec
           <h1 ref={titleRef} tabIndex={-1}>
             ¿Dónde está mi dinero?
           </h1>
-          <p className="question">Tienes US$10 y apartaste US$6 para el bus. ¿Cuánto puedes usar sin tocar el pasaje?</p>
-          <div className="choices three">
-            {[6, 4, 10].map(n => (
-              <button key={n} disabled={budget !== undefined} onClick={() => setBudget(n)}>US${n}</button>
-            ))}
-          </div>
-          {budget !== undefined && (
-            <>
-              <p role="status">
-                {budget === 4 ? "Bien." : budget === 6 ? "Los US$6 ya tienen destino." : "El total incluye el pasaje."}
-                {" "}US$10 − US$6 = US$4 disponibles.
-              </p>
-              <p className="question">Otro día tienes US$12 y reservas US$5 para el transporte. ¿Cuánto queda libre?</p>
-              <div className="choices three">
-                {[12, 5, 7].map(n => (
-                  <button key={n} disabled={variant === 7} onClick={() => setVariant(n)}>US${n}</button>
-                ))}
-              </div>
-              {variant !== undefined && <p role="status">
-                {variant === 7 ? "Correcto. Quedan US$7 disponibles." : "Resta el pasaje del total y vuelve a intentarlo."}
-              </p>}
-            </>
-          )}
-          {variant === 7 && (
-            <details>
-              <summary>{pack.name} · Cambiar país o meta diaria</summary>
-              <CountryPicker game={game} />
-              <GoalPicker game={game} />
-              <p className="small">También puedes cambiarlos en «Yo».</p>
-            </details>
-          )}
+          <p className="pitch">7 tarjetas, unos 4 minutos. Vas a seguir tu dinero entre el banco, una billetera digital y el efectivo.</p>
+          <details>
+            <summary>Montos en {pack.flag} {pack.name} · Cambiar país o meta diaria</summary>
+            <CountryPicker game={game} />
+            <GoalPicker game={game} />
+            <p className="small">También puedes cambiarlos en «Yo».</p>
+          </details>
         </>
       )}
 
@@ -602,7 +576,7 @@ export function FirstLesson({ game, titleRef }: { game: Game; titleRef: RefObjec
       )}
 
       <LiveFeedback watch={`${step}:${answered}:${guess}:${tries}:${typedNote}`} />
-      {(step === 0 && variant === 7) || step === 5 || answered !== null ? (
+      {step === 0 || step === 5 || answered !== null ? (
         <button className="primary next" autoFocus={step > 0} onClick={next}>
           {step === 0 ? "Empezar" : step === 5 ? "Entendido" : step === 7 ? "Ver resultado" : "Siguiente"}{" "}
           <span aria-hidden="true">→</span>

@@ -58,7 +58,7 @@ test("solo un caso nuevo completo acredita; las fuentes y el progreso siguen dis
     .toBe(true);
   await context.setOffline(true);
   await page.reload();
-  await page.getByRole("button", { name: "Ir al reto" }).click();
+  await page.getByRole("button", { name: "Ir a la prueba del módulo" }).click();
   await expect(
     page.getByText("Expediente ficticio", { exact: false }).first(),
   ).toBeVisible();
@@ -90,14 +90,14 @@ test("el diagnóstico se conserva sin acreditar el reto ni alterar los módulos 
     localStorage.setItem("rubicon:instrumentos:v1:mastered", "1"),
   );
   await page.goto("/#aprende-noticias");
-  await page.getByRole("button", { name: "Hacer diagnóstico inicial" }).click();
+  await page.getByRole("button", { name: "¿Cuánto sé de este tema?" }).click();
   await answer(page, [1, 2, 0]);
   await expect(
     page.getByRole("heading", { name: "Diagnóstico completado" }),
   ).toBeVisible();
   await page.reload();
   await expect(
-    page.getByRole("button", { name: "Hacer diagnóstico inicial" }),
+    page.getByRole("button", { name: "¿Cuánto sé de este tema?" }),
   ).toHaveCount(0);
   await page.evaluate(() => { location.hash = "#progreso"; });
   await expect(
@@ -108,7 +108,7 @@ test("el diagnóstico se conserva sin acreditar el reto ni alterar los módulos 
     page.getByText("Comparación de instrumentos lograda"),
   ).toBeVisible();
   await page.evaluate(() => { location.hash = "#aprende-noticias"; });
-  await page.getByRole("button", { name: "Ir al reto" }).click();
+  await page.getByRole("button", { name: "Ir a la prueba del módulo" }).click();
   await answer(page, [1, 0, 1]);
   await page.getByRole("button", { name: "Intentar otro caso" }).click();
   await answer(page, [0, 2, 0]);

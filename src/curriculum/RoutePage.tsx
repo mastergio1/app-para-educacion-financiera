@@ -4,7 +4,7 @@ import { useState } from "react";
 import type { RefObject } from "react";
 import { courseProgress, pillars } from "./catalog.ts";
 import type { Entry } from "./catalog.ts";
-import { candidate, canOpen, CourseSummary, reviewMode } from "./Curriculum.tsx";
+import { candidate, canOpen, CourseSummary, InvestorLink, reviewMode } from "./Curriculum.tsx";
 import { routeLevel, entryOf, levelDone, levels, openModules, recommended } from "./levels.ts";
 import { LevelSkipLink, LevelSteps, placementRoute, usePlacement } from "./Placement.tsx";
 import { placementUnsaved, savePlacement } from "./placement.ts";
@@ -48,9 +48,11 @@ export function RoutePage({
           Continuar: {next.title} <span aria-hidden="true">→</span>
         </a>
       )}
-      <CourseSummary marks={marks} />
+      <CourseSummary marks={marks} investor={false} />
       {placementUnsaved() && <p role="status">Tu elección solo se conservará en esta sesión porque el navegador bloqueó el guardado.</p>}
       {!together && next && (
+        <details className="route-more">
+        <summary>Más opciones</summary>
         <label>Elegir mi siguiente módulo
           <select style={{ maxWidth: "100%" }} value={placement?.manual && placement.start === next?.id ? next.id : ""}
             onChange={event => {
@@ -64,6 +66,8 @@ export function RoutePage({
               <option key={e.id} value={e.id}>{e.title}</option>)}
           </select>
         </label>
+        <InvestorLink marks={marks} />
+        </details>
       )}
       {placement ? (
         <p className="route-placement">
@@ -112,7 +116,7 @@ export function RoutePage({
                     {here
                       ? "Tú estás aquí"
                       : done
-                        ? "Completaste lo disponible"
+                        ? "¡Nivel completo!"
                         : skipped.has(level.number)
                           ? "Saltado por test"
                           : `${open.length} ${open.length === 1 ? "módulo" : "módulos"}`}
@@ -123,8 +127,8 @@ export function RoutePage({
               {!pillar && (
                 <p>
                   {level.modules.filter(id => entryOf(id).status === "beta").every(id => courseProgress(entryOf(id), marks).mastered)
-                    && "Completaste los módulos de la beta. "}
-                  Imprescindibles logrados {level.essential.filter(id => courseProgress(entryOf(id), marks).mastered).length} de {level.essential.length}.
+                    && "Lograste los módulos disponibles. "}
+                  Llevas {level.essential.filter(id => courseProgress(entryOf(id), marks).mastered).length} de {level.essential.length} módulos clave de este nivel.
                 </p>
               )}
               {here && !done && !pillar && !together && level.number < levels.length && <LevelSkipLink level={level.number} />}
@@ -141,8 +145,8 @@ export function RoutePage({
                   return (
                     <li key={id} className={isNext ? "is-next" : undefined}>
                       <span className="level-index">
-                        {level.number}.{level.modules.indexOf(id) + 1}
-                        {level.essential.includes(id) && <abbr title="Imprescindible para completar el nivel"> ★</abbr>}
+                        {entry.number}
+                        {level.essential.includes(id) && <abbr title="Módulo clave para completar el nivel"> ★</abbr>}
                       </span>
                       <div>
                         <a href={entry.route}>{entry.title}</a>

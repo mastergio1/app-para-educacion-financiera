@@ -50,7 +50,7 @@ test("el reto exige evidencia y conserva una renuncia justificada sin conexión"
     .toBe(true);
   await context.setOffline(true);
   await page.reload();
-  await page.getByRole("button", { name: "Ir al reto" }).click();
+  await page.getByRole("button", { name: "Ir a la prueba del módulo" }).click();
   await page.getByRole("button", { name: "Comprobar mi decisión" }).click();
   await expect(page.getByRole("alert")).toBeVisible();
   await answer(page, "identity", "decline", "popular");
@@ -79,14 +79,14 @@ test("diagnóstico separado, conservación de logros previos y dos desenlaces ra
     localStorage.setItem("rubicon:noticias:v1:mastered", "1"),
   );
   await page.goto("/#practica-decision");
-  await page.getByRole("button", { name: "Hacer diagnóstico inicial" }).click();
+  await page.getByRole("button", { name: "¿Cuánto sé de este tema?" }).click();
   await answer(page, "cost", "pause", "unknownFee");
   await expect(
     page.getByRole("heading", { name: "Diagnóstico completado" }),
   ).toBeVisible();
   await page.reload();
   await expect(
-    page.getByRole("button", { name: "Hacer diagnóstico inicial" }),
+    page.getByRole("button", { name: "¿Cuánto sé de este tema?" }),
   ).toHaveCount(0);
   await page.evaluate(() => { location.hash = "#progreso"; });
   await expect(
@@ -99,7 +99,7 @@ test("diagnóstico separado, conservación de logros previos y dos desenlaces ra
     ["compare", "fits"],
     ["decline", "preferCash"],
   ]) {
-    await page.getByRole("button", { name: "Ir al reto" }).click();
+    await page.getByRole("button", { name: "Ir a la prueba del módulo" }).click();
     await answer(page, "cost", "pause", "pressure");
     await page.getByRole("button", { name: "Intentar otro caso" }).click();
     await answer(page, "access", "compare", "late");

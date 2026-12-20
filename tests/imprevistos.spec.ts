@@ -82,7 +82,7 @@ test("el diagnóstico no acredita la competencia y se conserva el avance anterio
     localStorage.setItem("rubicon:ahorro:v1:mastered", "1"),
   );
   await page.goto("/#ahorra-imprevistos");
-  await page.getByRole("button", { name: "Hacer diagnóstico inicial" }).click();
+  await page.getByRole("button", { name: "¿Cuánto sé de este tema?" }).click();
   await page.getByLabel("Precio actualizado").fill("600");
   await page.getByLabel("Monto que falta al vencer").fill("0");
   await page.getByRole("radio", { name: "Pagar dentro del plazo" }).check();
@@ -108,7 +108,7 @@ test("solo acredita si coinciden precio, faltante y decisión en el mismo caso",
   page,
 }) => {
   await page.goto("/#ahorra-imprevistos");
-  await page.getByRole("button", { name: "Ir al reto" }).click();
+  await page.getByRole("button", { name: "Ir a la prueba del módulo" }).click();
   const price = page.getByLabel("Precio actualizado");
   const missing = page.getByLabel("Monto que falta al vencer");
   const check = page.getByRole("button", { name: "Comprobar mi decisión" });

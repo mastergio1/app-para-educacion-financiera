@@ -64,7 +64,7 @@ test("diagnóstico y lectura no acreditan; se conserva el progreso previo", asyn
     localStorage.setItem("rubicon:saldos:v1:mastered", "1"),
   );
   await page.goto("/#organiza-compromisos");
-  await page.getByRole("button", { name: "Hacer diagnóstico inicial" }).click();
+  await page.getByRole("button", { name: "¿Cuánto sé de este tema?" }).click();
   await page
     .getByLabel("Pago que atenderías primero")
     .selectOption({ label: "Alimentos" });
@@ -100,7 +100,7 @@ test("en pantalla de 320 px se lee la portada y se puede acreditar un margen neg
   expect(
     await page.evaluate(() => document.documentElement.scrollWidth),
   ).toBeLessThanOrEqual(320);
-  await page.getByRole("button", { name: "Ir al reto" }).click();
+  await page.getByRole("button", { name: "Ir a la prueba del módulo" }).click();
   await page
     .getByLabel("Pago que atenderías primero")
     .selectOption("Medicinas");

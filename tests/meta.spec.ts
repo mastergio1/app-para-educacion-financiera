@@ -9,7 +9,7 @@ test("adapta la meta de US$60, guarda una simulación y acredita un caso equival
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(
     "Una meta que sí puedo sostener",
   );
-  await expect(page.getByText("AHORRA · MÓDULO 07")).toBeVisible();
+  await expect(page.getByText("AHORRA · MÓDULO 7 DE 24")).toBeVisible();
   await page.getByRole("button", { name: "Empezar las lecciones" }).click();
   await page.getByRole("button", { name: "Siguiente lección" }).click();
   await page.reload();
@@ -70,7 +70,7 @@ test("el diagnóstico orienta sin acreditar y respeta el progreso anterior a 320
     localStorage.setItem("rubicon:compromisos:v1:mastered", "1"),
   );
   await page.goto("/#ahorra-meta");
-  await page.getByRole("button", { name: "Hacer diagnóstico inicial" }).click();
+  await page.getByRole("button", { name: "¿Cuánto sé de este tema?" }).click();
   await page.getByRole("button", { name: "Comprobar mi plan" }).click();
   await expect(page.getByRole("alert")).toBeVisible();
   await page.getByLabel("Aporte semanal para mantener la fecha").fill("8");

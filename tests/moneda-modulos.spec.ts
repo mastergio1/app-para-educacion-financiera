@@ -198,7 +198,7 @@ test("con Chile, el caso del módulo 1.2 se resuelve escribiendo pesos chilenos"
   await chooseCountry(page, "cl");
   await page.goto(editorial + "/?hoy=2026-12-14#organiza-compromisos");
   await page.reload();
-  await page.getByRole("link", { name: /Ir al reto/ }).or(page.getByRole("button", { name: /Ir al reto/ })).first().click();
+  await page.getByRole("link", { name: /Ir a la prueba del módulo/ }).or(page.getByRole("button", { name: /Ir a la prueba del módulo/ })).first().click();
   await expect(page.locator("main")).toContainText("Saldo antes del cobroCLP\u00a045.500");
   await page.getByLabel("Pago que atenderías primero").selectOption({ label: "Medicinas" });
   await page.getByLabel("Margen en CLP").fill("-9.500");

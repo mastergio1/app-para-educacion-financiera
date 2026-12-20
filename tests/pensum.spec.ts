@@ -18,7 +18,7 @@ test("el catálogo distingue lo que se cursa de lo que espera revisión y respet
   await expect(
     page.getByRole("heading", { name: "Pensum completo" }),
   ).toBeVisible();
-  await expect(page.getByText("1 de 8 competencias logradas")).toBeVisible();
+  await expect(page.getByText("1 de 8 módulos logrados")).toBeVisible();
   await expect(
     page.getByText("Aún no disponible", { exact: true }),
   ).toHaveCount(16);
@@ -49,7 +49,7 @@ test("el candidato permite abrir la lección y reanudarla tras recargar sin red"
   await expect(
     page.getByText("1 de 72 lecciones completadas"),
   ).toBeVisible();
-  await expect(page.getByText("0 de 24 competencias logradas")).toBeVisible();
+  await expect(page.getByText("0 de 24 módulos logrados")).toBeVisible();
 });
 
 import { courses as written } from "../src/curriculum/courses.ts";
@@ -135,7 +135,7 @@ for (const unit of courses)
       await page.goto(base + "#progreso");
       await page.reload();
       await expect(
-        page.getByText("1 de 24 competencias logradas"),
+        page.getByText("1 de 24 módulos logrados"),
       ).toBeVisible();
       await expect(
         page.getByText("3 de 72 lecciones completadas"),
@@ -190,7 +190,7 @@ test("se puede profundizar directamente sin registrar un logro ni una lectura", 
 }) => {
   await page.goto("http://127.0.0.1:4174/#curso/cartera");
   await page
-    .getByRole("link", { name: "Profundizar con otro supuesto" })
+    .getByRole("link", { name: "¿Y si cambia algo?" })
     .click();
   await page
     .getByRole("button", { name: "60 % porque era su peso de apertura." })
@@ -205,7 +205,7 @@ test("se puede profundizar directamente sin registrar un logro ni una lectura", 
   await expect(
     page.getByText("0 de 72 lecciones completadas"),
   ).toBeVisible();
-  await expect(page.getByText("0 de 24 competencias logradas")).toBeVisible();
+  await expect(page.getByText("0 de 24 módulos logrados")).toBeVisible();
 });
 test("en la revisión una cifra acertada y un fundamento equivocado tienen resultados distintos", async ({
   page,
@@ -268,13 +268,13 @@ test("las lecciones históricas de revisión muestran la explicación antes de r
   await expect(
     page.getByText("2 de 72 lecciones completadas"),
   ).toBeVisible();
-  await expect(page.getByText("0 de 24 competencias logradas")).toBeVisible();
+  await expect(page.getByText("0 de 24 módulos logrados")).toBeVisible();
 });
 test("las dos interpretaciones de noticias se comparan con la evidencia del expediente", async ({
   page,
 }) => {
   await page.goto("http://127.0.0.1:4174/#aprende-noticias");
-  await page.getByRole("button", { name: "Ir al reto" }).click();
+  await page.getByRole("button", { name: "Ir a la prueba del módulo" }).click();
   await page.setViewportSize({ width: 320, height: 760 });
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(
     320,

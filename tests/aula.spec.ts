@@ -9,7 +9,7 @@ test("desde un móvil, leer no acredita y solo resolver una variante guarda la c
   await page.getByRole("button", { name: "Comenzar módulo" }).click();
   await page.getByRole("button", { name: "Siguiente lección" }).click();
   await page.getByRole("button", { name: "Siguiente lección" }).click();
-  await page.getByRole("button", { name: "Resolver el reto" }).click();
+  await page.getByRole("button", { name: "Ir a la prueba del módulo" }).click();
   await expect(page.getByLabel("Resultado neto en US$")).toBeVisible();
   await page.getByRole("button", { name: "Comprobar respuesta" }).click();
   await expect(page.getByRole("alert")).toContainText("Escribe");
@@ -48,7 +48,7 @@ test("leer las tres lecciones y volver al aula deja la competencia pendiente", a
   await page.getByRole("button", { name: "Comenzar módulo" }).click();
   await page.getByRole("button", { name: "Siguiente lección" }).click();
   await page.getByRole("button", { name: "Siguiente lección" }).click();
-  await page.getByRole("button", { name: "Resolver el reto" }).click();
+  await page.getByRole("button", { name: "Ir a la prueba del módulo" }).click();
   await page.getByRole("button", { name: "Volver al módulo" }).click();
   await page.reload();
   await expect(

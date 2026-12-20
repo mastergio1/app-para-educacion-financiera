@@ -69,6 +69,7 @@ import { allRetosRoute } from "./game/layers.ts";
 import { JoinScreen, TeacherScreen } from "./game/Classroom";
 import { CommunityScreen, useCommunitySync } from "./game/Community";
 import { communityEnabled, communityRoute } from "./game/communityApi";
+import { readAccount, startSync } from "./game/account";
 import { RatesLab, FxLab, LabNavigation, labRoutes } from "./MarketScenarios";
 import { PulsePage } from "./PulsePage";
 import { pulseRoute } from "./pulseCatalog";
@@ -569,7 +570,7 @@ function App() {
       </header>
       <main className="shell">
         <UpdateBanner />
-        {candidate && <p className="small">{communityEnabled ? "Versión beta" : "Prueba privada"} · Casos ficticios · Pendiente de revisión humana</p>}
+        {candidate && <p className="small">{communityEnabled ? "Beta" : "Prueba privada"} · Todo es práctica con dinero ficticio</p>}
         {(!canSave || game.saveFailed) && (
           <p role="status">
             Tu navegador bloqueó el guardado. Tu avance está disponible durante
@@ -620,7 +621,7 @@ function App() {
                       className="textbtn fee-diagnostic"
                       onClick={() => openCase(0, "diagnostic")}
                     >
-                      Hacer diagnóstico inicial
+                      ¿Cuánto sé de este tema?
                     </button>
                   )}
                 <a className="reason-entry" href={practiceRoutes.fees}>
@@ -941,7 +942,7 @@ function App() {
                   <p>{feeLesson.takeaway}</p>
 
                   <button className="primary" onClick={finishLesson}>
-                    {lesson === 2 ? "Resolver el reto" : "Siguiente lección"}{" "}
+                    {lesson === 2 ? "Ir a la prueba del módulo" : "Siguiente lección"}{" "}
                     <span aria-hidden="true">→</span>
                   </button>
                 </LegacyLesson>
@@ -1299,6 +1300,8 @@ function App() {
     </>
   );
 }
+// Con la cuenta de correo abierta, el avance se copia al servidor sin que haya que hacer nada.
+if (readAccount()) startSync();
 createRoot(document.getElementById("root")!).render(
   <Fallo>
     <App />

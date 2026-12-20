@@ -26,6 +26,8 @@ import {
 import type { Player, PushTarget, Store } from "./store.ts";
 import { PlusError } from "./plus.ts";
 import type { Plus } from "./plus.ts";
+import { CuentaError, maxProgress, normalizeEmail } from "./cuenta.ts";
+import type { Cuentas, Mailer } from "./cuenta.ts";
 import { normalizeCode, normalizeKey } from "../src/plus/plusRules.ts";
 
 export interface Notice {
@@ -76,6 +78,12 @@ export interface Options {
   plusMissLimit?: number;
   /** Pruebas gratis nuevas por hora desde una misma dirección (un aula comparte la suya). */
   trialLimit?: number;
+  /** Guardado del progreso con correo. Sin esto, las rutas /api/cuenta no existen. */
+  cuentas?: Cuentas | null;
+  /** Envío del código por correo. Sin él, el guardado con correo se muestra como no disponible. */
+  mailer?: Mailer | null;
+  /** Códigos pedidos por hora desde una misma dirección. */
+  codeLimit?: number;
 }
 
 const maxFriends = 50;
@@ -194,6 +202,8 @@ export function createApp(options: Options) {
   // Pruebas sin clave por conexión y por día: cada una crea una cuenta nueva.
   const trials = limiter(86400000, options.trialLimit ?? 15, now);
   const misses = new Map<string, number>();
+  const codeRequests = limiter(3600000, options.codeLimit ?? 20, now);
+  const codeTries = limiter(3600000, 30, now);
 
   function clientIp(req: IncomingMessage) {
     if (options.flyProxy) {
@@ -219,12 +229,12 @@ export function createApp(options: Options) {
     return value;
   }
 
-  async function body(req: IncomingMessage): Promise<Record<string, unknown>> {
+  async function body(req: IncomingMessage, limit = maxBody): Promise<Record<string, unknown>> {
     const chunks: Buffer[] = [];
     let size = 0;
     for await (const chunk of req) {
       size += (chunk as Buffer).length;
-      if (size > maxBody) throw new HttpError(413, "Petición demasiado grande.");
+      if (size > limit) throw new HttpError(413, "Petición demasiado grande.");
       chunks.push(chunk as Buffer);
     }
     if (!size) return {};
@@ -407,6 +417,7 @@ export function createApp(options: Options) {
     }
 
     if (path === "/api/plus" || path.startsWith("/api/plus/")) return plusApi(req, path, method, ip);
+    if (path === "/api/cuenta" || path.startsWith("/api/cuenta/")) return cuentaApi(req, path, method, ip);
 
     if (path === "/api/jugadores" && method === "POST") {
       if (!signups(ip)) throw new HttpError(429, "Se crearon muchos perfiles desde esta conexión. Prueba en un rato.");
@@ -600,6 +611,55 @@ export function createApp(options: Options) {
     throw new HttpError(404, "No existe esa dirección.");
   }
 
+  /**
+   * Guardado del progreso con correo. La sesión viaja en «Authorization: Bearer …»; el correo,
+   * solo en el cuerpo y solo para pedir el código y entrar.
+   */
+  async function cuentaApi(req: IncomingMessage, path: string, method: string, ip: string): Promise<[number, unknown]> {
+    const cuentas = options.cuentas;
+    if (!cuentas) throw new HttpError(404, "El guardado con correo no está disponible en este servidor.");
+    if (path === "/api/cuenta/info" && method === "GET") return [200, { correo: Boolean(options.mailer) }];
+    const token = (req.headers.authorization ?? "").replace(/^Bearer\s+/i, "");
+    const at = now();
+    try {
+      if (path === "/api/cuenta/codigo" && method === "POST") {
+        if (!options.mailer) throw new HttpError(503, "El guardado con correo todavía no está activo.");
+        if (!codeRequests(ip)) throw new HttpError(429, "Se pidieron muchos códigos desde esta conexión. Prueba en una hora.");
+        const email = normalizeEmail((await body(req)).correo);
+        if (!email) throw new HttpError(400, "Revisa el correo: debe ser como nombre@ejemplo.com.");
+        const code = cuentas.code(email, at);
+        if (!(await options.mailer(email, code))) throw new HttpError(502, "No pudimos enviar el correo. Prueba en unos minutos.");
+        return [200, { enviado: true }];
+      }
+      if (path === "/api/cuenta/entrar" && method === "POST") {
+        if (!codeTries(ip)) throw new HttpError(429, "Demasiados intentos desde esta conexión. Prueba en una hora.");
+        const input = await body(req);
+        const email = normalizeEmail(input.correo);
+        if (!email) throw new HttpError(400, "Revisa el correo: debe ser como nombre@ejemplo.com.");
+        const { token: session, created, progreso } = cuentas.enter(email, input.codigo, at);
+        return [200, { token: session, nueva: created, progreso }];
+      }
+      if (!perMinute("cuenta:" + token.slice(0, 12))) throw new HttpError(429, "Demasiadas peticiones; espera un minuto.");
+      if (path === "/api/cuenta/progreso" && method === "GET") return [200, { progreso: cuentas.read(token, at) }];
+      if (path === "/api/cuenta/progreso" && method === "PUT") {
+        const input = await body(req, maxProgress + 4096);
+        return [200, cuentas.write(token, input.datos, at)];
+      }
+      if (path === "/api/cuenta/salir" && method === "POST") {
+        cuentas.leave(token);
+        return [204, null];
+      }
+      if (path === "/api/cuenta" && method === "DELETE") {
+        cuentas.remove(token);
+        return [204, null];
+      }
+    } catch (error) {
+      if (!(error instanceof CuentaError)) throw error;
+      throw new HttpError(error.status, error.message);
+    }
+    throw new HttpError(404, "No existe esa dirección.");
+  }
+
   const packed = new Map<string, Promise<Buffer>>();
   function compressed(path: string, mtime: number, encoding: "br" | "gzip") {
     const key = `${encoding}:${mtime}:${path}`;
@@ -750,6 +810,7 @@ export function createApp(options: Options) {
       // La limpieza va primero y aparte: un envío lento nunca la frena.
       store.purge(dayOf(at));
       options.plus?.purge(dayOf(at));
+      options.cuentas?.purge(at);
       const due: { p: Player; day: string; notice: Notice }[] = [];
       for (const p of store.withReminders()) {
         const local = new Date(at.getTime() + p.tz * 60000);

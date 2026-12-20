@@ -29,31 +29,38 @@ export function allLessons(marks: Marks) {
   return catalog.length === 24 && catalog.every(item => courseProgress(item, marks).read === 3);
 }
 
+/** Lecciones leídas en todo el pensum. */
+function lessonsRead(marks: Marks) {
+  return catalog.reduce((n, item) => n + courseProgress(item, marks).read, 0);
+}
+
 export function InvestorLink({ marks }: { marks: Marks }) {
   if (!reviewMode) return null;
+  // El aviso del test del inversor solo aparece cuando falta poco para abrirlo (4 módulos o menos).
+  const left = catalog.length * 3 - lessonsRead(marks);
   return <div>
     {allLessons(marks)
     ? <a className="curriculum-jump" href="#curso/proyecto-final/inversor">Test del inversor · Simular una primera orden</a>
-    : <p>Test del inversor · Se abre al completar las 72 lecciones.</p>}
+    : left <= 12 && <p>Test del inversor · Se abre cuando termines {left === 1 ? "la última lección" : `las ${left} lecciones que te faltan`}.</p>}
     <p><a href="#curso/proyecto-final/perfil">Perfil de inversionista · Explorar mi reacción al riesgo</a></p>
-    <small>Opcional y gratis. No cambia tu progreso ni el test de conocimientos.</small>
+    <small>Opcional. No cambia tu avance.</small>
   </div>;
 }
 
-export function CourseSummary({ marks }: { marks: Marks }) {
+export function CourseSummary({ marks, investor = true }: { marks: Marks; investor?: boolean }) {
   const active = catalog.filter(canOpen);
   const states = active.map((c) => courseProgress(c, marks));
   return (
     <div className="curriculum-totals">
       <strong>
         {states.filter((x) => x.mastered).length} de {active.length}{" "}
-        competencias logradas
+        módulos logrados
       </strong>
       <span>
         {states.reduce((n, x) => n + x.read, 0)} de {active.length * 3}{" "}
         lecciones completadas
       </span>
-      <InvestorLink marks={marks} />
+      {investor && <InvestorLink marks={marks} />}
     </div>
   );
 }
@@ -71,7 +78,7 @@ export function AdditionalProgress({ marks }: { marks: Marks }) {
             return (
               <li key={c.id}>
                 <a href={c.route}>{c.title}</a> · {state.read} de 3 lecciones ·{" "}
-                {state.mastered ? "¡Lo lograste!" : "Reto pendiente"}
+                {state.mastered ? "Módulo logrado" : "Prueba pendiente"}
               </li>
             );
           })}
@@ -99,7 +106,7 @@ export function Curriculum({
       </p>
       <CourseSummary marks={marks} />
       <p>
-        {candidate ? "24 módulos · 72 lecciones · 24 retos" : reviewMode
+        {candidate ? "24 módulos · 72 lecciones · 24 pruebas" : reviewMode
           ? `En esta vista de revisión puedes probar los ${catalog.length} módulos.`
           : `Hoy puedes cursar ${catalog.filter((c) => c.status === "beta").length} módulos.`}
       </p>

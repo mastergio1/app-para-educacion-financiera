@@ -20,16 +20,24 @@
  *                     (en el disco persistente, p. ej. /data/plus.key). Sin él, la clave dura hasta reiniciar.
  *   PLUS_WHATSAPP     número de WhatsApp para comprar códigos Plus, solo dígitos con código de país
  *   PLUS=0            apaga las rutas de Plus
+ *   CUENTA_SECRET_FILE archivo donde el servidor crea y guarda la clave de las huellas de correo y las sesiones
+ *                     del guardado con correo (en el disco persistente, p. ej. /data/cuenta.key)
+ *   AMPLE_EMAIL_URL, AMPLE_EMAIL_TOKEN, AMPLE_EMAIL_FROM   envío de los códigos por correo (los pone Ample).
+ *                     Sin ellos, el guardado con correo aparece como «todavía no disponible».
+ *   CUENTAS=0         apaga las rutas del guardado con correo
+ *   CUENTA_CODIGOS_ARCHIVO  solo pruebas: sin correo, los códigos se anotan en ese archivo
  */
 import { createServer } from "node:http";
 import { randomBytes } from "node:crypto";
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { appendFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import webpush from "web-push";
 import { createApp } from "./app.ts";
 import type { Sender } from "./app.ts";
 import { openStore } from "./store.ts";
 import { openPlus } from "./plus.ts";
+import { codeEmail, openCuentas } from "./cuenta.ts";
+import type { Mailer } from "./cuenta.ts";
 
 const env = process.env;
 const port = Number(env.PORT ?? 8787);
@@ -83,6 +91,48 @@ function plusSecret() {
   return secret;
 }
 const plus = env.PLUS === "0" ? null : openPlus(store.db, plusSecret());
+/** Clave de las huellas de correo: del archivo CUENTA_SECRET_FILE (se crea la primera vez). */
+function cuentaSecret() {
+  if (!env.CUENTA_SECRET_FILE) {
+    console.warn("Sin CUENTA_SECRET_FILE: las cuentas con correo no se reconocen tras reiniciar.");
+    return randomBytes(32);
+  }
+  const file = resolve(env.CUENTA_SECRET_FILE);
+  if (existsSync(file)) return Buffer.from(readFileSync(file, "utf8").trim(), "base64url");
+  const secret = randomBytes(32);
+  mkdirSync(dirname(file), { recursive: true });
+  writeFileSync(file, secret.toString("base64url"), { mode: 0o600 });
+  console.log("Clave del guardado con correo creada y guardada en CUENTA_SECRET_FILE.");
+  return secret;
+}
+const cuentas = env.CUENTAS === "0" ? null : openCuentas(store.db, cuentaSecret());
+
+/** Envía el código con el correo de Ample, si la app lo tiene. */
+const mailer: Mailer | null =
+  env.AMPLE_EMAIL_URL && env.AMPLE_EMAIL_TOKEN
+    ? async (to, code) => {
+        try {
+          const res = await fetch(env.AMPLE_EMAIL_URL!, {
+            method: "POST",
+            headers: { authorization: `Bearer ${env.AMPLE_EMAIL_TOKEN}`, "content-type": "application/json" },
+            body: JSON.stringify({ ...(env.AMPLE_EMAIL_FROM ? { from: env.AMPLE_EMAIL_FROM } : {}), to: [to], ...codeEmail(code), idempotency_key: `codigo-${randomBytes(9).toString("base64url")}` }),
+            signal: AbortSignal.timeout(10_000),
+          });
+          if (!res.ok) console.error("El correo no aceptó el código:", res.status);
+          return res.ok;
+        } catch (error) {
+          console.error("No se pudo enviar el código:", (error as Error).message);
+          return false;
+        }
+      }
+    : env.CUENTA_CODIGOS_ARCHIVO
+      ? // Solo para pruebas: los códigos se anotan en un archivo en vez de enviarse.
+        async (to, code) => {
+          appendFileSync(resolve(env.CUENTA_CODIGOS_ARCHIVO!), JSON.stringify({ to, code }) + "\n");
+          return true;
+        }
+      : null;
+if (cuentas && !mailer) console.warn("Sin correo configurado: el guardado con correo aparece como no disponible.");
 const plusContact = /^\d{8,15}$/.test(env.PLUS_WHATSAPP ?? "") ? env.PLUS_WHATSAPP! : null;
 const app = createApp({
   store,
@@ -97,6 +147,8 @@ const app = createApp({
   backupDir: env.BACKUP_DIR ? resolve(env.BACKUP_DIR) : null,
   plus,
   plusContact,
+  cuentas,
+  mailer,
 });
 
 const server = createServer((req, res) => {

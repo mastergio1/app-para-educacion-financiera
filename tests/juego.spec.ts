@@ -47,7 +47,7 @@ test("el test de ubicación sugiere un nivel y el inicio muestra la siguiente le
   await page.getByRole("button", { name: "No lo sé" }).click();
   await page.getByRole("button", { name: "No lo sé" }).click();
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Empiezas en el Nivel 2: Ahorro sin sustos");
-  await expect(page.locator("p", { hasText: "Ya dominas:" })).toContainText("Nivel 1 · Mi dinero hoy");
+  await expect(page.locator("p", { hasText: "Te saltaste:" })).toContainText("Nivel 1 · Mi dinero hoy");
   await expect(page.getByRole("link", { name: /Empezar: Una meta que sí puedo sostener/ })).toBeVisible();
   // El test no regala logros de módulo.
   expect(await page.evaluate(() => localStorage.getItem("rubicon:saldos:v1:mastered"))).toBeNull();
@@ -98,7 +98,7 @@ test("desde Aprender se puede saltar el nivel actual con una prueba de 4 pregunt
 test("al repetir el test de ubicación salen otras preguntas", async ({ page }) => {
   await page.goto("/?hoy=2026-12-14#ubicacion");
   await page.getByRole("button", { name: "Empezar el test" }).click();
-  await expect(page.locator(".placement-question")).toContainText("Tienes 600 pesos y US$10");
+  await expect(page.locator(".placement-question")).toContainText("Tienes US$30. Apartaste US$8");
   for (let i = 0; i < 2; i++) await page.getByRole("button", { name: "No lo sé" }).click();
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Empiezas en el Nivel 1: Mi dinero hoy");
   await page.getByRole("button", { name: "Repetir el test" }).click();
@@ -111,7 +111,7 @@ test("al repetir el test de ubicación salen otras preguntas", async ({ page }) 
   // La tercera vez vuelve el primer juego, también tras recargar.
   await page.reload();
   await page.getByRole("button", { name: "Empezar el test" }).click();
-  await expect(page.locator(".placement-question")).toContainText("Tienes 600 pesos y US$10");
+  await expect(page.locator(".placement-question")).toContainText("Tienes US$30. Apartaste US$8");
 });
 
 test("el reto del día suma puntos, enciende la racha y otorga el primer logro", async ({ page }) => {
@@ -350,6 +350,8 @@ test.describe("primera lección desde un teléfono en Colombia", () => {
     const today = page.getByRole("region", { name: "¿Por dónde empiezas?" });
     await today.getByRole("link", { name: /Empieza aquí/ }).click();
     await expect(page.getByRole("heading", { level: 1 })).toHaveText("¿Dónde está mi dinero?");
+    // El país sugerido ya está elegido; cambiarlo queda a un toque.
+    await page.locator("summary", { hasText: "Montos en 🇨🇴 Colombia" }).click();
     await expect(page.getByRole("radio", { name: /Colombia/ })).toHaveAttribute("aria-checked", "true");
     await page.getByRole("radio", { name: /Relajado/ }).click();
     await page.getByRole("button", { name: /Empezar/ }).click();
@@ -371,8 +373,8 @@ test.describe("primera lección desde un teléfono en Colombia", () => {
     await pick.getByRole("button", { name: /Efectivo/ }).click();
     await page.getByRole("button", { name: "Comprobar" }).click();
     await expect(page.locator(".feedback")).toContainText("¡Bien!");
-    await expect(page.locator(".feedback")).toContainText("Apostaste por «Efectivo»");
     await page.getByRole("button", { name: /Siguiente/ }).click();
+    await expect(page.locator("main")).toContainText("Tu predicción inicial fue «Efectivo»");
 
     // 3: qué saldo cambia al pagar en efectivo.
     await page.getByRole("button", { name: /^💵 Efectivo/ }).click();
@@ -416,13 +418,13 @@ test.describe("primera lección desde un teléfono en Colombia", () => {
     await expect(page.getByRole("heading", { level: 1 })).toHaveText("Tu día 2 te espera");
     await expect(page.locator(".tomorrow")).toContainText("Carrito al límite");
     await expect(page.getByRole("button", { name: /Agregar a mi calendario/ })).toBeVisible();
-    await expect(page.getByRole("link", { name: /Seguir con la lección 2 del módulo/ })).toHaveAttribute("href", "#organiza-saldos");
+    await expect(page.getByRole("link", { name: /Seguir con la lección 2 del módulo/ })).toHaveAttribute("href", "#organiza-saldos/continuar");
 
     await page.goto("/?hoy=2026-12-14");
     await expect(page.getByRole("link", { name: /Empieza aquí/ })).toHaveCount(0);
     // La primera lección cuenta como la lección 1 del módulo 1.1: no hay que repetirla.
     await expect(page.locator(".next-lesson")).toContainText("Lección 2 de 3");
-    await expect(page.getByRole("link", { name: /Continuar con la lección 2/ })).toHaveAttribute("href", "#organiza-saldos");
+    await expect(page.getByRole("link", { name: /Continuar con la lección 2/ })).toHaveAttribute("href", "#organiza-saldos/continuar");
     await page.goto("/?hoy=2026-12-14#ruta");
     await expect(page.locator("main")).toContainText("1 de 3 lecciones");
     await page.goto("/?hoy=2026-12-14");
@@ -437,6 +439,7 @@ test.describe("primera lección desde un teléfono en Colombia", () => {
 
   test("quien elige Internacional no vuelve a ver el país sugerido", async ({ page }) => {
     await page.goto("/?hoy=2026-12-14#empieza");
+    await page.locator("summary", { hasText: "Cambiar país" }).click();
     await page.getByRole("radio", { name: /Internacional/ }).click();
     await page.getByRole("button", { name: /Empezar/ }).click();
     await page.goto("/?hoy=2026-12-14");

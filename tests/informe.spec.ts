@@ -59,7 +59,7 @@ test.describe("muestra editorial", () => {
       .click();
     await expect(page).toHaveURL(/#el-pulso\/mercadolibre\/informe$/);
     await page.evaluate(() => { location.hash = "#progreso"; });
-    await expect(page.getByText("1 de 24 competencias logradas")).toBeVisible();
+    await expect(page.getByText("1 de 24 módulos logrados")).toBeVisible();
   });
   test("permite predecir, localizar la evidencia y corregir solo el error sin conexión", async ({
     page,

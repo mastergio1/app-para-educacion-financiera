@@ -93,8 +93,8 @@ for (const editorial of [false, true]) {
       await expect(
         page.getByText(
           editorial
-            ? "1 de 24 competencias logradas"
-            : "1 de 8 competencias logradas",
+            ? "1 de 24 módulos logrados"
+            : "1 de 8 módulos logrados",
         ),
       ).toBeVisible();
     },

@@ -34,7 +34,7 @@ const cases: Exit[] = [
     solution: "Diez días exceden los cinco disponibles. Si la matrícula ya está cubierta, puedes reconsiderar el plazo y el riesgo.",
   },
   {
-    prompt: "Caso ficticio del 18 de diciembre de 2026. Tres cuentas repiten que una empresa duplicó sus ventas. Todas citan el mismo anuncio sin cifras. ¿Presentas el crecimiento como confirmado?",
+    prompt: "Caso ficticio del 7 de diciembre de 2026. Tres cuentas repiten que una empresa duplicó sus ventas. Todas citan el mismo anuncio sin cifras. ¿Presentas el crecimiento como confirmado?",
     decision: ["Dejarlo pendiente de verificación", "Presentarlo como hecho"],
     evidence: ["Las tres publicaciones comparten una sola fuente", "Tres publicaciones son tres mediciones"],
     change: ["Un informe verificable muestra ventas de 40 y 80 en períodos comparables", "Una cuarta cuenta comparte el anuncio"],

@@ -1947,3 +1947,11 @@ a.today-continue {
   display: block;
   opacity: 0.8;
 }
+
+/* Guardar mi progreso (Yo) */
+.save-progress form,
+.save-progress .save-choice { display: grid; gap: 0.6rem; }
+.save-progress label { display: grid; gap: 0.3rem; font-weight: 600; }
+.save-progress input { font: inherit; padding: 0.7rem 0.8rem; border: 1px solid var(--line, #c9c9c9); border-radius: 10px; min-width: 0; }
+.save-progress .save-actions { display: flex; flex-wrap: wrap; gap: 0.6rem; align-items: center; }
+.save-hint { font-size: 0.95rem; }

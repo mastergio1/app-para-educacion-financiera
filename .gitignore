@@ -4,6 +4,7 @@ dist-editorial/
 test-results/
 playwright-report/
 dist-comunidad/
+dist-candidato/
 datos/
 version.txt
 .e2e-datos/
