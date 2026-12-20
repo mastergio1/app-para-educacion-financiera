@@ -359,7 +359,7 @@ export function TodayCard({ game, marks, available }: { game: Game; marks: Marks
         {resting(state, day)
           ? "😴 Modo descanso activo: tu racha te espera."
           : goal.met
-            ? `🎯 ¡Meta de hoy cumplida! ${goal.done} de ${goal.goal}`
+            ? `🎯 ¡Meta de hoy cumplida! ${goal.goal} de ${goal.goal}${goal.done > goal.goal ? ` y ${goal.done - goal.goal} de más` : ""}`
             : `🎯 Meta de hoy: ${goal.done} de ${goal.goal}`}
       </p>
       {steps.length > 0 && (
@@ -1863,6 +1863,9 @@ export function RoundScreen({ game, mode, titleRef, marks }: { game: Game; mode:
   }
 
   const done = index + (answered === null ? 0 : 1);
+  // La barra mide la ronda; la segunda oportunidad no la hace retroceder (queda llena).
+  const barDone = Math.min(done, cards.length);
+  const retryNumber = index - cards.length + 1;
   return (
     <article className="round">
       <div className="round-head">
@@ -1888,11 +1891,12 @@ export function RoundScreen({ game, mode, titleRef, marks }: { game: Game; mode:
           className="roundbar"
           role="progressbar"
           aria-valuemin={0}
-          aria-valuemax={deck.length}
-          aria-valuenow={done}
+          aria-valuemax={cards.length}
+          aria-valuenow={barDone}
+          aria-valuetext={retrying ? `Ronda completa · segunda oportunidad ${retryNumber} de ${retries.length}` : `${barDone} de ${cards.length}`}
           aria-label="Avance de la ronda"
         >
-          <span style={{ width: `${(done / deck.length) * 100}%` }} />
+          <span style={{ width: `${(barDone / cards.length) * 100}%` }} />
         </div>
       </div>
       <h1 ref={titleRef} tabIndex={-1}>
@@ -1911,7 +1915,7 @@ export function RoundScreen({ game, mode, titleRef, marks }: { game: Game; mode:
         </p>
       )}
       {retrying && (
-        <p className="retry-banner">🔁 Segunda oportunidad con lo que fallaste. No cambia tu puntaje, pero sí lo que aprendes.</p>
+        <p className="retry-banner">🔁 Segunda oportunidad ({retryNumber} de {retries.length}) con lo que fallaste. No cambia tu puntaje, pero sí lo que aprendes.</p>
       )}
       <CardView key={card.id + index + round} card={card} pack={pack} answered={answered} onAnswer={answer} />
       <LiveFeedback watch={answered === null ? null : `${index}:${answered}`} />

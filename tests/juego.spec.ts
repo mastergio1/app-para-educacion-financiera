@@ -194,6 +194,12 @@ test("una ronda con errores da una segunda oportunidad y los manda al repaso", a
   }
   const retry = await page.locator(".retry-banner").count();
   if (retry) {
+    // La segunda oportunidad no hace retroceder la barra: la ronda ya está completa.
+    const bar = page.getByRole("progressbar", { name: "Avance de la ronda" });
+    await expect(bar).toHaveAttribute("aria-valuenow", "3");
+    await expect(bar).toHaveAttribute("aria-valuemax", "3");
+    await expect(bar).toHaveAttribute("aria-valuetext", /Ronda completa · segunda oportunidad 1 de \d/);
+    await expect(page.locator(".retry-banner")).toContainText(/Segunda oportunidad \(1 de \d\)/);
     await playRound(page);
     await expect(page.locator(".round-notes")).toContainText("segunda oportunidad");
     await page.goto("/?hoy=2026-12-18");
@@ -547,4 +553,27 @@ test("Retos no muestra las capas en pausa ni XP; el enlace del equipo sí las mu
   await page.goto("/?hoy=2026-12-14#retos/todo");
   await expect(page.getByText("Cofre semanal")).toBeVisible();
   await expect(page.getByRole("heading", { name: "Más retos" })).toBeVisible();
+});
+
+test("la meta cumplida no dice «5 de 2»", async ({ page }) => {
+  await page.addInitScript(() =>
+    localStorage.setItem(
+      "rubicon:juego:v1",
+      JSON.stringify({ version: 1, onboarded: true, introDone: "2026-12-20", activeDays: ["2026-12-20"], perDay: { "2026-12-20": 5 }, goal: 2 }),
+    ),
+  );
+  await page.goto("/?hoy=2026-12-20");
+  await expect(page.locator(".today-goal")).toHaveText("🎯 ¡Meta de hoy cumplida! 2 de 2 y 3 de más");
+});
+
+test("el título de la pestaña sigue a la pantalla, también pregunta a pregunta", async ({ page }) => {
+  await page.goto("/?hoy=2026-12-20#retos");
+  await expect(page).toHaveTitle("Retos · Rubicon Educación");
+  await page.goto("/?hoy=2026-12-20#ubicacion");
+  await page.getByRole("button", { name: "Empezar el test" }).click();
+  await expect(page).toHaveTitle("Tienes US$30. Apartaste US$8 para transporte. ¿Cuánto queda libre? · Rubicon Educación");
+  await page.getByRole("button", { name: "US$22" }).click();
+  await expect(page).toHaveTitle(/^Tienes US\$95\. .* · Rubicon Educación$/);
+  await page.goto("/?hoy=2026-12-20#repaso");
+  await expect(page).toHaveTitle("Nada que repasar · Rubicon Educación");
 });

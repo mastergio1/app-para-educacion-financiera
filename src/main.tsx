@@ -389,13 +389,23 @@ function App() {
     return () => window.removeEventListener("hashchange", route);
   }, []);
   // La pestaña lleva el título de la pantalla (ayuda al lector de pantalla y al historial).
+  // Se sigue al <h1> visible, también cuando cambia dentro de una pantalla (lección a
+  // lección, pregunta a pregunta) o cuando la pantalla termina de cargar después.
   useEffect(() => {
-    const timer = window.setTimeout(() => {
-      const heading = document.querySelector("main h1")?.textContent?.replace(/\s+/g, " ").trim();
-      document.title = screen === "home" || !heading ? "Rubicon Educación" : `${heading} · Rubicon Educación`;
-    }, 60);
-    return () => window.clearTimeout(timer);
-  });
+    const update = () => {
+      const heading = document
+        .querySelector("main h1")
+        ?.textContent?.replace(/\p{Extended_Pictographic}\uFE0F?/gu, "")
+        .replace(/\s+/g, " ")
+        .trim();
+      const title = screen === "home" || !heading ? "Rubicon Educación" : `${heading} · Rubicon Educación`;
+      if (document.title !== title) document.title = title;
+    };
+    update();
+    const observer = new MutationObserver(update);
+    observer.observe(document.getElementById("root") ?? document.body, { childList: true, subtree: true, characterData: true });
+    return () => observer.disconnect();
+  }, [screen]);
   function navigate(
     next: "home" | "route" | "fees" | "progress" | "challenge" | "lesson" | "diagnostic",
   ) {
