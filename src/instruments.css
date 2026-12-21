@@ -1,0 +1,133 @@
+.instrument-course .ledger-cover {
+  background: #f1ecdf;
+  border-color: #d4c8af;
+}
+.instrument-course .ledger-cover h1 {
+  max-width: 15ch;
+  font-size: clamp(38px, 4.7vw, 64px);
+}
+.instrument-cover {
+  margin: 0;
+  min-width: 0;
+  padding: clamp(19px, 3vw, 32px);
+  border-radius: 12px;
+  background: #283e3a;
+  color: #fff8e7;
+}
+.instrument-cover .eyebrow {
+  color: #d5e3ba;
+  margin-bottom: 12px;
+}
+.instrument-cover figcaption strong {
+  display: block;
+  font-size: clamp(23px, 2.5vw, 32px);
+  line-height: 1.1;
+}
+.instrument-cover p {
+  margin: 12px 0;
+}
+.instrument-cover dl {
+  margin: 12px 0;
+}
+.instrument-cover dl > div {
+  position: relative;
+  padding-bottom: 10px;
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 4px 12px;
+  margin-bottom: 9px;
+}
+.instrument-cover dd {
+  margin: 0;
+  font-family: var(--mono);
+}
+.instrument-bar {
+  height: 6px;
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  border-radius: 3px;
+  background: #d3e9a7;
+}
+.instrument-cover .instrument-foot {
+  margin-bottom: 0;
+  font-size: 13px;
+  color: #d0ddcf;
+}
+.instrument-controls label {
+  margin-top: 0;
+}
+.instrument-course select {
+  min-height: 44px;
+  max-width: 100%;
+  display: block;
+}
+.instrument-choice {
+  display: grid;
+  gap: 4px;
+}
+.instrument-assessment select {
+  width: min(100%, 440px);
+}
+.instrument-assessment button {
+  margin-top: 12px;
+}
+.instrument-comparison,
+.instrument-card {
+  background: #f7f6ef;
+  border: 1px solid #c9d1bf;
+  border-radius: 12px;
+  padding: clamp(14px, 3vw, 24px);
+  margin: 18px 0;
+}
+.instrument-comparison table {
+  width: 100%;
+  border-collapse: collapse;
+}
+.instrument-comparison caption {
+  text-align: left;
+  font-size: 22px;
+  font-weight: 650;
+  margin-bottom: 12px;
+}
+.instrument-comparison th,
+.instrument-comparison td {
+  padding: 8px 3px;
+  border-bottom: 1px solid var(--line);
+  text-align: right;
+}
+.instrument-comparison th:first-child {
+  text-align: left;
+}
+.instrument-comparison td {
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.instrument-comparison p {
+  margin: 14px 0 0;
+}
+.instrument-card h3 {
+  font-size: 16px;
+}
+.instrument-card p:last-child {
+  margin-bottom: 0;
+}
+.instrument-sources {
+  margin: 16px 0 22px;
+}
+.instrument-sources summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+.instrument-sources p {
+  margin-top: 12px;
+}
+.instrument-sources a {
+  color: var(--ink);
+}
+@media (max-width: 400px) {
+  .instrument-comparison th,
+  .instrument-comparison td {
+    font-size: 14px;
+  }
+}

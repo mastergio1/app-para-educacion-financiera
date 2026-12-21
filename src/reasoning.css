@@ -1,0 +1,94 @@
+.reason-practice {
+  max-width: 44rem;
+}
+.reason-practice .eyebrow {
+  text-transform: uppercase;
+}
+.reason-practice h1 {
+  font-size: clamp(2rem, 4.8vw, 3.3rem);
+  line-height: 1.08;
+}
+.reason-scenario,
+.reason-case {
+  border-left: 3px solid #648365;
+  background: #edf0e5;
+  padding: 1rem 1.25rem;
+  margin: 1.25rem 0;
+}
+.reason-case h2 {
+  font-size: 1.25rem;
+  margin: 0 0 0.5rem;
+}
+.reason-case p,
+.reason-help p {
+  margin: 0.5rem 0;
+}
+.reason-choices {
+  display: grid;
+  gap: 0.65rem;
+  margin: 1rem 0;
+}
+.reason-choices button {
+  background: #fffefa;
+  color: var(--ink);
+  border: 1px solid #899888;
+  border-radius: 8px;
+  padding: 0.85rem 1rem;
+  min-height: 46px;
+  text-align: left;
+  font: inherit;
+  font-weight: 550;
+  cursor: pointer;
+}
+.reason-choices button:hover {
+  border-color: var(--ink);
+  background: #eaf0df;
+}
+.reason-help {
+  border-block: 1px solid var(--line);
+  padding: 0.5rem 0;
+  margin: 1.5rem 0;
+}
+.reason-help summary,
+.reason-context summary {
+  cursor: pointer;
+  padding: 0.7rem 0;
+  font-weight: 600;
+}
+.reason-practice .textbtn,
+.reason-back {
+  min-height: 44px;
+}
+.reason-amount p {
+  font-size: 0.95rem;
+}
+.reason-practice [role="status"]:not(:empty) {
+  padding: 1rem;
+  background: #f2ebd7;
+  color: #453c27;
+}
+.reason-results {
+  margin: 1.25rem 0;
+}
+.reason-results div {
+  padding: 0.75rem 0;
+  border-bottom: 1px solid var(--line);
+}
+.reason-results dt {
+  font-weight: 700;
+}
+.reason-results dd {
+  margin: 0.25rem 0;
+}
+.reason-practice .bank-link {
+  display: inline-block;
+  margin: 1rem;
+}
+.reason-entry {
+  display: block;
+  width: fit-content;
+  margin: 1rem 0;
+  color: var(--ink);
+  font-weight: 600;
+  text-underline-offset: 0.2em;
+}

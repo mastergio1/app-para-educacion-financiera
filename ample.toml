@@ -1,0 +1,25 @@
+# ample.toml — Rubicon Educación (beta) en Ample: app + servidor de la comunidad (Node + SQLite).
+# Ver docs/servidor.md, «Beta en Ample». Nada secreto va aquí: las claves de avisos las crea
+# el servidor en el disco (VAPID_FILE) y las demás variables se pasan al desplegar.
+version = 1
+project = "rubicon-beta"
+
+[services.rubicon]
+path = "."
+kind = "web"
+runtime = "node"
+template = "node-24"
+install = "npm ci"
+build = "npm run build:comunidad"
+start = "node server/index.ts"
+port = 8787
+health_path = "/api/salud"
+public = true
+
+[services.rubicon.sqlite_paths]
+"server/store.ts:137:18@10cc5d9023e03e8c965f23468fb02c1cd790c71556e7278aea3aca717817a319" = "/data/comunidad.db"
+
+[volumes.rubicon-datos]
+service = "rubicon"
+mount_path = "/data"
+size_mb = 1024

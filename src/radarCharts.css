@@ -1,0 +1,126 @@
+.rd-jump {
+  min-height: 44px;
+  padding: 4px 0;
+  background: transparent;
+  border: none;
+  font-weight: 650;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.rd-panel {
+  margin: 24px 0;
+  padding: clamp(15px, 3vw, 34px);
+  background: #103b34;
+  border-radius: 16px;
+  color: #f3f7ee;
+  font-variant-numeric: tabular-nums;
+  scroll-margin-top: 16px;
+}
+.rd-panel:focus {
+  outline: 2px solid #497b6c;
+  outline-offset: 3px;
+}
+.rd-top, .rd-tools {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: center;
+  justify-content: space-between;
+}
+.rd-panel h2, .rd-panel h3 {
+  margin: 0;
+  color: inherit;
+  letter-spacing: -.02em;
+}
+.rd-panel h2 {font-size: clamp(23px, 3.5vw, 35px)}
+.rd-panel h3 {font-size: clamp(19px, 2.8vw, 24px)}
+.rd-panel button {
+  border: 1px solid #74968a;
+  color: #f3f7ee;
+  background: transparent;
+  min-height: 44px;
+  border-radius: 8px;
+  padding: 7px 12px;
+  font-weight: 600;
+  font-size: 15px;
+}
+.rd-panel button:hover {border-color: #d8ef8a}
+.rd-panel button:focus-visible, .rd-panel input:focus-visible {
+  outline: 3px solid #ffbd8d;
+  outline-offset: 2px;
+}
+.rd-panel button[aria-pressed=true], .rd-top button[aria-expanded=false] {
+  color: #103b34;
+  background: #dcfb89;
+  border-color: #dcfb89;
+}
+.rd-note {font-size: 14px; color: #cfdfd5; margin: 12px 0 0}
+.rd-tools {margin-top: 15px}
+.rd-tools p {margin: 0; max-width: 58ch}
+.rd-values {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  border-block: 1px solid #487164;
+  margin: 15px 0;
+  padding: 14px 0;
+  gap: 12px;
+}
+.rd-values dt {font-size: 14px; color: #dcece2}
+.rd-values dd {margin: 0; font: 500 clamp(22px, 3vw, 30px)/1.45 var(--mono); color: #dcfb89}
+.rd-guide {background: #1b4d44; padding: 1px 14px; border-radius: 8px; font-size: 15px; margin-block: 14px}
+.rd-tabs {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 6px;
+  margin: 20px 0;
+}
+.rd-tabs button {padding: 6px 2px}
+.rd-figure {display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); align-items: center; gap: 4%}
+.rd-figure svg {width: 100%; display: block; fill: #e6f3ed; font: 500 14px var(--mono)}
+.rd-figure b {color: #dcfb89}
+.rd-figure .rd-point {color: #ffbc8a}
+.rd-ref {color: #8ee6eb}
+.rd-figure p:last-child {margin-bottom: 0}
+.rd-range {display: flex; flex-wrap: wrap; align-items: center; gap: 3px 16px; font-size: 15px}
+.rd-range input {width: 100%; flex: 1 1 10em; accent-color: #dcfb89; margin: 0; height: 44px; padding: 0; background: none; border: none}
+.rd-heat {width: 100%; border-spacing: 3px; text-align: center}
+.rd-heat caption {text-align: left; font-size: 14px; margin-top: 12px}
+.rd-heat td {font-family: var(--mono); color: #103b34; border-radius: 4px; padding: 9px 2px}
+.rd-heat tbody th {text-align: left}
+@media (max-width: 865px) {
+  .rd-figure {display: block}
+  .rd-figure svg {max-width: 480px; margin-inline: auto}
+  .rd-tabs {grid-template-columns: repeat(3, minmax(0, 1fr))}
+}
+@media (max-width: 590px) {
+  .rd-values {grid-template-columns: 1fr 1fr}
+  .rd-values dt {font-size: 13px}
+  .rd-heat {font-size: 13px; border-spacing: 2px}
+  .rd-figure svg {font-size: 16px}
+}
+@media (max-width: 435px) {
+  .rd-top {gap: 4px}
+  .rd-panel > .rd-note {margin-top: 6px}
+  .rd-tabs {margin: 10px 0; grid-template-columns: repeat(auto-fit, minmax(min(5.25rem, 100%), 1fr))}
+  .rd-tabs button {font-size: .875rem; padding-inline: 0; overflow-wrap: anywhere}
+}
+.rd-distribution {display: flex; flex-wrap: wrap; gap: 4px 16px}
+.rd-distribution span {white-space: nowrap}
+@media (max-width: 590px) {
+  .rd-distribution {display: grid; grid-template-columns: 1fr 1fr}
+  .rd-figure svg {font-size: 18px}
+}
+@media (max-width: 390px) {
+  .rd-figure svg {font-size: 20px}
+  .rd-tabs {margin: 12px 0; gap: 4px}
+  .rd-panel {padding: 12px}
+  .rd-top {gap: 4px}
+  .rd-panel h2 {font-size: 21px}
+}
+.rd-distribution span { white-space: normal }
+.rd-values dd { overflow-wrap: anywhere }
+@media (max-width: 390px) {
+  .rd-heat { font-size: 12px }
+  .rd-heat td { padding-inline: 0 }
+  .rd-values dd { font-size: 19px }
+}

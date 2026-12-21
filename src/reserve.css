@@ -1,0 +1,117 @@
+.reserve-course .ledger-cover {
+  background: #e8efeb;
+  border-color: #bacec1;
+}
+.reserve-course .ledger-cover h1 {
+  max-width: 15ch;
+  font-size: clamp(38px, 4.7vw, 64px);
+}
+.reserve-pocket,
+.reserve-result,
+.reserve-quote {
+  min-width: 0;
+  padding: clamp(18px, 3vw, 32px);
+  border-radius: 12px;
+}
+.reserve-pocket {
+  color: #faf9ed;
+  background: #1d423f;
+  border-bottom: 5px solid #adc49e;
+}
+.reserve-pocket .eyebrow {
+  color: #deead1;
+  margin-bottom: 12px;
+}
+.reserve-pocket h2 {
+  margin-bottom: 16px;
+  font-size: clamp(28px, 3vw, 43px);
+  font-variant-numeric: tabular-nums;
+}
+.reserve-pocket h2 small {
+  display: block;
+  margin-top: 4px;
+  font-weight: 400;
+  font-size: 16px;
+  letter-spacing: 0;
+}
+.reserve-strip {
+  display: flex;
+  height: 13px;
+  border-radius: 3px;
+  overflow: hidden;
+  background: repeating-linear-gradient(135deg, #91aba0 0 3px, #40625a 3px 6px);
+}
+.reserve-strip span {
+  background: #d6e9a7;
+  border-right: 2px solid #1d423f;
+}
+.reserve-course dl {
+  margin: 14px 0 0;
+}
+.reserve-course dl div {
+  display: flex;
+  justify-content: space-between;
+  gap: 3px 12px;
+  flex-wrap: wrap;
+  align-items: baseline;
+  padding: 8px 0;
+  border-top: 1px solid #80988a66;
+}
+.reserve-course dd {
+  margin: 0;
+  font: 500 14px/1.5 var(--mono);
+}
+.reserve-result,
+.reserve-quote {
+  background: #f3f6ed;
+  border: 1px solid #bdcec0;
+}
+.reserve-result .eyebrow,
+.reserve-result h2,
+.reserve-quote h2 {
+  margin-bottom: 8px;
+}
+.reserve-result p:last-child,
+.reserve-quote p:last-child {
+  margin: 12px 0 0;
+}
+.reserve-quote {
+  margin: 20px 0;
+}
+.reserve-actions {
+  border: 0;
+  padding: 0;
+  margin: 18px 0;
+}
+.reserve-actions legend {
+  font-weight: 650;
+}
+.reserve-actions label {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 12px;
+  border: 1px solid #b7c5b9;
+  border-radius: 6px;
+  min-height: 44px;
+  cursor: pointer;
+}
+.reserve-actions label:has(:checked) {
+  background: #e0eadb;
+  border-color: #547562;
+}
+.reserve-actions input[type="radio"] {
+  accent-color: var(--ink);
+  width: 18px;
+  height: 18px;
+  flex: none;
+  padding: 0;
+  margin: 0;
+}
+.reserve-answer .meta {
+  margin: 0 0 6px;
+}
+.reserve-controls select {
+  min-height: 44px;
+  max-width: 100%;
+}

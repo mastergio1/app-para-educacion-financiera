@@ -1,0 +1,37 @@
+.investor-profile h1 {font-size:clamp(2rem,6vw,3.4rem);line-height:1.06;margin:.65rem 0 1rem;overflow-wrap:anywhere}
+.profile-path,.profile-actions {display:flex;gap:.45rem 1rem;align-items:center;flex-wrap:wrap}
+.profile-path {justify-content:space-between;font-size:.92rem;color:#345947}
+.profile-track {display:flex;gap:5px;margin:.6rem 0 1.3rem}
+.profile-track i {height:6px;flex:1;border-radius:4px;background:#d5ded2}
+.profile-track .filled {background:#235848}
+.profile-intro,.profile-note {padding:1rem;border-radius:14px;background:#e3efdf;line-height:1.5}
+.investor-profile label:has(:checked) {background:#eef5d7;border-radius:8px}
+.investor-profile legend {font-size:1.09rem;line-height:1.4}
+.investor-profile input {accent-color:#255440}
+.profile-card {background:#113c33;color:#f6f6ee;padding:clamp(16px,4vw,30px);border-radius:18px;margin:1.25rem 0}
+.profile-card :is(h2,p) {color:inherit}
+.profile-card h2 {margin:0}
+.investor-profile .profile-card :is(a,button,summary) {color:#dbf794}
+.profile-card summary {cursor:pointer;padding:.75rem 0;font-weight:650}
+.profile-signals {display:grid;gap:.4rem;margin:1rem 0}
+.profile-signals div {display:flex;align-items:center;gap:.9rem;background:#214c42;border-radius:10px;padding:.5rem .9rem}
+.profile-signals strong {font-size:1.6rem;color:#dbf794;font-family:var(--mono)}
+.profile-notes {padding-left:1.35rem}
+.profile-notes li {margin-bottom:.6rem}
+.profile-facts > div {border-bottom:1px solid var(--line);padding:.6rem 0;display:grid;gap:.25rem}
+.profile-facts dt {font-weight:650}
+.profile-facts dd {margin:0}
+.investor-profile .textbtn {min-height:44px;text-align:left}
+.investor-profile :is(button,a,summary):focus-visible {outline:3px solid #b47713;outline-offset:3px}
+.investor-profile .profile-card :focus-visible {outline-color:#fff}
+@media(min-width:600px){.profile-facts > div {grid-template-columns:1fr 2fr}}
+.profile-reading {display:block;color:#d4eca2;font-size:.88rem;margin-top:.25rem}
+.investor-profile > a, .investor-profile > p > a {display:inline-flex;align-items:center;min-height:44px}
+.profile-limit {display:block;margin-bottom:.6rem}
+@media(max-width:480px) {
+  .course-work.investor-profile {margin-top:0}
+  .investor-profile .eyebrow {margin:.15rem 0}
+  .investor-profile h1 {margin:.4rem 0 .65rem}
+  .profile-track {margin:.4rem 0 .7rem}
+  .profile-intro {margin:.5rem 0;padding:.7rem}
+}
