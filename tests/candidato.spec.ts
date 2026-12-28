@@ -103,3 +103,23 @@ test("el candidato mantiene cuentas, Plus y suscripciones desactivados", async (
   const estado = await request.get(`${app}/api/pulso/estado`);
   expect(await estado.json()).toMatchObject({ activo: false });
 });
+
+test("la marca completa se ve en Inicio y al instalar se conserva la identidad de la app", async ({ page }) => {
+  const name = "Locha by Rubicon Lab";
+  await page.setViewportSize({ width: 320, height: 700 });
+  await page.goto(app + "/");
+  await expect(page).toHaveTitle(name);
+  const brand = page.getByRole("button", { name: name + ", inicio" });
+  await expect(brand).toHaveText(name);
+  await expect(brand.getByText("by Rubicon Lab", {exact: true})).toBeVisible();
+  await expect(page.locator('meta[name="application-name"]')).toHaveAttribute("content", name);
+  await expect(page.locator('meta[name="apple-mobile-web-app-title"]')).toHaveAttribute("content", "Locha");
+  const manifest = await page.locator('link[rel="manifest"]').evaluate(async (link: HTMLLinkElement) =>
+    (await fetch(link.href)).json());
+  expect(manifest).toMatchObject({name, short_name: "Locha", id: "./", start_url: "./", scope: "./"});
+  await page.getByRole("link", { name: "Laboratorios", exact: true }).click();
+  await expect(page).toHaveTitle("Laboratorios · " + name);
+  await brand.click();
+  await expect(page).toHaveTitle(name);
+  await expect(page.getByRole("heading", { name: "¿Por dónde empiezas?" })).toBeVisible();
+});

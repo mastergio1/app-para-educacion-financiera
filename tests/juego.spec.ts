@@ -568,12 +568,12 @@ test("la meta cumplida no dice «5 de 2»", async ({ page }) => {
 
 test("el título de la pestaña sigue a la pantalla, también pregunta a pregunta", async ({ page }) => {
   await page.goto("/?hoy=2026-12-20#retos");
-  await expect(page).toHaveTitle("Retos · Rubicon Educación");
+  await expect(page).toHaveTitle("Retos · Locha by Rubicon Lab");
   await page.goto("/?hoy=2026-12-20#ubicacion");
   await page.getByRole("button", { name: "Empezar el test" }).click();
-  await expect(page).toHaveTitle("Tienes US$30. Apartaste US$8 para transporte. ¿Cuánto queda libre? · Rubicon Educación");
+  await expect(page).toHaveTitle("Tienes US$30. Apartaste US$8 para transporte. ¿Cuánto queda libre? · Locha by Rubicon Lab");
   await page.getByRole("button", { name: "US$22" }).click();
-  await expect(page).toHaveTitle(/^Tienes US\$95\. .* · Rubicon Educación$/);
+  await expect(page).toHaveTitle(/^Tienes US\$95\. .* · Locha by Rubicon Lab$/);
   await page.goto("/?hoy=2026-12-20#repaso");
-  await expect(page).toHaveTitle("Nada que repasar · Rubicon Educación");
+  await expect(page).toHaveTitle("Nada que repasar · Locha by Rubicon Lab");
 });

@@ -44,7 +44,7 @@ self.addEventListener('fetch', event => {
 self.addEventListener('push', event => {
   let data = {};
   try { data = event.data ? event.data.json() : {}; } catch (error) { data = {}; }
-  const title = data.title || 'Rubicon Educación';
+  const title = data.title || 'Locha by Rubicon Lab';
   event.waitUntil(self.registration.showNotification(title, {
     body: data.body || 'Tu reto de hoy te espera.',
     icon: 'icon-192.png',

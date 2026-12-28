@@ -1101,7 +1101,7 @@ function PilotPanel({ game, day }: { game: Game; day: string }) {
           <h3 id="pilot-title">Mis datos del piloto</h3>
         </summary>
         <p className="small">
-          Si usas Rubicon en un curso o un grupo de prueba, estos datos ayudan a mejorarla. Se calculan en este teléfono
+          Si usas Locha by Rubicon Lab en un curso o un grupo de prueba, estos datos ayudan a mejorarla. Se calculan en este teléfono
           y no salen de aquí salvo que tú los copies o descargues. El archivo no lleva tu nombre, ni fechas, ni tus
           respuestas: solo estos conteos, tu país, tu meta diaria y un código al azar
           {code ? ` (${code})` : ""} para no contarte dos veces. Si lo envías por mensaje, quien lo recibe sabrá que es tuyo.
@@ -1208,12 +1208,12 @@ export function InstallInvite({ game }: { game: Game }) {
   return (
     <div className="install-invite">
       <p>
-        <strong>📲 Instala Rubicon para no perder tu racha.</strong> Queda a un toque en tu teléfono, funciona sin
+        <strong>📲 Instala Locha by Rubicon Lab para no perder tu racha.</strong> Queda a un toque en tu teléfono, funciona sin
         conexión y tu avance se guarda mejor que en una pestaña del navegador.
       </p>
       {mode === "prompt" ? (
         <button className="primary" onClick={() => void promptInstall().then(() => setMode(installMode()))}>
-          Instalar Rubicon
+          Instalar Locha by Rubicon Lab
         </button>
       ) : (
         <p className="small">

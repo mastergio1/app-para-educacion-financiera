@@ -71,6 +71,12 @@ nav button,
   letter-spacing: -1.35px;
 }
 .brand span {
+  text-align: left;
+  line-height: 1.1;
+}
+.brand small {
+  font-size: 0.72em;
+  letter-spacing: -0.02em;
   font-weight: 400;
 }
 .brand i {

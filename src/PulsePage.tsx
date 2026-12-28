@@ -148,7 +148,7 @@ export function PulsePage({
   return (
     <article className="pulse-index">
       <header className="pulse-mast">
-        <p className="eyebrow">RUBICON EDUCACIÓN · DIARIO DE MERCADOS</p>
+        <p className="eyebrow">Locha by Rubicon Lab · DIARIO DE MERCADOS</p>
         <h1 ref={titleRef} tabIndex={-1}>
           El Pulso
         </h1>
@@ -163,7 +163,7 @@ export function PulsePage({
         {reviewMode && <PulseSources key={hash} hash={hash} />}
         {reviewMode && <PulseSubscription />}
       </div>
-      {catalog.length > 0 && <h2 className="pulse-list-heading">Ediciones en Rubicon</h2>}
+      {catalog.length > 0 && <h2 className="pulse-list-heading">Ediciones en Locha by Rubicon Lab</h2>}
       {catalog.length === 0 ? (
         !reviewMode && <p className="pulse-empty">Todavía no hay ediciones aprobadas.</p>
       ) : (

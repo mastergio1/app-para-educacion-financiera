@@ -167,7 +167,7 @@ const labNames: Record<string, string> = {
 function activityOf(key: string): { kind: ActivityKind; label: string } {
   if (labKeys.has(key)) return { kind: "lab", label: labNames[key] };
   const entry = catalog.find((e) => key.startsWith(e.prefix));
-  const title = entry ? entry.title : "Rubicon";
+  const title = entry ? entry.title : "Locha by Rubicon Lab";
   if (key.endsWith("diagnostic")) return { kind: "diagnostic", label: "Diagnóstico" };
   if (key.endsWith("mastered")) return { kind: "mastered", label: "¡Caso superado! " + title };
   return { kind: "lesson", label: "Lección · " + title };
@@ -327,7 +327,7 @@ function Banknote() {
       <div className="printmark br" />
       <div className="banknote">
         <div className="note-frame">
-          <span className="note-label">RUBICON EDUCACIÓN</span>
+          <span className="note-label">Locha by Rubicon Lab</span>
           <div className="rose" />
           <strong>15</strong>
           <span className="currency">USD</span>
@@ -351,7 +351,7 @@ function UpdateBanner() {
   if (!ready) return null;
   return (
     <p className="update-banner" role="status">
-      Hay una versión nueva de Rubicon.{" "}
+      Hay una versión nueva de Locha by Rubicon Lab.{" "}
       <button type="button" className="ghost" onClick={() => location.reload()}>
         Actualizar
       </button>
@@ -410,7 +410,7 @@ function App() {
         ?.textContent?.replace(/\p{Extended_Pictographic}\uFE0F?/gu, "")
         .replace(/\s+/g, " ")
         .trim();
-      const title = screen === "home" || !heading ? "Rubicon Educación" : `${heading} · Rubicon Educación`;
+      const title = screen === "home" || !heading ? "Locha by Rubicon Lab" : `${heading} · Locha by Rubicon Lab`;
       if (document.title !== title) document.title = title;
     };
     update();
@@ -576,7 +576,7 @@ function App() {
         <div className="shell nav">
           <button
             className="brand"
-            aria-label="Rubicon Educación, inicio"
+            aria-label="Locha by Rubicon Lab, inicio"
             onClick={() => navigate("home")}
           >
             <i aria-hidden="true">
@@ -584,7 +584,7 @@ function App() {
               <b />
               <b />
             </i>
-            Rubicon<span>Educación</span>
+            <span>Locha <small>by Rubicon Lab</small></span>
           </button>
           {!focusScreens.has(screen) && (
             <a href={retosRoute} className="nav-retos" aria-current={tab(screen) === "retos" ? "page" : undefined}>
@@ -1319,7 +1319,7 @@ function App() {
       <Toasts game={game} />
       {!focusScreens.has(screen) && <TabBar current={tab(screen)} />}
       <footer className="shell">
-        <span>Rubicon Educación</span>
+        <span>Locha by Rubicon Lab</span>
         <span>
           {screen === "plans"
             ? "Catálogo de planes"

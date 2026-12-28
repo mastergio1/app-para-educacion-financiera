@@ -1773,7 +1773,7 @@ nav.tabbar a[aria-current="page"], .nav-retos[aria-current="page"] {
   .shell.nav { gap: 4px; }
   .nav-retos { font-size:.875rem; padding-inline:4px; }
   .nav-retos svg { width:18px; }
-  .nav .brand span { display:none; }
+  .nav .brand small { display: block; }
 }
 html { scroll-padding-bottom: calc(86px + env(safe-area-inset-bottom)); }
 /* Inicio: la siguiente lección manda; lo demás va debajo y en gris. */
