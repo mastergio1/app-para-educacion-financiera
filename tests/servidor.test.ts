@@ -813,3 +813,42 @@ test("la copia diaria funciona con una carpeta que tiene comillas en el nombre",
     store.close();
   }
 });
+
+test("la dirección del proxy se lee aunque traiga puerto", async () => {
+  const { plainIp } = await import("../server/app.ts");
+  assert.equal(plainIp("1.2.3.4:5678"), "1.2.3.4");
+  assert.equal(plainIp("[2001:db8::1]:443"), "2001:db8::1");
+  assert.equal(plainIp("2001:db8::1"), "2001:db8::1");
+  assert.equal(plainIp("::ffff:1.2.3.4"), "1.2.3.4");
+  assert.equal(plainIp("inventada"), null);
+  assert.equal(plainIp("1.2.3.4:puerto"), null);
+  const s = await start({ trustProxy: true, signupLimit: 1 });
+  try {
+    const nicks = nicknameOptions(Math.random, 3);
+    const statuses: number[] = [];
+    for (let i = 0; i < 3; i++)
+      statuses.push(
+        (await s.call("POST", "/api/jugadores", { nick: nicks[i], country: "ve", tz: -240, hoy: "2026-12-14" }, undefined, {
+          "x-forwarded-for": `10.0.0.${i}:4${i}000`,
+        })).status,
+      );
+    // Tres personas distintas detrás del mismo proxy: cada una con su propio cupo.
+    assert.deepEqual(statuses, [201, 201, 201]);
+  } finally {
+    await s.close();
+  }
+});
+
+test("un cuerpo que no es JSON no gasta el cupo de altas", async () => {
+  const s = await start({ signupLimit: 1 });
+  try {
+    for (let i = 0; i < 3; i++) {
+      const res = await fetch(s.base + "/api/jugadores", { method: "POST", headers: { "content-type": "text/plain" }, body: "{}" });
+      assert.equal(res.status, 415);
+    }
+    const r = await s.call("POST", "/api/jugadores", { nick: nicknameOptions()[0], country: "ve", tz: -240, hoy: "2026-12-14" });
+    assert.equal(r.status, 201);
+  } finally {
+    await s.close();
+  }
+});

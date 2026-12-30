@@ -27,6 +27,7 @@ const gameKey = "rubicon:juego:v1";
 const backupKey = "rubicon:juego:v1:respaldo";
 /** Tarjetas cerradas del inicio: no es progreso y un valor dañado puede tumbar el inicio. */
 const homeKey = "rubicon:inicio:v1";
+const olderKey = "rubicon:juego:v1:respaldo-anterior";
 
 function hasBackup() {
   try {
@@ -43,8 +44,12 @@ function Rescue({ error }: { error: string }) {
   function restart() {
     try {
       const raw = localStorage.getItem(gameKey);
-      // La primera copia no se pisa: un segundo intento no borra el avance que se quería guardar.
-      if (raw !== null && localStorage.getItem(backupKey) === null) localStorage.setItem(backupKey, raw);
+      if (raw !== null) {
+        // Nada se pierde sin copia: la copia anterior pasa a «anterior» y el juego actual queda como copia.
+        const previous = localStorage.getItem(backupKey);
+        if (previous !== null && previous !== raw) localStorage.setItem(olderKey, previous);
+        localStorage.setItem(backupKey, raw);
+      }
       localStorage.removeItem(gameKey);
       localStorage.removeItem(homeKey);
     } catch {
@@ -52,11 +57,15 @@ function Rescue({ error }: { error: string }) {
     }
     location.replace(location.pathname);
   }
-  /** Vuelve a poner la copia guardada; la copia se conserva por si hace falta otra vez. */
+  /** Intercambia el juego actual y la copia: se puede deshacer repitiendo el paso y nada se borra. */
   function recover() {
     try {
-      const raw = localStorage.getItem(backupKey);
-      if (raw !== null) localStorage.setItem(gameKey, raw);
+      const saved = localStorage.getItem(backupKey);
+      const current = localStorage.getItem(gameKey);
+      if (saved !== null) {
+        localStorage.setItem(gameKey, saved);
+        if (current !== null) localStorage.setItem(backupKey, current);
+      }
       localStorage.removeItem(homeKey);
     } catch {
       /* Sin almacenamiento no hay nada que recuperar. */

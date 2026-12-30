@@ -192,6 +192,15 @@ function limiter(windowMs: number, max: number, now: () => Date) {
 }
 
 /** Clave de una dirección: en IPv6 se agrupa por /64, que es lo que suele tener una casa. */
+/** Una dirección IP válida, sin el puerto que algunos proxies agregan («1.2.3.4:5678», «[::1]:443»); null si no lo es. */
+export function plainIp(value: string): string | null {
+  let v = value.trim().replace(/^::ffff:(?=\d+\.)/, "");
+  const bracket = v.match(/^\[([^\]]+)\](?::\d{1,5})?$/);
+  if (bracket) v = bracket[1];
+  else if (/^\d{1,3}(\.\d{1,3}){3}:\d{1,5}$/.test(v)) v = v.slice(0, v.lastIndexOf(":"));
+  return isIP(v) ? v : null;
+}
+
 function addressKey(ip: string) {
   const clean = ip.replace(/^::ffff:/, "");
   return clean.includes(":") ? clean.split(":").slice(0, 4).join(":") + "::/64" : clean;
@@ -214,6 +223,7 @@ export function createApp(options: Options) {
   const codeTries = limiter(3600000, 30, now);
   // Intentos de código por correo y por hora: pedir un código nuevo no reinicia esta cuenta.
   const emailTries = limiter(3600000, 10, now);
+  const emailTriesKey = randomBytes(32);
   // Sesiones inválidas por dirección y por minuto: una cabecera Authorization inventada no salta el límite.
   const badAuth = limiter(60000, options.rateLimit ?? 120, now);
 
@@ -221,14 +231,16 @@ export function createApp(options: Options) {
     if (options.flyProxy) {
       const fly = req.headers["fly-client-ip"];
       const value = (Array.isArray(fly) ? fly[0] : fly)?.trim();
-      if (value && isIP(value.replace(/^::ffff:/, ""))) return value;
+      const ip = value ? plainIp(value) : null;
+      if (ip) return ip;
     }
     if (options.trustProxy) {
       const forwarded = req.headers["x-forwarded-for"];
       const list = (Array.isArray(forwarded) ? forwarded.join(",") : forwarded ?? "").split(",");
       const last = list[list.length - 1]?.trim();
-      // Solo una dirección IP válida: un valor inventado o con puerto no sirve de clave del límite.
-      if (last && isIP(last.replace(/^::ffff:/, ""))) return last;
+      // Solo una dirección IP válida (sin puerto): un valor inventado no sirve de clave del límite.
+      const ip = last ? plainIp(last) : null;
+      if (ip) return ip;
     }
     return req.socket.remoteAddress ?? "?";
   }
@@ -668,7 +680,7 @@ export function createApp(options: Options) {
         const input = await body(req);
         const email = normalizeEmail(input.correo);
         if (!email) throw new HttpError(400, "Revisa el correo: debe ser como nombre@ejemplo.com.");
-        if (!emailTries(createHmac("sha256", pulsoKey).update(email).digest("base64url")))
+        if (!emailTries(createHmac("sha256", emailTriesKey).update(email).digest("base64url")))
           throw new HttpError(429, "Demasiados intentos con este correo. Prueba en una hora.");
         const { token: session, created, progreso } = cuentas.enter(email, input.codigo, at);
         return [200, { token: session, nueva: created, progreso }];
@@ -812,6 +824,14 @@ export function createApp(options: Options) {
         return;
       }
       const ip = addressKey(clientIp(req));
+      // Un cuerpo que no es JSON se rechaza antes de gastar ningún cupo: un formulario de otra página no
+      // agota los límites de altas o de códigos de quien la visita.
+      const hasBody = Number(req.headers["content-length"] ?? 0) > 0 || req.headers["transfer-encoding"] !== undefined;
+      const type = String(req.headers["content-type"] ?? "").split(";")[0].trim().toLowerCase();
+      if (hasBody && type !== "application/json") {
+        reply(res, 415, { error: "El cuerpo debe enviarse como JSON." });
+        return;
+      }
       try {
         // Sin sesión se cuenta por dirección; con sesión, por perfil (un aula comparte dirección).
         const signup = url.pathname === "/api/jugadores" && req.method === "POST";
