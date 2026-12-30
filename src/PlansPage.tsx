@@ -59,7 +59,7 @@ export function PlansPage({
   return (
     <article className="plans">
       <h1 ref={titleRef} tabIndex={-1}>
-        Planes de Rubicon
+        Planes de Monikul
       </h1>
       <p className="dek">
         Aprender es gratis. Plus es para el adulto que quiere aplicar lo
@@ -99,7 +99,7 @@ export function PlansPage({
             {planDays.prueba} días gratis.
           </p>
           <a className="bank-link" href={plusRoute}>
-            Ver Rubicon Plus
+            Ver Monikul Plus
           </a>
         </section>
         <section className="plan-card">

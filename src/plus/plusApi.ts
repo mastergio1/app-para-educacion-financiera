@@ -8,7 +8,8 @@ import { normalizeCode, normalizeKey, plusStatus } from "./plusRules.ts";
 import type { PlusEntitlement, PlusStatus } from "./plusRules.ts";
 
 const apiBase: string = (import.meta.env?.VITE_API_URL ?? "").replace(/\/+$/, "");
-export const plusEnabled = apiBase !== "";
+// En la beta Plus está apagado. Un 404 de ese servicio no debe borrar la clave local.
+export const plusEnabled = apiBase !== "" && import.meta.env?.MODE !== "candidato";
 export const plusRoute = "#plus";
 export const plusKey = "rubicon:plus:v1";
 
@@ -90,7 +91,7 @@ export function usePlus() {
 /** ¿Hay Plus hoy en este teléfono? Funciona sin conexión con el último estado guardado. */
 export function usePlusStatus(today: string): PlusStatus {
   const { saved } = usePlus();
-  return plusStatus(saved.plus, today, saved.checkedOn);
+  return plusStatus(import.meta.env?.MODE === "candidato" ? null : saved.plus, today, saved.checkedOn);
 }
 
 interface Answer {

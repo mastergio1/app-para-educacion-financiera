@@ -41,7 +41,7 @@ test("«Mis datos del piloto» mide el regreso y los aciertos y exporta una fila
     page.waitForEvent("download"),
     panel.getByRole("button", { name: "Descargar archivo" }).click(),
   ]);
-  expect(download.suggestedFilename()).toBe("rubicon-piloto.csv");
+  expect(download.suggestedFilename()).toBe("monikul-piloto.csv");
   const csv = readFileSync((await download.path())!, "utf8");
   const [header, values] = csv.trim().split("\n");
   expect(header.split(",")[0]).toBe("formato");
@@ -51,7 +51,7 @@ test("«Mis datos del piloto» mide el regreso y los aciertos y exporta una fila
   expect(cells.volvio_d1).toBe("1");
   expect(cells.dias_activos).toBe("2");
   expect(Number(cells.preguntas)).toBeGreaterThanOrEqual(2);
-  await expect(panel.getByRole("status")).toContainText("rubicon-piloto.csv");
+  await expect(panel.getByRole("status")).toContainText("monikul-piloto.csv");
   expect(cells.codigo).toMatch(/^R-[A-Z2-9]{4}$/);
   await expect(panel).toContainText(cells.codigo);
 });

@@ -8,7 +8,7 @@ test("en la beta, Plus y Planes no se abren ni escribiendo su dirección", async
     await page.goto(`${app}/?hoy=2026-12-20${hash}`);
     await page.reload();
     await expect(page.getByRole("heading", { level: 1 })).toHaveText("¿Por dónde empiezas?");
-    await expect(page.getByText(/Rubicon Plus|Planes de Rubicon/)).toHaveCount(0);
+    await expect(page.getByText(/(?:Rubicon|Monikul) Plus|Planes de (?:Rubicon|Monikul)/)).toHaveCount(0);
   }
   // El aviso de la beta habla al estudiante, no al equipo.
   await expect(page.locator("main")).toContainText("Todo es práctica con dinero ficticio");
@@ -105,7 +105,7 @@ test("el candidato mantiene cuentas, Plus y suscripciones desactivados", async (
 });
 
 test("la marca completa se ve en Inicio y al instalar se conserva la identidad de la app", async ({ page }) => {
-  const name = "Locha by Rubicon Lab";
+  const name = "Monikul by Rubicon Lab";
   await page.setViewportSize({ width: 320, height: 700 });
   await page.goto(app + "/");
   await expect(page).toHaveTitle(name);
@@ -113,13 +113,34 @@ test("la marca completa se ve en Inicio y al instalar se conserva la identidad d
   await expect(brand).toHaveText(name);
   await expect(brand.getByText("by Rubicon Lab", {exact: true})).toBeVisible();
   await expect(page.locator('meta[name="application-name"]')).toHaveAttribute("content", name);
-  await expect(page.locator('meta[name="apple-mobile-web-app-title"]')).toHaveAttribute("content", "Locha");
+  await expect(page.locator('meta[name="apple-mobile-web-app-title"]')).toHaveAttribute("content", "Monikul");
+  await expect(page.locator('meta[property="og:title"]')).toHaveAttribute("content", name);
+  await expect(brand.locator("span")).toHaveCSS("color", "rgb(150, 96, 16)");
+  await expect(brand.locator("i b").first()).toHaveCSS("background-color", "rgb(36, 120, 107)");
   const manifest = await page.locator('link[rel="manifest"]').evaluate(async (link: HTMLLinkElement) =>
     (await fetch(link.href)).json());
-  expect(manifest).toMatchObject({name, short_name: "Locha", id: "./", start_url: "./", scope: "./"});
+  expect(manifest).toMatchObject({name, short_name: "Monikul", id: "./", start_url: "./", scope: "./"});
   await page.getByRole("link", { name: "Laboratorios", exact: true }).click();
   await expect(page).toHaveTitle("Laboratorios · " + name);
   await brand.click();
   await expect(page).toHaveTitle(name);
   await expect(page.getByRole("heading", { name: "¿Por dónde empiezas?" })).toBeVisible();
+});
+
+test("al retomar mantiene la marca, el avance y los datos locales con Plus apagado", async ({ page }) => {
+  const plus = JSON.stringify({version: 1, key: "PLUS-TEST-TEST-TEST-TEST", checkedOn: null, adult: null, plus: null});
+  const llamadas: string[] = [];
+  page.on("request", r => { if (r.url().includes("/api/plus/")) llamadas.push(r.url()); });
+  await page.goto(app + "/");
+  await page.evaluate(value => {
+    localStorage.setItem("rubicon:saldos:v1:lesson-1", "1");
+    localStorage.setItem("rubicon:plus:v1", value);
+  }, plus);
+  await page.reload();
+  await page.getByRole("link", { name: /Continuar con la lección 2/ }).first().click();
+  await expect(page.getByRole("heading", { name: "Sigue la transferencia" })).toBeVisible();
+  await expect(page.locator(".reason-choices button").first()).toHaveCSS("background-color", "rgb(229, 243, 253)");
+  await expect(page).toHaveTitle(/Monikul by Rubicon Lab$/);
+  expect(await page.evaluate(() => localStorage.getItem("rubicon:plus:v1"))).toBe(plus);
+  expect(llamadas).toEqual([]);
 });

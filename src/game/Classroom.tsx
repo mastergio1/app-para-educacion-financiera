@@ -48,8 +48,8 @@ export function sendToTeacherLink(game: Game) {
   const intro = klass
     ? result
       ? `Mi resultado del reto de «${klass.name}» (${klass.code}): ${result.right}/${result.total}.`
-      : `Mis datos de Rubicon para «${klass.name}» (${klass.code}).`
-    : "Mis datos de Rubicon.";
+      : `Mis datos de Monikul para «${klass.name}» (${klass.code}).`
+    : "Mis datos de Monikul.";
   return whatsappLink(`${intro} Datos para el resumen:\n${exportCsv(game.state, day, readPlacement()?.level ?? null)}`);
 }
 
@@ -506,7 +506,7 @@ export function TeacherScreen({ game, titleRef }: { game: Game; titleRef: TitleR
               className="button ghost"
               target="_blank"
               rel="noopener"
-              href={whatsappLink(`Únete a «${teacher.name}» en Rubicon, el juego de finanzas de la clase: ${link}`)}
+              href={whatsappLink(`Únete a «${teacher.name}» en Monikul, el juego de finanzas de la clase: ${link}`)}
             >
               💬 Compartir por WhatsApp
             </a>
@@ -546,7 +546,7 @@ export function TeacherScreen({ game, titleRef }: { game: Game; titleRef: TitleR
           onChange={(e) => setPasted(e.target.value)}
         />
         <label htmlFor="row-files" className="file-label">
-          O elige los archivos rubicon-piloto.csv
+          O elige los archivos monikul-piloto.csv
         </label>
         <input id="row-files" type="file" accept=".csv,text/csv" multiple onChange={readFiles} />
         {pasted && (
@@ -575,7 +575,7 @@ export function TeacherScreen({ game, titleRef }: { game: Game; titleRef: TitleR
         {summary && <GroupSummary summary={summary} />}
         {rows.length === 0 && (pasted.trim() || fileCount > 0) && (
           <p className="small" role="alert">
-            No encontramos filas de Rubicon. Pega el texto completo, con la línea que empieza con «formato».
+            No encontramos filas de Monikul. Pega el texto completo, con la línea que empieza con «formato».
           </p>
         )}
       </section>

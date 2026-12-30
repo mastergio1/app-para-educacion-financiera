@@ -172,7 +172,7 @@ function HowToPay({ country, contact }: { country: string; contact: string | nul
         <a
           className="primary plus-whatsapp"
           href={whatsappLink(
-            `Hola, estoy aprendiendo finanzas con Rubicon. ¿Me ayudas a activar Rubicon Plus? Cuesta ${price.mensual} al mes o ${price.anual} al año. Aquí está todo: ${share}`,
+            `Hola, estoy aprendiendo finanzas con Monikul. ¿Me ayudas a activar Monikul Plus? Cuesta ${price.mensual} al mes o ${price.anual} al año. Aquí está todo: ${share}`,
           )}
           target="_blank"
           rel="noreferrer"
@@ -204,7 +204,7 @@ function HowToPay({ country, contact }: { country: string; contact: string | nul
             <a
               key={plan}
               className={plan === "anual" ? "primary plus-whatsapp" : "secondary plus-whatsapp"}
-              href={`https://wa.me/${contact}?text=${encodeURIComponent(`Hola, quiero un código de Rubicon Plus, plan ${plan} (${price[plan]}).`)}`}
+              href={`https://wa.me/${contact}?text=${encodeURIComponent(`Hola, quiero un código de Monikul Plus, plan ${plan} (${price[plan]}).`)}`}
               target="_blank"
               rel="noreferrer"
             >
@@ -245,10 +245,10 @@ export function PlusScreen({ game, titleRef }: { game: Game; titleRef: RefObject
   return (
     <article className="plus-page">
       <p className="eyebrow">
-        <i /> RUBICON PLUS
+        <i /> MONIKUL PLUS
       </p>
       <h1 ref={titleRef} tabIndex={-1}>
-        Rubicon Plus
+        Monikul Plus
       </h1>
       <p className="dek">
         Lo que aprendes, aplicado a tu propio dinero. Aprender sigue siendo gratis: los módulos, los niveles, el reto del
@@ -299,7 +299,7 @@ export function PlusScreen({ game, titleRef }: { game: Game; titleRef: RefObject
 
       {!plusEnabled ? (
         <p className="plus-note">
-          Plus se activa en la versión en línea de Rubicon, porque necesita confirmar tu código con el servidor. Esta copia
+          Plus se activa en la versión en línea de Monikul, porque necesita confirmar tu código con el servidor. Esta copia
           funciona sin servidor.
         </p>
       ) : (

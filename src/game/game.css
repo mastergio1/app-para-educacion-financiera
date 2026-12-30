@@ -34,8 +34,9 @@
 .gamebar .streak.lit {
   filter: none;
   opacity: 1;
-  background: #fff1d6;
-  border-color: #f0b54a;
+  color: #2E2C28;
+  background: #D9A441;
+  border-color: #D9A441;
 }
 .gamebar .dot {
   position: absolute;
@@ -1773,6 +1774,10 @@ nav.tabbar a[aria-current="page"], .nav-retos[aria-current="page"] {
   .shell.nav { gap: 4px; }
   .nav-retos { font-size:.875rem; padding-inline:4px; }
   .nav-retos svg { width:18px; }
+  .nav .brand { font-size: 20px; letter-spacing: -.9px; }
+  .nav .brand small { font-size: 12px; }
+}
+@media (max-width: 359px) {
   .nav .brand small { display: block; }
 }
 html { scroll-padding-bottom: calc(86px + env(safe-area-inset-bottom)); }
@@ -1970,4 +1975,84 @@ a.today-continue {
   grid-template-columns: auto 1fr;
   background: transparent;
   border-style: dashed;
+}
+
+/* Moneda. Aprender también incluye módulos que comparten componentes
+   con los laboratorios. En rondas y ubicación se ocultan las pestañas. */
+html:has(main > .today, nav.tabbar a[href="#ruta"][aria-current="page"], .reader > .round, .reader > .retos) {
+  --ink: #2E2C28;
+  --cream: #F6F1EA;
+  --surface: #FFFCF8;
+  --teal: #24786B;
+  --sage: #A9B9B1;
+  --line: var(--sage);
+  --gold: #D9A441;
+  --sky: #E5F3FD;
+  --sky-edge: #63849A;
+  --alert: #C2554D;
+  background: var(--cream);
+  color: var(--ink);
+
+  & body, & header { background: var(--cream); color: var(--ink); }
+  & :is(.brand, .nav-retos, .small, .today, footer, .round, .pitch, .eyebrow, .question,
+        h1, .dek, .path-next a, .path-next h2, .path-next small, .level-steps li, .route-more,
+        .level-index, .level li small, .level summary small, nav.tabbar a) { color: var(--ink); }
+  & .brand i b, & .eyebrow i { background: var(--teal); }
+  & .gamebar .chip { background: var(--surface); color: var(--ink); filter: grayscale(1); opacity: 1; }
+  & .gamebar .chip.lit { filter: none; background: var(--gold); border-color: var(--gold); }
+  & main > .today, & nav.tabbar {
+    background: var(--surface);
+    border-color: var(--line);
+    box-shadow: 0 5px 20px #2E2C280D;
+  }
+  & .today-main, & .primary {
+    background: var(--teal);
+    color: white;
+    border-color: var(--teal);
+  }
+  & .today .today-main, & .round .primary.next { box-shadow: 0 3px 0 #18564D; }
+  & .today-main small, & .primary span { color: white; }
+  & .today-next:not(.review-empty), & nav.tabbar a[aria-current="page"], & .nav-retos[aria-current="page"] {
+    background: var(--sage); color: var(--ink); border-color: var(--sage);
+  }
+  & .today-next small { color: var(--ink); }
+  & .today-explore a, & .first-lesson summary, & .lesson-index a, & .lesson-solved { color: var(--teal); }
+  & .today-goal, & .level-number { background: var(--cream); }
+  & :is(.goalbar, .levelbar, .roundbar) { background: var(--sage); }
+  & :is(.goalbar, .levelbar, .roundbar) span { background: var(--teal); }
+
+  & .level, & .level-steps b, & .pillar-filter button, & .pillar-list section {
+    background: var(--surface); color: var(--ink);
+  }
+  & .level.here, & .pillar-list section { border-color: var(--teal); }
+  & .level-steps .past b { background: var(--gold); border-color: var(--ink); }
+  & .level-steps .here b, & .level.here .level-number { background: var(--teal); color: white; border-color: var(--teal); }
+  & .level.here summary small { color: var(--teal); }
+  & .level li.is-next, & .route-placement, & .pillar-filter button[aria-checked="true"] {
+    background: var(--sage); border-color: var(--teal); color: var(--ink);
+  }
+  & :is(.course-scene, .reason-case, .reason-scenario, .calculation, .figures) {
+    background: var(--surface); border-color: var(--teal);
+  }
+
+  /* La selección se distingue de las respuestas ya corregidas. */
+  & .choices button:not(.is-right,.is-wrong) { background: var(--surface); color: var(--ink); border-color: var(--sage); opacity: 1; }
+  & .choices:not(:has(.is-right,.is-wrong)) button:not(.is-picked),
+  & .reason-choices button, & .places.pick button, & .news-tags button,
+  & main label:has(input[type="radio"]) {
+    background: var(--sky); border-color: var(--sky-edge); color: var(--ink);
+  }
+  & main input[type="radio"] { accent-color: var(--teal); }
+  & :is(.level-exit, .investor-profile) label:has(input[type="radio"]) { box-shadow: inset 0 0 0 1px var(--sky-edge); }
+  & .choices button.is-picked, & .choices button.is-right,
+  & .places.pick button[aria-pressed="true"], & main label:has(input[type="radio"]:checked) {
+    background: var(--sage); border-color: var(--teal); color: var(--ink);
+  }
+  & .choices button.is-wrong { border-color: var(--alert); background: var(--surface); color: var(--ink); }
+  & .feedback.guess { background: #E6B6B6; border-color: var(--teal); color: var(--ink); }
+  & .feedback.wrong { background: var(--surface); color: var(--ink); box-shadow: inset 4px 0 0 var(--alert); }
+  & .feedback.wrong strong { color: var(--ink); }
+  & :is(.choices, .reason-choices, .places.pick, .news-tags) button:focus-visible,
+  & main label:has(input[type="radio"]:focus-visible) { outline: 3px solid #215D83; outline-offset: 3px; }
+  & :is(.reason-choices, .choices, .places.pick) button:enabled:hover { border-color: #215D83; }
 }

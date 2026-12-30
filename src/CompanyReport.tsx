@@ -455,7 +455,7 @@ export function CompanyReport({
         </p>
         <p>
           Comparaciones en dólares estadounidenses reportados, con el perímetro
-          consolidado de cada ejercicio. Los márgenes son cálculos de Rubicon
+          consolidado de cada ejercicio. Los márgenes son cálculos de Rubicon Lab
           sobre los importes publicados. Los enlaces al original requieren
           conexión.
         </p>

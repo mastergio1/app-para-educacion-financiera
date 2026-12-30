@@ -5,7 +5,7 @@
 
 /** Texto para retar a un amigo con el mismo reto del día. */
 export function challengeText(format: string, right: number, total: number, url: string) {
-  return `Saqué ${right}/${total} en «${format}» de hoy en Rubicon. Es dinero ficticio y dura 1 minuto. ¿Me ganas? ${url}`;
+  return `Saqué ${right}/${total} en «${format}» de hoy en Monikul. Es dinero ficticio y dura 1 minuto. ¿Me ganas? ${url}`;
 }
 
 export function whatsappLink(text: string) {
@@ -26,14 +26,14 @@ export function reminderIcs(hour: number, minute: number, from: Date, url: strin
   return [
     "BEGIN:VCALENDAR",
     "VERSION:2.0",
-    "PRODID:-//Rubicon Educacion//Recordatorio//ES",
+    "PRODID:-//Monikul by Rubicon Lab//Recordatorio//ES",
     "BEGIN:VEVENT",
     `UID:rubicon-recordatorio-${start}@rubicon.educacion`,
     `DTSTAMP:${stamp}`,
     `DTSTART:${start}`,
     "DURATION:PT5M",
     "RRULE:FREQ=DAILY",
-    "SUMMARY:🔥 Rubicon: tu reto del día (1 min)",
+    "SUMMARY:🔥 Monikul: tu reto del día (1 min)",
     `DESCRIPTION:Mantén tu racha: ${url}`,
     `URL:${url}`,
     "BEGIN:VALARM",

@@ -29,7 +29,7 @@ export function PlusGate({ title, text, preview, children }: { title: string; te
 /** La insignia del perfil: un detalle visual, sin ninguna ventaja en el juego. */
 export function PlusBadge() {
   return (
-    <span className="plus-badge" title="Tiene Rubicon Plus">
+    <span className="plus-badge" title="Tiene Monikul Plus">
       <span aria-hidden="true">⭐</span> Plus
     </span>
   );

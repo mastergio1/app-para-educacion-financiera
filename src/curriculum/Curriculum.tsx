@@ -96,7 +96,7 @@ export function Curriculum({
 }) {
   return (
     <article className="curriculum">
-      <p className="eyebrow">Locha by Rubicon Lab · Pensum</p>
+      <p className="eyebrow">Monikul by Rubicon Lab · Pensum</p>
       <h1 ref={titleRef} tabIndex={-1}>
         Pensum completo
       </h1>

@@ -30,7 +30,7 @@ export function deviceName(ua: string): string {
 export function reportText(error?: string): string {
   const installed = typeof matchMedia === "function" && matchMedia("(display-mode: standalone)").matches;
   return [
-    "Reporte de Rubicon",
+    "Reporte de Monikul",
     `Versión: ${appVersion}`,
     `Pantalla: ${location.hash || "#inicio"}`,
     `Teléfono: ${deviceName(navigator.userAgent)}${installed ? " · instalada" : ""} · ${innerWidth}×${innerHeight}`,
@@ -46,7 +46,7 @@ export function reportText(error?: string): string {
 export async function sendReport(error?: string): Promise<string> {
   const text = reportText(error);
   if (/^mailto:/i.test(target)) {
-    location.href = `${target}${target.includes("?") ? "&" : "?"}subject=${encodeURIComponent("Problema en Rubicon")}&body=${encodeURIComponent(text)}`;
+    location.href = `${target}${target.includes("?") ? "&" : "?"}subject=${encodeURIComponent("Problema en Monikul")}&body=${encodeURIComponent(text)}`;
     return "Se abrió tu correo con el reporte. Cuenta qué pasó y envíalo.";
   }
   if (/^https:\/\//i.test(target)) {

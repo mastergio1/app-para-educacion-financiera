@@ -307,7 +307,7 @@ export function inviteLink(code: string) {
 }
 
 export function inviteText(code: string) {
-  return `Juguemos Rubicon: retos de dinero de 1 minuto, con liga semanal. Agrégame con mi código ${code}: ${inviteLink(code)}`;
+  return `Juguemos Monikul: retos de dinero de 1 minuto, con liga semanal. Agrégame con mi código ${code}: ${inviteLink(code)}`;
 }
 
 export function clearError() {

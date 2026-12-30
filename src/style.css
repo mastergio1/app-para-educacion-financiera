@@ -71,13 +71,20 @@ nav button,
   letter-spacing: -1.35px;
 }
 .brand span {
+  color: #966010;
+  font-style: italic;
   text-align: left;
   line-height: 1.1;
 }
 .brand small {
+  color: #2E2C28;
+  font-style: normal;
   font-size: 0.72em;
   letter-spacing: -0.02em;
   font-weight: 400;
+}
+@media (min-width: 360px) {
+  .brand small { margin-inline-start: .24em; }
 }
 .brand i {
   width: 26px;
@@ -90,7 +97,7 @@ nav button,
 }
 .brand b {
   width: 6px;
-  background: var(--ink);
+  background: #24786B;
   height: 20px;
 }
 .brand b:nth-child(2) {

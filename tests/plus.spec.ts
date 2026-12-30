@@ -7,9 +7,9 @@ const played = { version: 1, country: "ve", onboarded: true, introDone: "2026-12
 test("sin servidor, Plus explica qué trae y que se activa en la versión en línea", async ({ page }) => {
   await page.addInitScript((state) => localStorage.setItem("rubicon:juego:v1", JSON.stringify(state)), played);
   await page.goto("/?hoy=2026-12-16");
-  await expect(page.getByRole("link", { name: "Rubicon Plus" })).toHaveCount(0);
+  await expect(page.getByRole("link", { name: "Monikul Plus" })).toHaveCount(0);
   await page.goto("/?hoy=2026-12-16#plus");
-  await expect(page.getByRole("heading", { level: 1, name: "Rubicon Plus" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: "Monikul Plus" })).toBeVisible();
   await expect(page.locator(".plus-benefits li")).toHaveCount(5);
   await expect(page.getByText("Próximamente")).toHaveCount(0);
   await expect(page.getByText(/Plus se activa en la versión en línea/)).toBeVisible();
@@ -31,7 +31,7 @@ test("probar 7 días, ver la insignia, sumar un código y recuperar Plus en otro
   await page.goto(`${app}/?hoy=2026-12-16#yo`);
   await expect(page.locator(".plus-gate")).toHaveCount(0);
   await page.goto(`${app}/?hoy=2026-12-16#plus`);
-  await expect(page.getByRole("heading", { level: 1, name: "Rubicon Plus" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: "Monikul Plus" })).toBeVisible();
   await expect(page.locator(".plus-price")).toContainText("US$2,99");
   await expect(page.locator(".plus-price")).toContainText("bolívares");
 
@@ -115,7 +115,7 @@ test("a quien es menor de 18 no se le muestra ningún pago: se le propone pedír
   await expect(pay).toContainText("pago móvil, transferencia, Zelle o Binance Pay");
   const annual = pay.getByRole("link", { name: "Pedir el plan anual por WhatsApp" });
   expect(decodeURIComponent((await annual.getAttribute("href"))!)).toBe(
-    "https://wa.me/584140000000?text=Hola, quiero un código de Rubicon Plus, plan anual (US$19,99).",
+    "https://wa.me/584140000000?text=Hola, quiero un código de Monikul Plus, plan anual (US$19,99).",
   );
   await expect(pay).toContainText("No hay renovación automática");
   // Un código inventado no activa nada.
@@ -136,8 +136,8 @@ test("aunque haya servidor, el estudiante no ve Plus ni Planes; su enlace sigue 
   await expect(page.getByRole("link", { name: /Plus|planes/i })).toHaveCount(0);
   await page.goto(`${app}/?hoy=2026-12-16#plus`);
   await page.getByRole("link", { name: "Comparar Gratis y Plus" }).click();
-  await expect(page.getByRole("heading", { name: "Planes de Rubicon" })).toBeVisible();
-  await page.getByRole("link", { name: "Ver Rubicon Plus" }).click();
-  await expect(page.getByRole("heading", { level: 1, name: "Rubicon Plus" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Planes de Monikul" })).toBeVisible();
+  await page.getByRole("link", { name: "Ver Monikul Plus" }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "Monikul Plus" })).toBeVisible();
   await ctx.close();
 });

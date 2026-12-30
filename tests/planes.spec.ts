@@ -17,7 +17,7 @@ for (const editorial of [false, true]) {
       await expect(page.getByRole("link", { name: /planes|plus/i })).toHaveCount(0);
       await page.goto(host + "/#planes");
       await expect(
-        page.getByRole("heading", { name: "Planes de Rubicon" }),
+        page.getByRole("heading", { name: "Planes de Monikul" }),
       ).toBeVisible();
       await expect(page.getByText("US$0", { exact: true })).toBeVisible();
       // Sin país elegido se ve el precio de otros países, igual que en la pantalla Plus.
@@ -71,7 +71,7 @@ for (const editorial of [false, true]) {
       await context.setOffline(true);
       await page.reload();
       await expect(
-        page.getByRole("heading", { name: "Planes de Rubicon" }),
+        page.getByRole("heading", { name: "Planes de Monikul" }),
       ).toBeVisible();
       expect(
         await page.evaluate(() => document.documentElement.scrollWidth),
@@ -126,7 +126,7 @@ test("el catálogo explica qué está en revisión y permite comparar lo propues
     page.getByRole("link", { name: "Leer El Pulso" }),
   ).toHaveAttribute("href", "#el-pulso");
   await expect(
-    page.getByRole("link", { name: "Ver Rubicon Plus" }),
+    page.getByRole("link", { name: "Ver Monikul Plus" }),
   ).toHaveAttribute("href", "#plus");
   await expect(
     page.locator(".plans form, .plans input, .plans button"),

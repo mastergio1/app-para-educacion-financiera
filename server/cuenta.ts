@@ -194,11 +194,11 @@ export type Cuentas = ReturnType<typeof openCuentas>;
 export type Mailer = (to: string, code: string) => Promise<boolean>;
 
 export function codeEmail(code: string) {
-  const text = `Tu código para guardar tu progreso en Rubicon Educación es ${code}.
+  const text = `Tu código para guardar tu progreso en Monikul by Rubicon Lab es ${code}.
 
 Vence en ${codeMinutes} minutos. Si no lo pediste, ignora este correo: nadie puede entrar sin el código.`;
-  const html = `<p>Tu código para guardar tu progreso en Rubicon Educación es:</p>
+  const html = `<p>Tu código para guardar tu progreso en Monikul by Rubicon Lab es:</p>
 <p style="font-size:28px;font-weight:700;letter-spacing:4px">${code}</p>
 <p>Vence en ${codeMinutes} minutos. Si no lo pediste, ignora este correo: nadie puede entrar sin el código.</p>`;
-  return { subject: `${code} es tu código de Rubicon`, text, html };
+  return { subject: `${code} es tu código de Monikul`, text, html };
 }

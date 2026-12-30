@@ -91,7 +91,7 @@ export function InvestorProfile({ titleRef }: Pick<CourseProps, "titleRef">) {
         <details><summary>Cómo se obtiene el resultado</summary>
           <p>Leemos solo las preguntas 7 a 10. Con menos de tres respuestas válidas no damos una etiqueta. Si aparecen los dos extremos, el estilo es mixto. Cuando predomina un extremo con más de la mitad de las respuestas y no hay ninguna en el opuesto, el estilo es prudente o dinámico. Los demás casos son equilibrados.</p>
           <p>En el ejercicio de azar, el promedio de cada opción es US$100. Los saldos posibles se alejan de ese promedio en US$0, US$6 o US$20. No hay una opción que dé más puntos.</p>
-          <p>Esta regla educativa es propia de Rubicon y no está validada como evaluación financiera. Comparamos cuestionarios de Vanguard, Charles Schwab, Banco Ciudad y Scotiabank, incluidas versiones históricas. Estas entidades no evaluaron este ejercicio.</p>
+          <p>Esta regla educativa es propia de Rubicon Lab y no está validada como evaluación financiera. Comparamos cuestionarios de Vanguard, Charles Schwab, Banco Ciudad y Scotiabank, incluidas versiones históricas. Estas entidades no evaluaron este ejercicio.</p>
         </details>
         <button className="textbtn" onClick={()=>edit(2)}>Revisar mi actitud</button>
       </section>
