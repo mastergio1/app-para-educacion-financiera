@@ -397,14 +397,16 @@ test("una suscripción vencida se borra; borrar el perfil elimina todo", async (
   }
 });
 
-test("demasiadas peticiones seguidas reciben 429", async () => {
-  const s = await start({ rateLimit: 25 });
+test("la cuota por perfil rechaza la petición 26 y se renueva al cambiar de minuto", async () => {
+  let at = new Date("2026-12-14T12:00:59.999Z");
+  const s = await start({ rateLimit: 25, now: () => at });
   try {
     const ana = await s.join("Colibrí Constante");
-    let status = 200;
-    for (let i = 0; i < 30 && status !== 429; i++)
-      status = (await s.call("GET", "/api/comunidad?hoy=2026-12-14", undefined, ana.auth)).status;
-    assert.equal(status, 429);
+    const read = () => s.call("GET", "/api/comunidad?hoy=2026-12-14", undefined, ana.auth);
+    for (let i = 0; i < 25; i++) assert.equal((await read()).status, 200);
+    assert.equal((await read()).status, 429);
+    at = new Date("2026-12-14T12:01:00.000Z");
+    assert.equal((await read()).status, 200);
   } finally {
     await s.close();
   }
@@ -730,7 +732,7 @@ test("una semana cerrada no recibe a nadie nuevo y los grupos no pasan de 15", a
 // ---------- Auditoría de seguridad (dic 2026): pruebas regresivas ----------
 
 test("una cabecera Authorization inventada no salta el límite por dirección", async () => {
-  const s = await start({ rateLimit: 25 });
+  const s = await start({ rateLimit: 25, now: () => new Date("2026-12-14T12:00:00Z") });
   try {
     let status = 401;
     for (let i = 0; i < 40 && status !== 429; i++)
