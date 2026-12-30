@@ -54,6 +54,8 @@ const maxSends = 4;
 /** Tamaño máximo del progreso guardado. */
 export const maxProgress = 256 * 1024;
 const maxSessions = 10;
+/** Una sesión sin uso en 180 días deja de valer: hay que volver a entrar con el correo. */
+const sessionIdleDays = 180;
 
 /** Correo en minúsculas y sin espacios; null si no lo parece. */
 export function normalizeEmail(value: unknown): string | null {
@@ -92,8 +94,9 @@ export function openCuentas(db: DatabaseSync, secret: Buffer) {
     byEmail: db.prepare("select id from cuentas where correo_hash = ?"),
     create: db.prepare("insert into cuentas (id, correo_hash, creada, vista) values (?, ?, ?, ?)"),
     session: db.prepare(
-      "select c.id, c.progreso, c.progreso_fecha from cuenta_sesiones s join cuentas c on c.id = s.cuenta where s.token_hash = ?",
+      "select c.id, c.progreso, c.progreso_fecha, s.vista from cuenta_sesiones s join cuentas c on c.id = s.cuenta where s.token_hash = ?",
     ),
+    purgeSessions: db.prepare("delete from cuenta_sesiones where vista < ?"),
     addSession: db.prepare("insert into cuenta_sesiones (token_hash, cuenta, creada, vista) values (?, ?, ?, ?)"),
     seen: db.prepare("update cuenta_sesiones set vista = ? where token_hash = ?"),
     seenAccount: db.prepare("update cuentas set vista = ? where id = ?"),
@@ -106,11 +109,15 @@ export function openCuentas(db: DatabaseSync, secret: Buffer) {
     purgeIdle: db.prepare("delete from cuentas where vista < ?"),
   };
 
-  function account(token: unknown) {
+  function account(token: unknown, now?: Date) {
     if (typeof token !== "string" || !/^[A-Za-z0-9_-]{43}$/.test(token)) throw new CuentaError(401, "Vuelve a entrar con tu correo.");
     const hash = mac("sesion", token);
-    const row = q.session.get(hash) as { id: string } | undefined;
+    const row = q.session.get(hash) as { id: string; vista: string } | undefined;
     if (!row) throw new CuentaError(401, "Vuelve a entrar con tu correo.");
+    if (now && Date.parse(row.vista) < now.getTime() - sessionIdleDays * 86400000) {
+      q.dropSession.run(hash);
+      throw new CuentaError(401, "Vuelve a entrar con tu correo.");
+    }
     return { id: row.id, hash };
   }
 
@@ -160,15 +167,16 @@ export function openCuentas(db: DatabaseSync, secret: Buffer) {
       return { token, created, progreso: stored(id) };
     },
     read(token: unknown, now: Date) {
-      const { id, hash } = account(token);
+      const { id, hash } = account(token, now);
       q.seen.run(now.toISOString(), hash);
       return stored(id);
     },
     write(token: unknown, datos: unknown, now: Date) {
-      const { id } = account(token);
+      const { id, hash } = account(token, now);
       const clean = cleanProgress(datos);
       const day = now.toISOString();
       q.save.run(JSON.stringify(clean), day, day, id);
+      q.seen.run(day, hash);
       return { fecha: day };
     },
     leave(token: unknown) {
@@ -184,6 +192,7 @@ export function openCuentas(db: DatabaseSync, secret: Buffer) {
       const t = now.getTime();
       q.purgeCodes.run(t, t);
       q.purgeIdle.run(new Date(t - 730 * 86400000).toISOString());
+      q.purgeSessions.run(new Date(t - sessionIdleDays * 86400000).toISOString());
     },
   };
 }

@@ -87,6 +87,8 @@ export interface Options {
   mailer?: Mailer | null;
   /** Códigos pedidos por hora desde una misma dirección. */
   codeLimit?: number;
+  /** Códigos enviados por hora en todo el servidor. */
+  codeTotalLimit?: number;
   /** Sin esta pasarela no se recibe ninguna dirección para el boletín. */
   pulso?: Pulso;
 }
@@ -98,10 +100,12 @@ const maxMissesPerDay = 10;
 const maxBody = 16 * 1024;
 const countries = new Set(packs.map((p) => p.id));
 
+/** Compara en tiempo constante sin revelar la longitud de la clave: se comparan sus huellas. */
+const secretKey = randomBytes(32);
 function sameSecret(a: string, b: string) {
-  const x = Buffer.from(a);
-  const y = Buffer.from(b);
-  return x.length === y.length && timingSafeEqual(x, y);
+  const x = createHmac("sha256", secretKey).update(a).digest();
+  const y = createHmac("sha256", secretKey).update(b).digest();
+  return timingSafeEqual(x, y);
 }
 
 class HttpError extends Error {
@@ -220,6 +224,8 @@ export function createApp(options: Options) {
   const trials = limiter(86400000, options.trialLimit ?? 15, now);
   const misses = new Map<string, number>();
   const codeRequests = limiter(3600000, options.codeLimit ?? 20, now);
+  // Tope de correos con código por hora para todo el servidor: nadie lo usa para llenar buzones ajenos.
+  const codeTotal = limiter(3600000, options.codeTotalLimit ?? 300, now);
   const codeTries = limiter(3600000, 30, now);
   // Intentos de código por correo y por hora: pedir un código nuevo no reinicia esta cuenta.
   const emailTries = limiter(3600000, 10, now);
@@ -671,6 +677,7 @@ export function createApp(options: Options) {
         if (!codeRequests(ip)) throw new HttpError(429, "Se pidieron muchos códigos desde esta conexión. Prueba en una hora.");
         const email = normalizeEmail((await body(req)).correo);
         if (!email) throw new HttpError(400, "Revisa el correo: debe ser como nombre@ejemplo.com.");
+        if (!codeTotal("todos")) throw new HttpError(429, "Ahora hay demasiadas solicitudes. Prueba en una hora.");
         const code = cuentas.code(email, at);
         if (!(await options.mailer(email, code))) throw new HttpError(502, "No pudimos enviar el correo. Prueba en unos minutos.");
         return [200, { enviado: true }];

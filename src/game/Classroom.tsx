@@ -32,6 +32,32 @@ type TitleRef = RefObject<HTMLHeadingElement | null>;
 
 const base = () => location.origin + location.pathname;
 const rowsKey = "rubicon:docente:filas";
+const rowsDays = 14;
+
+/** Filas pegadas por el docente; las de antes de este cambio eran texto plano. */
+function readRows(): string {
+  try {
+    const raw = localStorage.getItem(rowsKey);
+    if (!raw) return "";
+    let saved: unknown = null;
+    try {
+      saved = JSON.parse(raw);
+    } catch {
+      saved = null;
+    }
+    if (saved && typeof saved === "object" && typeof (saved as { texto?: unknown }).texto === "string") {
+      const { texto, guardado } = saved as { texto: string; guardado?: unknown };
+      if (typeof guardado === "number" && Date.now() - guardado < rowsDays * 86400000) return texto;
+      localStorage.removeItem(rowsKey);
+      return "";
+    }
+    // Formato anterior: se conserva y se fecha hoy para que también venza.
+    localStorage.setItem(rowsKey, JSON.stringify({ texto: raw, guardado: Date.now() }));
+    return raw;
+  } catch {
+    return "";
+  }
+}
 
 /** Días que quedan para que cierre el reto de la clase (el domingo, inclusive). */
 export function daysLeftInWeek(day: string) {
@@ -395,17 +421,12 @@ export function TeacherScreen({ game, titleRef }: { game: Game; titleRef: TitleR
   const [nameError, setNameError] = useState("");
   const [note, setNote] = useState("");
   // Las filas pegadas se guardan en este teléfono: no se pierden al ir a WhatsApp o probar el reto.
-  const [pasted, setPastedState] = useState(() => {
-    try {
-      return localStorage.getItem(rowsKey) ?? "";
-    } catch {
-      return "";
-    }
-  });
+  // Pueden traer nombres o teléfonos de alumnos, así que se borran solas a los 14 días.
+  const [pasted, setPastedState] = useState(readRows);
   function setPasted(value: string) {
     setPastedState(value);
     try {
-      if (value) localStorage.setItem(rowsKey, value);
+      if (value) localStorage.setItem(rowsKey, JSON.stringify({ texto: value, guardado: Date.now() }));
       else localStorage.removeItem(rowsKey);
     } catch {
       /* Sin almacenamiento, las filas solo duran mientras la pantalla esté abierta. */

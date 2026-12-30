@@ -47,7 +47,7 @@ test("los correos se normalizan y los que no lo parecen se rechazan", () => {
 
 test("el progreso guardado solo lleva claves «rubicon:» con texto", () => {
   assert.deepEqual(cleanProgress({ "rubicon:juego:v1": "{}", otra: "x", "rubicon:mal": 3 }), { "rubicon:juego:v1": "{}" });
-  for (const key of ["cuenta:v1", "comunidad:v1", "plus:v1", "plus-prueba:v1", "docente:filas", "juego:v1:respaldo", "ronda:v1"]) {
+  for (const key of ["cuenta:v1", "comunidad:v1", "plus:v1", "plus-prueba:v1", "docente:filas", "juego:v1:respaldo", "juego:v1:respaldo-anterior", "ronda:v1"]) {
     assert.deepEqual(cleanProgress({ ["rubicon:" + key]: "local", "rubicon:juego:v1": "{}" }), { "rubicon:juego:v1": "{}" });
   }
   assert.throws(() => cleanProgress([]), /formato/);
@@ -125,5 +125,56 @@ test("sin correo configurado el guardado se anuncia como no disponible", async (
     assert.equal((await f.call("POST", "/api/cuenta/codigo", { correo: "ana@ejemplo.com" })).status, 502);
   } finally {
     await f.close();
+  }
+});
+
+test("una sesión sin uso en 180 días deja de valer", () => {
+  const store = openStore(":memory:");
+  try {
+    const cuentas = openCuentas(store.db, randomBytes(32));
+    const start = new Date("2026-01-01T12:00:00Z");
+    const code = cuentas.code("ana@ejemplo.com", start);
+    const { token } = cuentas.enter("ana@ejemplo.com", code, start);
+    assert.equal(cuentas.read(token, new Date("2026-06-01T12:00:00Z")), null);
+    // Cada uso renueva el plazo; 181 días después del último uso ya no entra.
+    assert.throws(() => cuentas.read(token, new Date("2026-11-30T12:00:00Z")), /Vuelve a entrar/);
+    assert.throws(() => cuentas.read(token, new Date("2026-06-02T12:00:00Z")), /Vuelve a entrar/);
+  } finally {
+    store.close();
+  }
+});
+
+test("el servidor tiene un tope de correos con código por hora", async () => {
+  const store = openStore(":memory:");
+  const cuentas = openCuentas(store.db, randomBytes(32));
+  let sent = 0;
+  const app = createApp({
+    store,
+    send: async () => "ok",
+    anyDay: true,
+    cuentas,
+    codeTotalLimit: 3,
+    mailer: async () => {
+      sent++;
+      return true;
+    },
+  });
+  const server = createServer((req, res) => void app.handle(req, res));
+  await new Promise<void>((r) => server.listen(0, "127.0.0.1", r));
+  const base = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
+  try {
+    const statuses: number[] = [];
+    for (let i = 0; i < 5; i++) {
+      const res = await fetch(base + "/api/cuenta/codigo", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ correo: `persona${i}@ejemplo.com` }),
+      });
+      statuses.push(res.status);
+    }
+    assert.deepEqual(statuses, [200, 200, 200, 429, 429]);
+    assert.equal(sent, 3);
+  } finally {
+    await new Promise<void>((r) => server.close(() => r()));
   }
 });

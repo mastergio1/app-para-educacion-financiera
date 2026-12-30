@@ -4,7 +4,7 @@
  * solicitudes, liga de cada semana y, si la persona los activa, la suscripción a avisos y
  * la hora del aviso. No hay nombres, correos, teléfonos ni respuestas.
  */
-import { existsSync, mkdirSync, readdirSync, rmSync } from "node:fs";
+import { chmodSync, existsSync, mkdirSync, readdirSync, rmSync } from "node:fs";
 import { join } from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import { createHash, randomBytes, timingSafeEqual } from "node:crypto";
@@ -135,6 +135,14 @@ function randomCode() {
 
 export function openStore(path: string) {
   const db = new DatabaseSync(path);
+  // La base solo la lee el proceso del servidor.
+  if (path !== ":memory:") {
+    try {
+      chmodSync(path, 0o600);
+    } catch {
+      /* En un disco que no admite permisos sigue igual. */
+    }
+  }
   // Si otro proceso escribe (por ejemplo, la versión nueva arrancando junto a la vieja), espera hasta 5 s.
   db.exec("pragma busy_timeout = 5000; pragma foreign_keys = on; pragma journal_mode = wal;");
   db.exec(schema);
@@ -177,7 +185,7 @@ export function openStore(path: string) {
     ),
     incomingCount: db.prepare("select count(*) as n from requests where receiver = ?"),
     dropIncoming: db.prepare("delete from requests where receiver = ?"),
-    insertLeague: db.prepare("insert into leagues (week, player, tier, grp) values (?, ?, ?, ?)"),
+    insertLeague: db.prepare("insert or ignore into leagues (week, player, tier, grp) values (?, ?, ?, ?)"),
     groupMembers: db.prepare(
       "select l.rowid as joined, l.tier, l.final_xp, l.final_rank, l.final_size, l.move, p.id, p.nick, p.country from leagues l join players p on p.id = l.player where l.week = ? and l.grp = ?",
     ),
@@ -366,7 +374,8 @@ export function openStore(path: string) {
       grp = open?.grp ?? `${tier}-${(q.groupCount.get(week, tier) as { n: number }).n + 1}`;
       q.insertLeague.run(week, id, tier, grp);
     });
-    return { tier, grp };
+    // Si otro proceso ya lo colocó (dos versiones del servidor a la vez), vale lo que quedó guardado.
+    return (q.league.get(week, id) as { tier: number; grp: string } | undefined) ?? { tier, grp };
   }
 
   return {
@@ -456,6 +465,11 @@ export function openStore(path: string) {
       if (existsSync(target)) return null;
       // La ruta va como parámetro: nada de ella se arma dentro del SQL.
       db.prepare("vacuum into ?").run(target);
+      try {
+        chmodSync(target, 0o600);
+      } catch {
+        /* En un disco que no admite permisos sigue igual. */
+      }
       const old = readdirSync(dir).filter((f) => /^comunidad-\d{4}-\d{2}-\d{2}\.db$/.test(f)).sort().slice(0, -keep);
       for (const f of old) rmSync(join(dir, f));
       return name;

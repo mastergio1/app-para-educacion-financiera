@@ -852,3 +852,31 @@ test("un cuerpo que no es JSON no gasta el cupo de altas", async () => {
     await s.close();
   }
 });
+
+test("colocar dos veces en la liga a la misma persona no falla y devuelve lo guardado", () => {
+  const store = openStore(":memory:");
+  try {
+    const { player } = store.createPlayer(nicknameOptions()[0], "ve", -240, "2026-12-14");
+    const first = store.place(player.id, "2026-12-14");
+    // Simula otro proceso que ya lo colocó: insertar de nuevo no choca con la clave.
+    store.db.prepare("insert or ignore into leagues (week, player, tier, grp) values (?, ?, ?, ?)").run("2026-12-14", player.id, 0, "0-9");
+    assert.deepEqual(store.place(player.id, "2026-12-14"), first);
+  } finally {
+    store.close();
+  }
+});
+
+test("la base y sus copias quedan solo para el dueño del proceso", async () => {
+  const { mkdtempSync, statSync } = await import("node:fs");
+  const { tmpdir } = await import("node:os");
+  const { join: joinPath } = await import("node:path");
+  const dir = mkdtempSync(joinPath(tmpdir(), "rubicon-permisos-"));
+  const store = openStore(joinPath(dir, "comunidad.db"));
+  try {
+    assert.equal(statSync(joinPath(dir, "comunidad.db")).mode & 0o777, 0o600);
+    store.backup(joinPath(dir, "copias"), "2026-12-14");
+    assert.equal(statSync(joinPath(dir, "copias", "comunidad-2026-12-14.db")).mode & 0o777, 0o600);
+  } finally {
+    store.close();
+  }
+});
