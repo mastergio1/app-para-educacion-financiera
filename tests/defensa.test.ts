@@ -97,8 +97,12 @@ test("la API diferencia permisos de lectura y escritura y protege archivos local
   assert.equal(accepted.status, 400, "un origen permitido llega a validar el JSON");
   assert.equal(accepted.headers.get("access-control-allow-origin"), allowed);
   assert.equal((await post(base)).status, 400);
-  for (const file of ["nota.txt", "assets/app.js.map", "assets/prueba.js"]) {
+  for (const file of ["nota.txt", "assets/app.js.map", "assets/prueba.js", "assets/ausente.js", "manifest.webmanifest", "licenses/falta.txt"]) {
     assert.equal((await fetch(base + "/" + file)).status, 404);
   }
+  const missing = await fetch(base + "/assets/ausente.js", {method:"HEAD"});
+  assert.equal(missing.status, 404);
+  assert.equal(missing.headers.get("cache-control"), "no-store");
+  assert.equal(await (await fetch(base + "/aprende")).text(), "Inicio");
   assert.equal(await (await fetch(base)).text(), "Inicio");
 });

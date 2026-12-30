@@ -158,7 +158,10 @@ test("una sesión de correo anterior queda inactiva en la beta sin perder el ava
   await page.getByRole("link", { name: "Yo", exact: true }).click();
   await expect(page).toHaveTitle(/Yo/);
   await expect(page.getByText(/local@example.test|Guardar mi progreso/)).toHaveCount(0);
-  await page.evaluate(() => document.dispatchEvent(new Event("visibilitychange")));
+  await page.evaluate(() => {
+    Object.defineProperty(document, "visibilityState", { value: "hidden", configurable: true });
+    document.dispatchEvent(new Event("visibilitychange"));
+  });
   await page.reload();
   await page.getByRole("link", { name: "Inicio", exact: true }).click();
   await page.getByRole("link", { name: /Continuar con la lección 2/ }).first().click();

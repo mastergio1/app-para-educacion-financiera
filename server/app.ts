@@ -746,8 +746,14 @@ export function createApp(options: Options) {
       res.writeHead(403).end();
       return;
     }
+    const requested = relative(root, path).split(sep).join("/");
     let info = await stat(path).catch(() => null);
     if (!info || info.isDirectory()) {
+      // Un recurso perdido debe romper la precarga, nunca sustituirse por HTML con estado 200.
+      if (extname(requested) || /^(assets|licenses)(\/|$)/.test(requested)) {
+        res.writeHead(404, { "cache-control": "no-store" }).end();
+        return;
+      }
       path = join(root, "index.html");
       info = await stat(path).catch(() => null);
       if (!info) {
