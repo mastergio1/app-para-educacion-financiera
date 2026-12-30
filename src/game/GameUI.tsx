@@ -153,8 +153,13 @@ export function nextModule(marks: Marks, available: Entry[]) {
 const dismissKey = "rubicon:inicio:v1";
 function readDismissed(): Record<string, string> {
   try {
-    const raw = JSON.parse(localStorage.getItem(dismissKey) ?? "{}");
-    return raw && typeof raw === "object" ? raw : {};
+    const raw: unknown = JSON.parse(localStorage.getItem(dismissKey) ?? "{}");
+    if (!raw || typeof raw !== "object" || Array.isArray(raw)) return {};
+    // Solo fechas válidas: un valor dañado en el teléfono no puede tumbar el inicio.
+    const out: Record<string, string> = {};
+    for (const [id, value] of Object.entries(raw))
+      if (typeof value === "string" && /^\d{4}-\d{2}-\d{2}$/.test(value) && !Number.isNaN(Date.parse(value))) out[id] = value;
+    return out;
   } catch {
     return {};
   }
@@ -1312,8 +1317,12 @@ export function parseDuel(search: string): Duel | null {
   const raw = new URLSearchParams(search).get("duelo");
   if (!raw) return null;
   const [format, key, reach, right, total] = raw.split("~");
-  if (!(format in formats) || !/^\d{4}-\d{2}-\d{2}(#\d+)?$/.test(key ?? "")) return null;
-  const n = (v: string | undefined, fallback: number) => (Number.isFinite(Number(v)) && v !== "" ? Number(v) : fallback);
+  if (!Object.hasOwn(formats, format) || !/^\d{4}-\d{2}-\d{2}(#\d+)?$/.test(key ?? "")) return null;
+  // Enteros acotados: un enlace manipulado no dibuja cifras absurdas.
+  const n = (v: string | undefined, fallback: number) => {
+    const value = Number(v);
+    return v !== "" && Number.isInteger(value) && value >= 0 && value <= 1000 ? value : fallback;
+  };
   return { format: format as Format, key, reach: n(reach, 24), right: n(right, 0), total: n(total, 0) };
 }
 

@@ -9,6 +9,7 @@ import { readFile, stat } from "node:fs/promises";
 import { promisify } from "node:util";
 import { brotliCompress, constants as zlibConstants, gzip } from "node:zlib";
 import { extname, join, normalize, sep } from "node:path";
+import { isIP } from "node:net";
 import { addDays, dayOf, weekOf } from "../src/game/engine.ts";
 import { packs } from "../src/game/locale.ts";
 import {
@@ -211,18 +212,23 @@ export function createApp(options: Options) {
   const misses = new Map<string, number>();
   const codeRequests = limiter(3600000, options.codeLimit ?? 20, now);
   const codeTries = limiter(3600000, 30, now);
+  // Intentos de código por correo y por hora: pedir un código nuevo no reinicia esta cuenta.
+  const emailTries = limiter(3600000, 10, now);
+  // Sesiones inválidas por dirección y por minuto: una cabecera Authorization inventada no salta el límite.
+  const badAuth = limiter(60000, options.rateLimit ?? 120, now);
 
   function clientIp(req: IncomingMessage) {
     if (options.flyProxy) {
       const fly = req.headers["fly-client-ip"];
       const value = (Array.isArray(fly) ? fly[0] : fly)?.trim();
-      if (value) return value;
+      if (value && isIP(value.replace(/^::ffff:/, ""))) return value;
     }
     if (options.trustProxy) {
       const forwarded = req.headers["x-forwarded-for"];
       const list = (Array.isArray(forwarded) ? forwarded.join(",") : forwarded ?? "").split(",");
       const last = list[list.length - 1]?.trim();
-      if (last) return last;
+      // Solo una dirección IP válida: un valor inventado o con puerto no sirve de clave del límite.
+      if (last && isIP(last.replace(/^::ffff:/, ""))) return last;
     }
     return req.socket.remoteAddress ?? "?";
   }
@@ -245,6 +251,9 @@ export function createApp(options: Options) {
       chunks.push(chunk as Buffer);
     }
     if (!size) return {};
+    // Solo JSON declarado: un formulario de otra página («text/plain») no llega a la API.
+    const type = String(req.headers["content-type"] ?? "").split(";")[0].trim().toLowerCase();
+    if (type !== "application/json") throw new HttpError(415, "El cuerpo debe enviarse como JSON.");
     try {
       const value = JSON.parse(Buffer.concat(chunks).toString("utf8"));
       if (value && typeof value === "object" && !Array.isArray(value)) return value;
@@ -331,8 +340,9 @@ export function createApp(options: Options) {
     };
   }
 
-  function requirePlayer(req: IncomingMessage) {
+  function requirePlayer(req: IncomingMessage, ip: string) {
     const me = store.authenticate(req.headers.authorization, dayOf(now()));
+    if (!me && !badAuth("ip:" + ip)) throw new HttpError(429, "Demasiadas peticiones; espera un minuto.");
     if (!me) throw new HttpError(401, "Tu perfil de la comunidad ya no existe en el servidor.", "sesion_invalida");
     return me;
   }
@@ -451,7 +461,7 @@ export function createApp(options: Options) {
       return [201, { id: player.id, token, snapshot: snapshot(player, day) }];
     }
 
-    const me = requirePlayer(req);
+    const me = requirePlayer(req, ip);
     if (!perMinute("p:" + me.id)) throw new HttpError(429, "Demasiadas peticiones; espera un minuto.");
 
     if (path === "/api/comunidad" && method === "GET") return [200, snapshot(me, todayFrom(url.searchParams.get("hoy")))];
@@ -658,10 +668,12 @@ export function createApp(options: Options) {
         const input = await body(req);
         const email = normalizeEmail(input.correo);
         if (!email) throw new HttpError(400, "Revisa el correo: debe ser como nombre@ejemplo.com.");
+        if (!emailTries(createHmac("sha256", pulsoKey).update(email).digest("base64url")))
+          throw new HttpError(429, "Demasiados intentos con este correo. Prueba en una hora.");
         const { token: session, created, progreso } = cuentas.enter(email, input.codigo, at);
         return [200, { token: session, nueva: created, progreso }];
       }
-      if (!perMinute("cuenta:" + token.slice(0, 12))) throw new HttpError(429, "Demasiadas peticiones; espera un minuto.");
+      if (!perMinute("cuenta:" + ip)) throw new HttpError(429, "Demasiadas peticiones; espera un minuto.");
       if (path === "/api/cuenta/progreso" && method === "GET") return [200, { progreso: cuentas.read(token, at) }];
       if (path === "/api/cuenta/progreso" && method === "PUT") {
         const input = await body(req, maxProgress + 4096);
@@ -778,6 +790,9 @@ export function createApp(options: Options) {
       // Detrás del proxy con HTTPS: el navegador no vuelve a intentar por HTTP.
       if (options.trustProxy) res.setHeader("strict-transport-security", "max-age=15552000");
       res.setHeader("referrer-policy", "no-referrer");
+      res.setHeader("permissions-policy", "camera=(), microphone=(), geolocation=(), payment=(), usb=()");
+      res.setHeader("cross-origin-opener-policy", "same-origin");
+      res.setHeader("cross-origin-resource-policy", "same-origin");
       if (!url.pathname.startsWith("/api/")) {
         if (options.staticDir && (req.method === "GET" || req.method === "HEAD")) return await serveStatic(req, res, url);
         res.writeHead(404).end();

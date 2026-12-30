@@ -28,9 +28,13 @@ function load() {
   }
 }
 
-/** Fecha de hoy; se puede fijar con ?hoy=AAAA-MM-DD para demostraciones y pruebas. */
+/**
+ * Fecha de hoy; se puede fijar con ?hoy=AAAA-MM-DD solo en el equipo local (pruebas y
+ * demostraciones). En un sitio publicado un enlace con ?hoy= no gasta protectores de racha ajenos.
+ */
 export function today() {
-  const forced = new URLSearchParams(location.search).get("hoy");
+  const local = /^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname);
+  const forced = local ? new URLSearchParams(location.search).get("hoy") : null;
   if (forced && /^\d{4}-\d{2}-\d{2}$/.test(forced)) return forced;
   return dayOf(new Date());
 }

@@ -55,7 +55,9 @@ self.addEventListener('push', event => {
 });
 self.addEventListener('notificationclick', event => {
   event.notification.close();
-  const target = new URL(event.notification.data && event.notification.data.url || './', self.registration.scope).href;
+  let target = new URL(event.notification.data && event.notification.data.url || './', self.registration.scope).href;
+  // Solo direcciones de la propia app: un aviso nunca abre otro sitio.
+  if (new URL(target).origin !== self.location.origin) target = self.registration.scope;
   event.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(list => {
     for (const client of list) if ('focus' in client && 'navigate' in client) return client.navigate(target).then(c => (c || client).focus()).catch(() => self.clients.openWindow(target));
     return self.clients.openWindow(target);

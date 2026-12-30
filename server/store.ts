@@ -454,7 +454,8 @@ export function openStore(path: string) {
       const name = `comunidad-${day}.db`;
       const target = join(dir, name);
       if (existsSync(target)) return null;
-      db.exec(`vacuum into '${target.replaceAll("'", "''")}'`);
+      // La ruta va como parámetro: nada de ella se arma dentro del SQL.
+      db.prepare("vacuum into ?").run(target);
       const old = readdirSync(dir).filter((f) => /^comunidad-\d{4}-\d{2}-\d{2}\.db$/.test(f)).sort().slice(0, -keep);
       for (const f of old) rmSync(join(dir, f));
       return name;

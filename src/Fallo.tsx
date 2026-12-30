@@ -25,6 +25,16 @@ export class Fallo extends Component<{ children: ReactNode }, { error: string | 
 
 const gameKey = "rubicon:juego:v1";
 const backupKey = "rubicon:juego:v1:respaldo";
+/** Tarjetas cerradas del inicio: no es progreso y un valor dañado puede tumbar el inicio. */
+const homeKey = "rubicon:inicio:v1";
+
+function hasBackup() {
+  try {
+    return localStorage.getItem(backupKey) !== null;
+  } catch {
+    return false;
+  }
+}
 
 function Rescue({ error }: { error: string }) {
   const [note, setNote] = useState("");
@@ -33,10 +43,23 @@ function Rescue({ error }: { error: string }) {
   function restart() {
     try {
       const raw = localStorage.getItem(gameKey);
-      if (raw !== null) localStorage.setItem(backupKey, raw);
+      // La primera copia no se pisa: un segundo intento no borra el avance que se quería guardar.
+      if (raw !== null && localStorage.getItem(backupKey) === null) localStorage.setItem(backupKey, raw);
       localStorage.removeItem(gameKey);
+      localStorage.removeItem(homeKey);
     } catch {
       /* Sin almacenamiento no hay nada que reparar. */
+    }
+    location.replace(location.pathname);
+  }
+  /** Vuelve a poner la copia guardada; la copia se conserva por si hace falta otra vez. */
+  function recover() {
+    try {
+      const raw = localStorage.getItem(backupKey);
+      if (raw !== null) localStorage.setItem(gameKey, raw);
+      localStorage.removeItem(homeKey);
+    } catch {
+      /* Sin almacenamiento no hay nada que recuperar. */
     }
     location.replace(location.pathname);
   }
@@ -65,6 +88,13 @@ function Rescue({ error }: { error: string }) {
           </button>
           <br />
           <small>Tu avance queda copiado en este teléfono para recuperarlo después; no se borra.</small>
+        </p>
+      )}
+      {atHome && hasBackup() && (
+        <p>
+          <button type="button" className="ghost" onClick={recover}>
+            Recuperar la copia guardada
+          </button>
         </p>
       )}
       <p>

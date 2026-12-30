@@ -126,13 +126,15 @@ const mailer: Mailer | null = !cuentas ? null :
           return false;
         }
       }
-    : env.CUENTA_CODIGOS_ARCHIVO
+    : env.CUENTA_CODIGOS_ARCHIVO && /^(127\.0\.0\.1|localhost|::1)$/.test(env.HOST ?? "")
       ? // Solo para pruebas: los códigos se anotan en un archivo en vez de enviarse.
         async (to, code) => {
           appendFileSync(resolve(env.CUENTA_CODIGOS_ARCHIVO!), JSON.stringify({ to, code }) + "\n");
           return true;
         }
       : null;
+if (env.CUENTA_CODIGOS_ARCHIVO && !/^(127\.0\.0\.1|localhost|::1)$/.test(env.HOST ?? ""))
+  console.warn("CUENTA_CODIGOS_ARCHIVO se ignora: solo vale con HOST local (pruebas).");
 if (cuentas && !mailer) console.warn("Sin correo configurado: el guardado con correo aparece como no disponible.");
 const plusContact = /^\d{8,15}$/.test(env.PLUS_WHATSAPP ?? "") ? env.PLUS_WHATSAPP! : null;
 const app = createApp({

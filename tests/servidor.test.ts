@@ -726,3 +726,90 @@ test("una semana cerrada no recibe a nadie nuevo y los grupos no pasan de 15", a
   assert.equal(store.place(tarde, week, () => true), null);
   store.close();
 });
+
+// ---------- Auditoría de seguridad (dic 2026): pruebas regresivas ----------
+
+test("una cabecera Authorization inventada no salta el límite por dirección", async () => {
+  const s = await start({ rateLimit: 25 });
+  try {
+    let status = 401;
+    for (let i = 0; i < 40 && status !== 429; i++)
+      status = (await s.call("GET", "/api/comunidad?hoy=2026-12-14", undefined, `inventado${i}.${"x".repeat(30)}`)).status;
+    assert.equal(status, 429);
+  } finally {
+    await s.close();
+  }
+});
+
+test("detrás del proxy, una última dirección inventada no sirve de clave del límite", async () => {
+  const s = await start({ trustProxy: true, signupLimit: 3 });
+  try {
+    const statuses: number[] = [];
+    const nicks = nicknameOptions(Math.random, 5);
+    for (let i = 0; i < 5; i++) {
+      const r = await s.call(
+        "POST",
+        "/api/jugadores",
+        { nick: nicks[i], country: "ve", tz: -240, hoy: "2026-12-14" },
+        undefined,
+        { "x-forwarded-for": `inventada-${i}` },
+      );
+      statuses.push(r.status);
+    }
+    assert.deepEqual(statuses, [201, 201, 201, 429, 429]);
+  } finally {
+    await s.close();
+  }
+});
+
+test("la API solo acepta cuerpos declarados como JSON", async () => {
+  const s = await start();
+  try {
+    const res = await fetch(s.base + "/api/jugadores", {
+      method: "POST",
+      headers: { "content-type": "text/plain" },
+      body: JSON.stringify({ nick: nicknameOptions()[0], country: "ve", tz: -240, hoy: "2026-12-14" }),
+    });
+    assert.equal(res.status, 415);
+  } finally {
+    await s.close();
+  }
+});
+
+test("las fechas que no existen no cuentan como días", async () => {
+  const { isDay } = await import("../src/game/communityRules.ts");
+  assert.ok(isDay("2026-02-28"));
+  assert.ok(isDay("2028-02-29"));
+  assert.ok(!isDay("2026-02-31"));
+  assert.ok(!isDay("2026-02-29"));
+  assert.ok(!isDay("2026-13-01"));
+  assert.ok(!isDay("2026-12-14T00:00"));
+});
+
+test("todas las respuestas llevan las cabeceras de aislamiento", async () => {
+  const s = await start();
+  try {
+    const res = await fetch(s.base + "/api/salud");
+    assert.equal(res.headers.get("x-content-type-options"), "nosniff");
+    assert.equal(res.headers.get("cross-origin-opener-policy"), "same-origin");
+    assert.equal(res.headers.get("cross-origin-resource-policy"), "same-origin");
+    assert.match(res.headers.get("permissions-policy") ?? "", /camera=\(\)/);
+    assert.equal(res.headers.get("referrer-policy"), "no-referrer");
+  } finally {
+    await s.close();
+  }
+});
+
+test("la copia diaria funciona con una carpeta que tiene comillas en el nombre", async () => {
+  const { mkdtempSync, readdirSync } = await import("node:fs");
+  const { tmpdir } = await import("node:os");
+  const { join: joinPath } = await import("node:path");
+  const dir = mkdtempSync(joinPath(tmpdir(), "rubicon-o'copia-"));
+  const store = openStore(joinPath(dir, "comunidad.db"));
+  try {
+    assert.equal(store.backup(joinPath(dir, "co'pias"), "2026-12-14"), "comunidad-2026-12-14.db");
+    assert.deepEqual(readdirSync(joinPath(dir, "co'pias")), ["comunidad-2026-12-14.db"]);
+  } finally {
+    store.close();
+  }
+});
