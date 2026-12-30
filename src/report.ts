@@ -27,15 +27,33 @@ export function deviceName(ua: string): string {
   return `${system} · ${browser}`;
 }
 
+// No incluir datos libres de la URL ni el mensaje de una excepción en un texto para compartir.
+const sections = new Set([
+  "#inicio", "#yo", "#laboratorios", "#el-enjambre", "#el-pulso", "#radar-carteras",
+  "#ruta", "#curso", "#ubicacion", "#saltar-nivel", "#progreso", "#comunidad", "#reto", "#retos",
+  "#organiza-saldos", "#organiza-compromisos", "#ahorra-meta", "#ahorra-imprevistos",
+  "#aprende-instrumentos", "#aprende-noticias", "#practica-decision",
+]);
+export function reportScreen(hash: string) {
+  const section = hash.split(/[/?&]/, 1)[0] || "#inicio";
+  return sections.has(section) ? section : "Otra pantalla";
+}
+
+export function reportError(error: string) {
+  const name = error.split(":", 1)[0];
+  return ["TypeError", "ReferenceError", "SyntaxError", "RangeError", "QuotaExceededError"].includes(name)
+    ? name : "Error de pantalla";
+}
+
 export function reportText(error?: string): string {
   const installed = typeof matchMedia === "function" && matchMedia("(display-mode: standalone)").matches;
   return [
     "Reporte de Monikul",
     `Versión: ${appVersion}`,
-    `Pantalla: ${location.hash || "#inicio"}`,
+    `Pantalla: ${reportScreen(location.hash)}`,
     `Teléfono: ${deviceName(navigator.userAgent)}${installed ? " · instalada" : ""} · ${innerWidth}×${innerHeight}`,
     `Fecha: ${new Date().toISOString().slice(0, 10)}`,
-    ...(error ? [`Error: ${error.slice(0, 300)}`] : []),
+    ...(error ? [`Error: ${reportError(error)}`] : []),
     "",
     "Qué pasó (cuéntalo con tus palabras):",
     "",

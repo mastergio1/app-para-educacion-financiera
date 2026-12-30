@@ -109,12 +109,12 @@ export function openCuentas(db: DatabaseSync, secret: Buffer) {
     purgeIdle: db.prepare("delete from cuentas where vista < ?"),
   };
 
-  function account(token: unknown, now?: Date) {
+  function account(token: unknown, now: Date) {
     if (typeof token !== "string" || !/^[A-Za-z0-9_-]{43}$/.test(token)) throw new CuentaError(401, "Vuelve a entrar con tu correo.");
     const hash = mac("sesion", token);
     const row = q.session.get(hash) as { id: string; vista: string } | undefined;
     if (!row) throw new CuentaError(401, "Vuelve a entrar con tu correo.");
-    if (now && Date.parse(row.vista) < now.getTime() - sessionIdleDays * 86400000) {
+    if (Date.parse(row.vista) < now.getTime() - sessionIdleDays * 86400000) {
       q.dropSession.run(hash);
       throw new CuentaError(401, "Vuelve a entrar con tu correo.");
     }
@@ -123,7 +123,7 @@ export function openCuentas(db: DatabaseSync, secret: Buffer) {
 
   function stored(id: string) {
     const row = q.progress.get(id) as { progreso: string | null; progreso_fecha: string | null };
-    return row.progreso ? { datos: JSON.parse(row.progreso) as Datos, fecha: row.progreso_fecha } : null;
+    return row.progreso ? { datos: cleanProgress(JSON.parse(row.progreso)), fecha: row.progreso_fecha } : null;
   }
 
   return {
@@ -158,6 +158,8 @@ export function openCuentas(db: DatabaseSync, secret: Buffer) {
       if (!id) {
         id = randomBytes(12).toString("base64url");
         q.create.run(id, key, day, day);
+      } else {
+        q.seenAccount.run(day, id);
       }
       // Diez teléfonos como máximo: el más viejo deja de estar conectado.
       const old = (q.sessions.all(id) as { token_hash: Uint8Array }[]).slice(maxSessions - 1);
@@ -169,6 +171,7 @@ export function openCuentas(db: DatabaseSync, secret: Buffer) {
     read(token: unknown, now: Date) {
       const { id, hash } = account(token, now);
       q.seen.run(now.toISOString(), hash);
+      q.seenAccount.run(now.toISOString(), id);
       return stored(id);
     },
     write(token: unknown, datos: unknown, now: Date) {
@@ -179,12 +182,12 @@ export function openCuentas(db: DatabaseSync, secret: Buffer) {
       q.seen.run(day, hash);
       return { fecha: day };
     },
-    leave(token: unknown) {
-      const { hash } = account(token);
+    leave(token: unknown, now: Date) {
+      const { hash } = account(token, now);
       q.dropSession.run(hash);
     },
-    remove(token: unknown) {
-      const { id } = account(token);
+    remove(token: unknown, now: Date) {
+      const { id } = account(token, now);
       q.drop.run(id);
     },
     /** Limpieza diaria: códigos vencidos y cuentas sin uso en dos años. */

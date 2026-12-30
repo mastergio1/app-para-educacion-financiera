@@ -7,6 +7,8 @@ import { isProgressKey } from "../progressKeys.ts";
 import { useSyncExternalStore } from "react";
 
 const apiBase: string = (import.meta.env?.VITE_API_URL ?? "").replace(/\/+$/, "");
+// La beta usa la API de comunidad, pero no debe leer ni sincronizar sesiones de otro modo.
+const accountsEnabled = Boolean(apiBase) && import.meta.env?.MODE !== "candidato";
 export const accountKey = "rubicon:cuenta:v1";
 export interface Account {
   token: string;
@@ -37,6 +39,7 @@ const listeners = new Set<() => void>();
 let cached: Account | null | undefined;
 
 export function readAccount(): Account | null {
+  if (!accountsEnabled) return null;
   if (cached !== undefined) return cached;
   try {
     const value = JSON.parse(localStorage.getItem(accountKey) ?? "null");
@@ -79,11 +82,13 @@ export function useAccount() {
 }
 
 async function call<T>(path: string, init: RequestInit & { token?: string } = {}): Promise<T> {
+  if (!accountsEnabled) throw new AccountError(0, "El guardado con correo no está disponible.");
   const { token, ...rest } = init;
   let res: Response;
   try {
     res = await fetch(apiBase + path, {
       ...rest,
+      redirect: "error",
       headers: { "content-type": "application/json", ...(token ? { authorization: `Bearer ${token}` } : {}) },
     });
   } catch {
@@ -97,7 +102,7 @@ async function call<T>(path: string, init: RequestInit & { token?: string } = {}
 
 /** ¿El servidor puede enviar códigos por correo? */
 export async function emailAvailable() {
-  if (!apiBase) return false;
+  if (!accountsEnabled) return false;
   try {
     return (await call<{ correo: boolean }>("/cuenta/info")).correo;
   } catch {
@@ -244,6 +249,7 @@ export async function sync(force = false, keepalive = false) {
 }
 
 export async function leave() {
+  if (!accountsEnabled) return;
   const account = readAccount();
   if (account) await call("/cuenta/salir", { method: "POST", token: account.token }).catch(() => undefined);
   writeAccount(null);
@@ -259,7 +265,7 @@ export async function removeAccount() {
 let started = false;
 /** Con la cuenta abierta, sube la copia cada 20 s si algo cambió y al salir de la app. */
 export function startSync() {
-  if (started || !apiBase) return;
+  if (started || !accountsEnabled) return;
   started = true;
   setInterval(() => void sync(), 20_000);
   document.addEventListener("visibilitychange", () => {

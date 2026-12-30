@@ -5,10 +5,11 @@
 import type { IncomingMessage, ServerResponse } from "node:http";
 import { createHmac, randomBytes, timingSafeEqual } from "node:crypto";
 import { createReadStream } from "node:fs";
-import { readFile, stat } from "node:fs/promises";
+import { readFile, realpath, stat } from "node:fs/promises";
 import { promisify } from "node:util";
 import { brotliCompress, constants as zlibConstants, gzip } from "node:zlib";
-import { extname, join, normalize, sep } from "node:path";
+import { extname, join, normalize, sep, relative, resolve } from "node:path";
+import { publicFile } from "./publicFiles.ts";
 import { isIP } from "node:net";
 import { addDays, dayOf, weekOf } from "../src/game/engine.ts";
 import { packs } from "../src/game/locale.ts";
@@ -701,11 +702,11 @@ export function createApp(options: Options) {
         return [200, cuentas.write(token, input.datos, at)];
       }
       if (path === "/api/cuenta/salir" && method === "POST") {
-        cuentas.leave(token);
+        cuentas.leave(token, at);
         return [204, null];
       }
       if (path === "/api/cuenta" && method === "DELETE") {
-        cuentas.remove(token);
+        cuentas.remove(token, at);
         return [204, null];
       }
     } catch (error) {
@@ -733,7 +734,7 @@ export function createApp(options: Options) {
   }
 
   async function serveStatic(req: IncomingMessage, res: ServerResponse, url: URL) {
-    const root = normalize(options.staticDir!);
+    const root = await realpath(resolve(options.staticDir!));
     let path: string;
     try {
       path = normalize(join(root, decodeURIComponent(url.pathname)));
@@ -753,6 +754,12 @@ export function createApp(options: Options) {
         res.writeHead(404).end();
         return;
       }
+    }
+    // El paquete estático no debe exponer datos operativos, mapas ni enlaces fuera de su raíz.
+    const relativeFile = relative(root, path).split(sep).join("/");
+    if (!info.isFile() || !publicFile.test(relativeFile) || (await realpath(path)) !== path) {
+      res.writeHead(404).end();
+      return;
     }
     const ext = extname(path);
     const hashed = /[\\/]assets[\\/]/.test(path);
@@ -820,7 +827,8 @@ export function createApp(options: Options) {
         return;
       }
       const origin = req.headers.origin;
-      if (!url.pathname.startsWith("/api/pulso/") && origin && options.origins?.includes(origin)) {
+      const trusted = origin && origin !== "null" && !url.pathname.startsWith("/api/pulso/") && options.origins?.includes(origin);
+      if (trusted) {
         res.setHeader("access-control-allow-origin", origin);
         res.setHeader("vary", "origin");
         res.setHeader("access-control-allow-headers", "authorization, content-type");
@@ -830,6 +838,12 @@ export function createApp(options: Options) {
       res.setHeader("cache-control", "no-store");
       if (req.method === "OPTIONS") {
         res.writeHead(204).end();
+        return;
+      }
+      // CORS solo limita la lectura. Antes de escribir, verificar también el origen del navegador.
+      // Los clientes sin Origin (tareas y procesos locales) conservan sus requisitos de autenticación.
+      if (req.method !== "GET" && req.method !== "HEAD" && origin && !trusted && !acceptsOrigin(origin, req.headers.host)) {
+        reply(res, 403, { error: "Origen no permitido." });
         return;
       }
       const ip = addressKey(clientIp(req));
@@ -849,14 +863,14 @@ export function createApp(options: Options) {
         reply(res, status, payload);
       } catch (error) {
         const known = error instanceof HttpError;
-        if (!known) console.error(error);
+        if (!known) console.error("Error interno de la API.");
         reply(res, known ? error.status : 500, {
           error: known ? error.message : "Error del servidor. Intenta más tarde.",
           ...(known && error.code ? { code: error.code } : {}),
         });
       }
-    } catch (error) {
-      console.error(error);
+    } catch {
+      console.error("Error interno de la aplicación.");
       if (!res.headersSent) res.writeHead(500);
       res.end();
     }

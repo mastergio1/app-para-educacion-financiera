@@ -1,3 +1,4 @@
+import { publicFile } from "../server/publicFiles.ts";
 import { createHash } from "node:crypto";
 import { relative, join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -16,6 +17,9 @@ const files = entries
     ),
   )
   .sort();
+if (files.some(file => !publicFile.test(file))) {
+  throw new Error("Hay un archivo fuera de la lista de recursos públicos. Revisa la compilación.");
+}
 const hash = createHash("sha256");
 for (const path of files)
   hash.update(path).update(await readFile(new URL(path, dir)));
@@ -44,6 +48,7 @@ self.addEventListener('fetch', event => {
 self.addEventListener('push', event => {
   let data = {};
   try { data = event.data ? event.data.json() : {}; } catch (error) { data = {}; }
+  if (!data || typeof data !== 'object') data = {};
   const title = data.title || 'Monikul by Rubicon Lab';
   event.waitUntil(self.registration.showNotification(title, {
     body: data.body || 'Tu reto de hoy te espera.',
@@ -55,9 +60,9 @@ self.addEventListener('push', event => {
 });
 self.addEventListener('notificationclick', event => {
   event.notification.close();
-  let target = new URL(event.notification.data && event.notification.data.url || './', self.registration.scope).href;
-  // Solo direcciones de la propia app: un aviso nunca abre otro sitio.
-  if (new URL(target).origin !== self.location.origin) target = self.registration.scope;
+  // Solo las dos rutas que emite el servidor. Un aviso antiguo o incompleto vuelve a Inicio.
+  const path = event.notification.data?.url;
+  const target = new URL(path === './#reto' || path === './#comunidad' ? path : './', self.registration.scope).href;
   event.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(list => {
     for (const client of list) if ('focus' in client && 'navigate' in client) return client.navigate(target).then(c => (c || client).focus()).catch(() => self.clients.openWindow(target));
     return self.clients.openWindow(target);

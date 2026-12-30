@@ -144,3 +144,25 @@ test("al retomar mantiene la marca, el avance y los datos locales con Plus apaga
   expect(await page.evaluate(() => localStorage.getItem("rubicon:plus:v1"))).toBe(plus);
   expect(llamadas).toEqual([]);
 });
+
+test("una sesión de correo anterior queda inactiva en la beta sin perder el avance", async ({ page }) => {
+  const calls: string[] = [];
+  const previous = JSON.stringify({ email: "local@example.test", token: "ficticio", sent: "antes" });
+  page.on("request", r => { if (r.url().includes("/api/cuenta")) calls.push(r.method()); });
+  await page.goto(app + "/");
+  await page.evaluate(value => {
+    localStorage.setItem("rubicon:cuenta:v1", value);
+    localStorage.setItem("rubicon:saldos:v1:lesson-1", "1");
+  }, previous);
+  await page.reload();
+  await page.getByRole("link", { name: "Yo", exact: true }).click();
+  await expect(page).toHaveTitle(/Yo/);
+  await expect(page.getByText(/local@example.test|Guardar mi progreso/)).toHaveCount(0);
+  await page.evaluate(() => document.dispatchEvent(new Event("visibilitychange")));
+  await page.reload();
+  await page.getByRole("link", { name: "Inicio", exact: true }).click();
+  await page.getByRole("link", { name: /Continuar con la lección 2/ }).first().click();
+  await expect(page.getByRole("heading", { name: "Sigue la transferencia" })).toBeVisible();
+  expect(await page.evaluate(() => localStorage.getItem("rubicon:cuenta:v1"))).toBe(previous);
+  expect(calls).toEqual([]);
+});

@@ -115,14 +115,15 @@ const mailer: Mailer | null = !cuentas ? null :
         try {
           const res = await fetch(env.AMPLE_EMAIL_URL!, {
             method: "POST",
+            redirect: "error",
             headers: { authorization: `Bearer ${env.AMPLE_EMAIL_TOKEN}`, "content-type": "application/json" },
             body: JSON.stringify({ ...(env.AMPLE_EMAIL_FROM ? { from: env.AMPLE_EMAIL_FROM } : {}), to: [to], ...codeEmail(code), idempotency_key: `codigo-${randomBytes(9).toString("base64url")}` }),
             signal: AbortSignal.timeout(10_000),
           });
           if (!res.ok) console.error("El correo no aceptó el código:", res.status);
           return res.ok;
-        } catch (error) {
-          console.error("No se pudo enviar el código:", (error as Error).message);
+        } catch {
+          console.error("No se pudo enviar el código.");
           return false;
         }
       }
@@ -159,7 +160,7 @@ const server = createServer((req, res) => {
   app.handle(req, res).catch((error) => {
     // Un cliente que corta la conexión no es un error del servidor: no llena el registro.
     const aborted = (error as { code?: string }).code === "ECONNRESET" || (error as Error).message === "aborted";
-    if (!aborted) console.error(error);
+    if (!aborted) console.error("Error al procesar la petición.");
     if (!res.headersSent) res.writeHead(500);
     res.end();
   });
@@ -171,7 +172,7 @@ server.maxConnections = 2000;
 server.listen(port, env.HOST ?? "0.0.0.0", () => console.log(`Comunidad de Rubicon en http://localhost:${port}`));
 
 // Revisa los avisos diarios cada 5 minutos.
-const timer = setInterval(() => void app.remind().catch((error) => console.error(error)), 5 * 60000);
+const timer = setInterval(() => void app.remind().catch(() => console.error("No se pudieron procesar los avisos.")), 5 * 60000);
 
 function stop() {
   clearInterval(timer);
