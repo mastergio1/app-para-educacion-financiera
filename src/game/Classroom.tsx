@@ -45,9 +45,9 @@ function readRows(): string {
     } catch {
       saved = null;
     }
-    if (saved && typeof saved === "object" && typeof (saved as { texto?: unknown }).texto === "string") {
-      const { texto, guardado } = saved as { texto: string; guardado?: unknown };
-      if (typeof guardado === "number" && Date.now() - guardado < rowsDays * 86400000) return texto;
+    const entry = saved as { texto?: unknown; guardado?: unknown } | null;
+    if (entry && typeof entry === "object" && typeof entry.texto === "string" && typeof entry.guardado === "number") {
+      if (Date.now() - entry.guardado < rowsDays * 86400000) return entry.texto;
       localStorage.removeItem(rowsKey);
       return "";
     }

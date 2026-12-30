@@ -677,8 +677,10 @@ export function createApp(options: Options) {
         if (!codeRequests(ip)) throw new HttpError(429, "Se pidieron muchos códigos desde esta conexión. Prueba en una hora.");
         const email = normalizeEmail((await body(req)).correo);
         if (!email) throw new HttpError(400, "Revisa el correo: debe ser como nombre@ejemplo.com.");
-        if (!codeTotal("todos")) throw new HttpError(429, "Ahora hay demasiadas solicitudes. Prueba en una hora.");
+        // Se mira el tope sin gastarlo; solo se gasta cuando de verdad sale un correo.
+        if (!codeTotal("todos", 0)) throw new HttpError(429, "Ahora hay demasiadas solicitudes. Prueba en una hora.");
         const code = cuentas.code(email, at);
+        if (!codeTotal("todos")) throw new HttpError(429, "Ahora hay demasiadas solicitudes. Prueba en una hora.");
         if (!(await options.mailer(email, code))) throw new HttpError(502, "No pudimos enviar el correo. Prueba en unos minutos.");
         return [200, { enviado: true }];
       }

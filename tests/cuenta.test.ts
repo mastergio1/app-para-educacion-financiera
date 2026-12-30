@@ -136,9 +136,11 @@ test("una sesión sin uso en 180 días deja de valer", () => {
     const code = cuentas.code("ana@ejemplo.com", start);
     const { token } = cuentas.enter("ana@ejemplo.com", code, start);
     assert.equal(cuentas.read(token, new Date("2026-06-01T12:00:00Z")), null);
-    // Cada uso renueva el plazo; 181 días después del último uso ya no entra.
-    assert.throws(() => cuentas.read(token, new Date("2026-11-30T12:00:00Z")), /Vuelve a entrar/);
-    assert.throws(() => cuentas.read(token, new Date("2026-06-02T12:00:00Z")), /Vuelve a entrar/);
+    // 172 días después de ese uso (323 desde que entró) todavía vale: cada uso renueva el plazo.
+    assert.equal(cuentas.read(token, new Date("2026-11-20T12:00:00Z")), null);
+    // 181 días después del último uso ya no entra, y la sesión queda borrada.
+    assert.throws(() => cuentas.read(token, new Date("2027-05-20T12:00:00Z")), /Vuelve a entrar/);
+    assert.throws(() => cuentas.read(token, new Date("2026-11-21T12:00:00Z")), /Vuelve a entrar/);
   } finally {
     store.close();
   }
@@ -174,6 +176,40 @@ test("el servidor tiene un tope de correos con código por hora", async () => {
     }
     assert.deepEqual(statuses, [200, 200, 200, 429, 429]);
     assert.equal(sent, 3);
+    // Pedidos que no envían correo (tope por correo) no gastan el tope general.
+  } finally {
+    await new Promise<void>((r) => server.close(() => r()));
+  }
+});
+
+test("los pedidos que no envían correo no gastan el tope general", async () => {
+  const store = openStore(":memory:");
+  const cuentas = openCuentas(store.db, randomBytes(32));
+  let sent = 0;
+  const app = createApp({
+    store,
+    send: async () => "ok",
+    anyDay: true,
+    cuentas,
+    codeTotalLimit: 6,
+    codeLimit: 100,
+    mailer: async () => {
+      sent++;
+      return true;
+    },
+  });
+  const server = createServer((req, res) => void app.handle(req, res));
+  await new Promise<void>((r) => server.listen(0, "127.0.0.1", r));
+  const base = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
+  const ask = (correo: string) =>
+    fetch(base + "/api/cuenta/codigo", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ correo }) });
+  try {
+    // 10 pedidos para el mismo correo: solo 4 salen (tope por correo), el resto no gasta el tope general.
+    for (let i = 0; i < 10; i++) await ask("victima@ejemplo.com");
+    assert.equal(sent, 4);
+    assert.equal((await ask("otra@ejemplo.com")).status, 200);
+    assert.equal((await ask("otra2@ejemplo.com")).status, 200);
+    assert.equal(sent, 6);
   } finally {
     await new Promise<void>((r) => server.close(() => r()));
   }
