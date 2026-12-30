@@ -154,12 +154,22 @@ test("el guardado automático no cierra el aviso de una acción fallida", async 
     await page.goto(app + "/?hoy=2026-12-14#comunidad");
     await page.getByRole("button", { name: "Entrar a la comunidad" }).click();
     await expect(page.locator(".class-code.big")).toBeVisible();
+    // Retener la respuesta manual mientras vence el reloj de la copia automática.
+    let release!: () => void;
+    const gate = new Promise<void>(resolve => { release = resolve; });
+    await page.route(app + "/api/amigos", async route => {
+      await gate;
+      await route.continue();
+    });
+    const requested = page.waitForRequest(r => r.url() === app + "/api/amigos");
     await page.getByLabel("Código de tu amigo").fill("AMIGO-ZZZZZZZZ");
     await page.getByRole("button", { name: "Enviar solicitud", exact: true }).click();
     const toast = page.locator(".community-toast");
-    await expect(toast).toContainText("No encontramos ese código");
+    await requested;
     const updated = page.waitForResponse(r => r.url() === app + "/api/actividad" && r.ok());
     await page.clock.fastForward(1500);
+    release();
+    await expect(toast).toContainText("No encontramos ese código");
     await (await updated).finished();
     await page.clock.runFor(100);
     await expect(page.locator(".league-list li.me")).toContainText("20 XP");

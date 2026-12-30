@@ -149,6 +149,7 @@ async function call<T>(method: string, path: string, body?: unknown): Promise<T>
 
 let sequence = 0;
 let activitySequence = 0;
+let pendingActivity: (() => void) | undefined;
 
 /**
  * Ejecuta una acción y guarda la foto de la comunidad que devuelve el servidor. Si mientras
@@ -206,11 +207,29 @@ export function activityDays(state: GameState, hoy: string) {
 }
 
 /** La copia automática no cierra avisos ni invalida una acción que el alumno está esperando. */
-export async function sync(state: GameState, hoy: string) {
+export async function sync(state: GameState, hoy: string): Promise<Snapshot | null> {
   const session = current.session;
   if (!session) return null;
-  const action = sequence;
   const activity = ++activitySequence;
+  // Si la persona está actuando, enviar solo la última actividad al terminar esa acción.
+  if (current.status === "loading") {
+    pendingActivity?.();
+    await new Promise<void>(resolve => {
+      const ready = () => {
+        if (current.status !== "loading" || current.session?.token !== session.token) finish();
+      };
+      const finish = () => {
+        listeners.delete(ready);
+        pendingActivity = undefined;
+        resolve();
+      };
+      pendingActivity = finish;
+      listeners.add(ready);
+    });
+    if (activity !== activitySequence || current.session?.token !== session.token) return null;
+    return sync(state, hoy);
+  }
+  const action = sequence;
   const stillCurrent = () => current.session?.token === session.token && activity === activitySequence &&
     sequence === action && current.status !== "loading";
   try {
