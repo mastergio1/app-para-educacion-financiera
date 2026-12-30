@@ -64,47 +64,39 @@ nav button,
 }
 .brand {
   padding: 0;
-  gap: 5px;
-  color: var(--ink);
-  font-size: 23px;
-  font-weight: 760;
-  letter-spacing: -1.35px;
+  min-width: 44px;
+  width: clamp(118px, 33vw, 158px);
 }
-.brand span {
-  color: #966010;
-  font-style: italic;
-  text-align: left;
-  line-height: 1.1;
+.brand img {
+  width: 100%;
+  height: auto;
 }
-.brand small {
-  color: #2E2C28;
-  font-style: normal;
-  font-size: 0.72em;
-  letter-spacing: -0.02em;
-  font-weight: 400;
+.brand-signed {
+  display: none;
 }
+body:has(.today-welcome) .brand {
+  width: 142px;
+}
+/* En teléfonos estrechos la firma se lee mejor en los créditos de Yo. */
 @media (min-width: 360px) {
-  .brand small { margin-inline-start: .24em; }
+  body:has(.today-welcome) .brand {
+    width: min(53vw, 253px);
+    padding-block: 7px;
+  }
+  body:has(.today-welcome) .brand-main {
+    display: none;
+  }
+  body:has(.today-welcome) .brand-signed {
+    display: block;
+  }
 }
-.brand i {
-  width: 26px;
-  height: 28px;
-  display: flex;
-  gap: 2px;
-  align-items: center;
-  transform: skew(-15deg);
-  margin-right: 5px;
+.brand-credit {
+  width: min(100%, 250px);
+  height: auto;
 }
-.brand b {
-  width: 6px;
-  background: #24786B;
-  height: 20px;
-}
-.brand b:nth-child(2) {
-  height: 28px;
-}
-.brand b:nth-child(3) {
-  height: 15px;
+footer:has(.brand-credit) {
+  flex-wrap: wrap;
+  gap: 12px;
 }
 nav {
   align-self: stretch;
@@ -506,14 +498,6 @@ footer {
   }
   .nav {
     min-height: 60px;
-  }
-  .brand {
-    font-size: 18px;
-  }
-  .brand i {
-    transform: scale(0.8) skew(-15deg);
-    margin-right: 0;
-    width: 23px;
   }
   nav {
     gap: 10px;

@@ -276,7 +276,7 @@ export function TodayCard({ game, marks, available }: { game: Game; marks: Marks
       </a>
     );
     return (
-      <section className="today" aria-labelledby="today-title">
+      <section className="today today-welcome" aria-labelledby="today-title">
         <p className="eyebrow">
           <i /> BIENVENIDA
         </p>
@@ -1106,7 +1106,7 @@ function PilotPanel({ game, day }: { game: Game; day: string }) {
           <h3 id="pilot-title">Mis datos del piloto</h3>
         </summary>
         <p className="small">
-          Si usas Monikul by Rubicon Lab en un curso o un grupo de prueba, estos datos ayudan a mejorarla. Se calculan en este teléfono
+          Si usas Monikul en un curso o un grupo de prueba, estos datos ayudan a mejorarla. Se calculan en este teléfono
           y no salen de aquí salvo que tú los copies o descargues. El archivo no lleva tu nombre, ni fechas, ni tus
           respuestas: solo estos conteos, tu país, tu meta diaria y un código al azar
           {code ? ` (${code})` : ""} para no contarte dos veces. Si lo envías por mensaje, quien lo recibe sabrá que es tuyo.

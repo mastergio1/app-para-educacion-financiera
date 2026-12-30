@@ -3,6 +3,8 @@ import { useCaseEvidence, evidenceChecks } from "./curriculum/CaseEvidence";
 import { Component, type ReactNode, useEffect, useRef, useState } from "react";
 import type { FormEvent } from "react";
 import { createRoot } from "react-dom/client";
+import monikul from "./brand/monikul.svg";
+import signedMonikul from "./brand/monikul-firma.svg";
 import { Fallo } from "./Fallo.tsx";
 import { netCents } from "./fees";
 import { localizeStrings } from "./dollarMoney";
@@ -327,7 +329,7 @@ function Banknote() {
       <div className="printmark br" />
       <div className="banknote">
         <div className="note-frame">
-          <span className="note-label">Monikul by Rubicon Lab</span>
+          <span className="note-label">Monikul</span>
           <div className="rose" />
           <strong>15</strong>
           <span className="currency">USD</span>
@@ -351,7 +353,7 @@ function UpdateBanner() {
   if (!ready) return null;
   return (
     <p className="update-banner" role="status">
-      Hay una versión nueva de Monikul by Rubicon Lab.{" "}
+      Hay una versión nueva de Monikul.{" "}
       <button type="button" className="ghost" onClick={() => location.reload()}>
         Actualizar
       </button>
@@ -579,12 +581,8 @@ function App() {
             aria-label="Monikul by Rubicon Lab, inicio"
             onClick={() => navigate("home")}
           >
-            <i aria-hidden="true">
-              <b />
-              <b />
-              <b />
-            </i>
-            <span>Monikul <small>by Rubicon Lab</small></span>
+            <img src={monikul} alt="" className="brand-main" />
+            <img src={signedMonikul} alt="" className="brand-signed" />
           </button>
           {!focusScreens.has(screen) && (
             <a href={retosRoute} className="nav-retos" aria-current={tab(screen) === "retos" ? "page" : undefined}>
@@ -1319,7 +1317,9 @@ function App() {
       <Toasts game={game} />
       {!focusScreens.has(screen) && <TabBar current={tab(screen)} />}
       <footer className="shell">
-        <span>Monikul by Rubicon Lab</span>
+        {screen === "me" ? (
+          <img className="brand-credit" src={signedMonikul} alt="Monikul by Rubicón Lab" />
+        ) : <span>Monikul</span>}
         <span>
           {screen === "plans"
             ? "Catálogo de planes"

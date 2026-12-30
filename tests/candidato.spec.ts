@@ -104,24 +104,46 @@ test("el candidato mantiene cuentas, Plus y suscripciones desactivados", async (
   expect(await estado.json()).toMatchObject({ activo: false });
 });
 
-test("la marca completa se ve en Inicio y al instalar se conserva la identidad de la app", async ({ page }) => {
+test("Escalones mantiene la identidad al instalar y reserva la firma para bienvenida y créditos", async ({ page }) => {
   const name = "Monikul by Rubicon Lab";
   await page.setViewportSize({ width: 320, height: 700 });
   await page.goto(app + "/");
   await expect(page).toHaveTitle(name);
   const brand = page.getByRole("button", { name: name + ", inicio" });
-  await expect(brand).toHaveText(name);
-  await expect(brand.getByText("by Rubicon Lab", {exact: true})).toBeVisible();
+  const wordmark = brand.locator(".brand-main");
+  const signed = brand.locator(".brand-signed");
+  for (const width of [320, 360, 390, 441, 1440]) {
+    await page.setViewportSize({ width, height: 844 });
+    const visible = width < 360 ? wordmark : signed;
+    await expect(visible).toBeVisible();
+    await expect(width < 360 ? signed : wordmark).toBeHidden();
+    await visible.evaluate((img: HTMLImageElement) => img.decode());
+    const box = (await visible.boundingBox())!;
+    expect(box.width / box.height).toBeCloseTo(259.52239 / (width < 360 ? 60 : 79), 1);
+    const button = (await brand.boundingBox())!;
+    const retos = (await page.locator(".nav-retos").boundingBox())!;
+    expect(button.height).toBeGreaterThanOrEqual(44);
+    expect(button.x + button.width).toBeLessThanOrEqual(retos.x);
+    expect(retos.y).toBeLessThan(button.y + button.height);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  }
   await expect(page.locator('meta[name="application-name"]')).toHaveAttribute("content", name);
   await expect(page.locator('meta[name="apple-mobile-web-app-title"]')).toHaveAttribute("content", "Monikul");
   await expect(page.locator('meta[property="og:title"]')).toHaveAttribute("content", name);
-  await expect(brand.locator("span")).toHaveCSS("color", "rgb(150, 96, 16)");
-  await expect(brand.locator("i b").first()).toHaveCSS("background-color", "rgb(36, 120, 107)");
+  await expect(page.locator('meta[property="og:image"]')).toHaveAttribute("content", "https://rubicon-beta.ample.run/monikul-escalones.png");
+  await expect(page.locator('link[rel="apple-touch-icon"]')).toHaveAttribute("href", "./apple-touch-icon.png");
+  for (const size of [16, 32]) {
+    await expect(page.locator(`link[rel="icon"][sizes="${size}x${size}"]`)).toHaveAttribute("href", `./favicon-${size}.png`);
+  }
   const manifest = await page.locator('link[rel="manifest"]').evaluate(async (link: HTMLLinkElement) =>
     (await fetch(link.href)).json());
   expect(manifest).toMatchObject({name, short_name: "Monikul", id: "./", start_url: "./", scope: "./"});
   await page.getByRole("link", { name: "Laboratorios", exact: true }).click();
   await expect(page).toHaveTitle("Laboratorios · " + name);
+  await expect(signed).toBeHidden();
+  await expect(wordmark).toBeVisible();
+  await page.getByRole("link", { name: "Yo", exact: true }).click();
+  await expect(page.getByRole("img", { name: "Monikul by Rubicón Lab" })).toBeVisible();
   await brand.click();
   await expect(page).toHaveTitle(name);
   await expect(page.getByRole("heading", { name: "¿Por dónde empiezas?" })).toBeVisible();
@@ -139,6 +161,8 @@ test("al retomar mantiene la marca, el avance y los datos locales con Plus apaga
   await page.reload();
   await page.getByRole("link", { name: /Continuar con la lección 2/ }).first().click();
   await expect(page.getByRole("heading", { name: "Sigue la transferencia" })).toBeVisible();
+  await expect(page.locator(".brand-main")).toBeVisible();
+  await expect(page.locator(".brand-signed")).toBeHidden();
   await expect(page.locator(".reason-choices button").first()).toHaveCSS("background-color", "rgb(229, 243, 253)");
   await expect(page).toHaveTitle(/Monikul by Rubicon Lab$/);
   expect(await page.evaluate(() => localStorage.getItem("rubicon:plus:v1"))).toBe(plus);
@@ -168,4 +192,25 @@ test("una sesión de correo anterior queda inactiva en la beta sin perder el ava
   await expect(page.getByRole("heading", { name: "Sigue la transferencia" })).toBeVisible();
   expect(await page.evaluate(() => localStorage.getItem("rubicon:cuenta:v1"))).toBe(previous);
   expect(calls).toEqual([]);
+});
+
+test("iconos y tarjeta de compartir cargan con sus dimensiones reales", async ({ page }) => {
+  await page.goto(app + "/");
+  const manifest = await (await page.request.get(app + "/manifest.webmanifest")).json();
+  expect(manifest.icons).toEqual([192, 512].map(size => ({
+    src: `icon-${size}.png`, type: "image/png", sizes: `${size}x${size}`
+  })));
+  const sizes = await page.evaluate(async () => {
+    return Promise.all(["favicon-16.png", "favicon-32.png", "apple-touch-icon.png",
+      "icon-192.png", "icon-512.png", "monikul-escalones.png"].map(async src => {
+      const img = new Image();
+      img.src = src;
+      await img.decode();
+      return [img.naturalWidth, img.naturalHeight];
+    }));
+  });
+  expect(sizes).toEqual([[16,16], [32,32], [180,180], [192,192], [512,512], [1200,630]]);
+  const ico = await page.request.get(app + "/favicon.ico");
+  expect(ico.status()).toBe(200);
+  expect(ico.headers()["content-type"]).toContain("image/x-icon");
 });
