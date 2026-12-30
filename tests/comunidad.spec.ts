@@ -144,3 +144,29 @@ test("sin conexión se ve lo último guardado", async ({ browser }) => {
   await expect(ana.page.locator(".league-list li.me")).toContainText("15 XP");
   await ana.ctx.close();
 });
+
+test("el guardado automático no cierra el aviso de una acción fallida", async ({ browser }) => {
+  const {ctx, page} = await player(browser, { "2026-12-14": 20 });
+  try {
+    // El reloj deja la sincronización de los 1.200 ms pendiente hasta que se vea el aviso.
+    await page.clock.install({time: new Date("2026-12-14T12:00:00Z")});
+    await page.clock.pauseAt(new Date("2026-12-14T12:01:00Z"));
+    await page.goto(app + "/?hoy=2026-12-14#comunidad");
+    await page.getByRole("button", { name: "Entrar a la comunidad" }).click();
+    await expect(page.locator(".class-code.big")).toBeVisible();
+    await page.getByLabel("Código de tu amigo").fill("AMIGO-ZZZZZZZZ");
+    await page.getByRole("button", { name: "Enviar solicitud", exact: true }).click();
+    const toast = page.locator(".community-toast");
+    await expect(toast).toContainText("No encontramos ese código");
+    const updated = page.waitForResponse(r => r.url() === app + "/api/actividad" && r.ok());
+    await page.clock.fastForward(1500);
+    await (await updated).finished();
+    await page.clock.runFor(100);
+    await expect(page.locator(".league-list li.me")).toContainText("20 XP");
+    await expect(toast).toBeInViewport();
+    await page.getByRole("button", { name: "Cerrar el aviso" }).click();
+    await expect(toast).toHaveCount(0);
+  } finally {
+    await ctx.close();
+  }
+});

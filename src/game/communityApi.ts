@@ -131,6 +131,7 @@ async function call<T>(method: string, path: string, body?: unknown): Promise<T>
   try {
     res = await fetch(apiBase + path, {
       method,
+      redirect: "error",
       headers: {
         "content-type": "application/json",
         ...(current.session ? { authorization: `Bearer ${current.session.id}.${current.session.token}` } : {}),
@@ -147,6 +148,7 @@ async function call<T>(method: string, path: string, body?: unknown): Promise<T>
 }
 
 let sequence = 0;
+let activitySequence = 0;
 
 /**
  * Ejecuta una acción y guarda la foto de la comunidad que devuelve el servidor. Si mientras
@@ -154,6 +156,7 @@ let sequence = 0;
  */
 async function run<T>(action: () => Promise<T>, pick: (value: T) => Snapshot | null) {
   const mine = ++sequence;
+  const initialSession = current.session;
   set({ status: "loading", error: "" });
   try {
     const value = await action();
@@ -170,7 +173,7 @@ async function run<T>(action: () => Promise<T>, pick: (value: T) => Snapshot | n
       return null;
     }
     // Solo un «sesión no válida» del propio servidor borra el perfil local; un 401 de una red escolar, no.
-    if (e.status === 401 && e.code === "sesion_invalida") {
+    if (e.status === 401 && e.code === "sesion_invalida" && initialSession?.token === current.session?.token) {
       set({ session: null, status: "error", error: "Tu perfil de la comunidad ya no existe en el servidor. Puedes entrar de nuevo." });
       return null;
     }
@@ -202,17 +205,40 @@ export function activityDays(state: GameState, hoy: string) {
   return [...days].sort().map((day) => ({ day, xp: state.xpDay?.[day] ?? 0 }));
 }
 
-export const sync = (state: GameState, hoy: string) =>
-  run(
-    () => call<Snapshot>("POST", "/actividad", {
-        hoy,
-        tz: tz(),
-        country: state.country,
-        streak: currentStreak(state, hoy),
-        days: activityDays(state, hoy),
-      }),
-    (s) => s,
-  );
+/** La copia automática no cierra avisos ni invalida una acción que el alumno está esperando. */
+export async function sync(state: GameState, hoy: string) {
+  const session = current.session;
+  if (!session) return null;
+  const action = sequence;
+  const activity = ++activitySequence;
+  const stillCurrent = () => current.session?.token === session.token && activity === activitySequence &&
+    sequence === action && current.status !== "loading";
+  try {
+    const snapshot = await call<Snapshot>("POST", "/actividad", {
+      hoy,
+      tz: tz(),
+      country: state.country,
+      streak: currentStreak(state, hoy),
+      days: activityDays(state, hoy),
+    });
+    if (stillCurrent()) {
+      set({
+        session: { ...session, snapshot, savedAt: new Date().toISOString() },
+        ...(current.status === "offline" ? { status: "idle" as const, error: "" } : {}),
+      });
+    }
+    return snapshot;
+  } catch (error) {
+    const e = error as ApiError;
+    if (!stillCurrent()) return null;
+    if (e.status === 401 && e.code === "sesion_invalida") {
+      set({ session: null, status: "error", error: "Tu perfil de la comunidad ya no existe en el servidor. Puedes entrar de nuevo." });
+    } else if (current.status !== "error") {
+      set({ status: e.status === 0 ? "offline" : "error", error: e.message });
+    }
+    return null;
+  }
+}
 
 /** Envía una solicitud de amistad; si la otra persona ya te la había enviado, quedan conectados. */
 export const addFriend = (code: string, hoy: string) =>
