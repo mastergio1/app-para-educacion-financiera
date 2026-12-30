@@ -130,7 +130,9 @@ test("Escalones mantiene la identidad al instalar y reserva la firma para bienve
   await expect(page.locator('meta[name="application-name"]')).toHaveAttribute("content", name);
   await expect(page.locator('meta[name="apple-mobile-web-app-title"]')).toHaveAttribute("content", "Monikul");
   await expect(page.locator('meta[property="og:title"]')).toHaveAttribute("content", name);
-  await expect(page.locator('meta[property="og:image"]')).toHaveAttribute("content", "https://rubicon-beta.ample.run/monikul-escalones.png");
+  await expect(page.locator('link[rel="canonical"]')).toHaveAttribute("href", "https://monikul.ample.run/");
+  await expect(page.locator('meta[property="og:url"]')).toHaveAttribute("content", "https://monikul.ample.run/");
+  await expect(page.locator('meta[property="og:image"]')).toHaveAttribute("content", "https://monikul.ample.run/monikul-escalones.png");
   await expect(page.locator('link[rel="apple-touch-icon"]')).toHaveAttribute("href", "./apple-touch-icon.png");
   for (const size of [16, 32]) {
     await expect(page.locator(`link[rel="icon"][sizes="${size}x${size}"]`)).toHaveAttribute("href", `./favicon-${size}.png`);

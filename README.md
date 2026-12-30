@@ -2,7 +2,7 @@
 
 La experiencia de alumno incluye **24 módulos gratuitos, 72 microlecciones y 24 pruebas de módulo**. Los cuatro pilares están distribuidos en cinco niveles. El [catálogo](src/curriculum/catalog.ts) conserva los enlaces históricos y las claves que identifican el progreso.
 
-La rama de referencia es `main`. [La beta de Ample](https://rubicon-beta.ample.run/) tiene un ciclo de publicación independiente. Para saber qué versión tienes abierta consulta **Yo**. Codex y Claude Code comparten la [guía de trabajo](AGENTS.md).
+La rama de referencia es `main`. [La beta de Ample](https://monikul.ample.run/) tiene un ciclo de publicación independiente. Para saber qué versión tienes abierta consulta **Yo**. Codex y Claude Code comparten la [guía de trabajo](AGENTS.md).
 
 ## Probar la experiencia de alumno
 
