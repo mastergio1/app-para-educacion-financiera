@@ -17,7 +17,7 @@ health_path = "/api/salud"
 public = true
 
 [services.rubicon.sqlite_paths]
-"server/store.ts:137:18@10cc5d9023e03e8c965f23468fb02c1cd790c71556e7278aea3aca717817a319" = "/data/comunidad.db"
+"server/store.ts:137:18@c087cfa95b106b265be8eeb36e80c7bea50104d3fea31e5b4fe86ed61b475275" = "/data/comunidad.db"
 
 [volumes.rubicon-datos]
 service = "rubicon"
